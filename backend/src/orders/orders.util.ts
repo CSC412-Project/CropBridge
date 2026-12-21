@@ -4,7 +4,15 @@ import {
   type FreshnessThresholds,
 } from '../batches/freshness.util';
 import { CURRENCY, koboToNgn } from '../common/currency';
-import type { Order, OrderItem, OrderStatus, OrderType, PaymentMethod } from '../db/schema';
+import type {
+  NewBatch,
+  Order,
+  OrderItem,
+  OrderStatus,
+  OrderType,
+  PaymentMethod,
+  UserRole,
+} from '../db/schema';
 
 export type OrderQuoteErrorCode =
   'INVALID_ORDER' | 'BATCH_NOT_FOUND' | 'MIXED_SELLER' | 'EXPIRED' | 'INSUFFICIENT_STOCK';
@@ -132,6 +140,149 @@ export function quoteWholesaleOrder(
   }
 
   return { lines, totalAmountKobo };
+}
+
+export type OrderTransitionErrorCode =
+  'ORDER_NOT_WHOLESALE' | 'ACTOR_NOT_ALLOWED' | 'INVALID_TRANSITION';
+
+/**
+ * Pure lifecycle failure raised while validating an order status transition.
+ * The service maps these codes onto HTTP statuses (400/403/409).
+ */
+export class OrderTransitionError extends Error {
+  constructor(
+    readonly code: OrderTransitionErrorCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'OrderTransitionError';
+  }
+}
+
+export type OrderTransitionSideEffect = 'NONE' | 'SPAWN_CHILD_BATCHES' | 'RESTORE_STOCK';
+
+export interface WholesaleTransitionInput {
+  order: Pick<Order, 'orderType' | 'status' | 'buyerId' | 'sellerId'>;
+  actorId: string;
+  actorRole: UserRole;
+  targetStatus: OrderStatus;
+}
+
+export interface WholesaleTransitionResult {
+  nextStatus: OrderStatus;
+  sideEffect: OrderTransitionSideEffect;
+}
+
+const SELLER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  PENDING: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['DELIVERED', 'CANCELLED'],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
+const BUYER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  PENDING: ['CANCELLED'],
+  CONFIRMED: ['DELIVERED'],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
+/**
+ * Validate a wholesale order status transition for the acting user.
+ *
+ * - FARMER seller: PENDING->CONFIRMED, CONFIRMED->DELIVERED, PENDING->CANCELLED,
+ *   CONFIRMED->CANCELLED
+ * - DISTRIBUTOR buyer: PENDING->CANCELLED, CONFIRMED->DELIVERED
+ *
+ * Terminal states (DELIVERED/CANCELLED) and same-state requests are rejected so
+ * stock restoration and child batch spawning can never run twice.
+ */
+export function resolveWholesaleStatusTransition(
+  input: WholesaleTransitionInput,
+): WholesaleTransitionResult {
+  if (input.order.orderType !== 'WHOLESALE') {
+    throw new OrderTransitionError(
+      'ORDER_NOT_WHOLESALE',
+      'Only wholesale orders can transition through this endpoint',
+    );
+  }
+
+  const isFarmerSeller = input.actorRole === 'FARMER' && input.actorId === input.order.sellerId;
+  const isDistributorBuyer =
+    input.actorRole === 'DISTRIBUTOR' && input.actorId === input.order.buyerId;
+
+  if (!isFarmerSeller && !isDistributorBuyer) {
+    throw new OrderTransitionError(
+      'ACTOR_NOT_ALLOWED',
+      'Only the FARMER seller or DISTRIBUTOR buyer may update this order status',
+    );
+  }
+
+  const allowed = isFarmerSeller
+    ? SELLER_TRANSITIONS[input.order.status]
+    : BUYER_TRANSITIONS[input.order.status];
+
+  if (!allowed.includes(input.targetStatus)) {
+    throw new OrderTransitionError(
+      'INVALID_TRANSITION',
+      `Cannot transition order from ${input.order.status} to ${input.targetStatus}`,
+    );
+  }
+
+  const sideEffect: OrderTransitionSideEffect =
+    input.targetStatus === 'DELIVERED'
+      ? 'SPAWN_CHILD_BATCHES'
+      : input.targetStatus === 'CANCELLED'
+        ? 'RESTORE_STOCK'
+        : 'NONE';
+
+  return { nextStatus: input.targetStatus, sideEffect };
+}
+
+export interface ChildBatchSource {
+  id: string;
+  productId: string;
+  unit: string;
+  harvestedAt: Date;
+  expiresAt: Date;
+}
+
+export interface ChildBatchOrderItem {
+  batchId: string;
+  quantity: number;
+  unitPriceAtPurchaseKobo: number;
+}
+
+export interface ChildBatchOwner {
+  id: string;
+  lga: string;
+}
+
+/**
+ * Build a distributor-owned child batch row for a delivered wholesale order
+ * item. Traceability is non-resetting: `sourceBatchId`, `harvestedAt` and
+ * `expiresAt` are copied verbatim from the farmer's batch; only ownership, LGA,
+ * quantity and purchase price change.
+ */
+export function buildWholesaleChildBatch(
+  item: ChildBatchOrderItem,
+  sourceBatch: ChildBatchSource,
+  distributor: ChildBatchOwner,
+  now: Date = new Date(),
+): NewBatch {
+  return {
+    productId: sourceBatch.productId,
+    ownerId: distributor.id,
+    sourceBatchId: sourceBatch.id,
+    lga: distributor.lga,
+    unit: sourceBatch.unit,
+    quantityAvailable: item.quantity,
+    unitPriceKobo: item.unitPriceAtPurchaseKobo,
+    harvestedAt: new Date(sourceBatch.harvestedAt.getTime()),
+    expiresAt: new Date(sourceBatch.expiresAt.getTime()),
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 /** Raw JSON order item shape returned by order endpoints. */

@@ -29,3 +29,21 @@ export const createWholesaleOrderSchema = z
   .strict();
 
 export type CreateWholesaleOrderInput = z.infer<typeof createWholesaleOrderSchema>;
+
+/** Route params accepted by `PATCH /api/v1/orders/:id/status`. */
+export const orderIdParamSchema = z.object({
+  id: z.uuid('id must be a valid UUID'),
+});
+
+export type OrderIdParam = z.infer<typeof orderIdParamSchema>;
+
+/** Body schema for `PATCH /api/v1/orders/:id/status`. */
+export const updateOrderStatusSchema = z
+  .object({
+    status: z.enum(['CONFIRMED', 'DELIVERED', 'CANCELLED'], {
+      message: 'status must be one of CONFIRMED, DELIVERED or CANCELLED',
+    }),
+  })
+  .strict();
+
+export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;

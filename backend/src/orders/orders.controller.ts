@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -7,7 +7,9 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -18,7 +20,14 @@ import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { AKWA_IBOM_LGAS } from '../common/lgas';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
-import { createWholesaleOrderSchema, type CreateWholesaleOrderInput } from './order.schemas';
+import {
+  createWholesaleOrderSchema,
+  orderIdParamSchema,
+  updateOrderStatusSchema,
+  type CreateWholesaleOrderInput,
+  type OrderIdParam,
+  type UpdateOrderStatusInput,
+} from './order.schemas';
 import { OrdersService } from './orders.service';
 import type { OrderResponse } from './orders.util';
 
@@ -122,6 +131,19 @@ const createWholesaleOrderBodySchema = {
   additionalProperties: false,
 };
 
+const updateOrderStatusBodySchema = {
+  type: 'object',
+  properties: {
+    status: {
+      type: 'string',
+      enum: ['CONFIRMED', 'DELIVERED', 'CANCELLED'],
+      example: 'DELIVERED',
+    },
+  },
+  required: ['status'],
+  additionalProperties: false,
+};
+
 @ApiTags('orders')
 @Controller('orders')
 export class OrdersController {
@@ -152,5 +174,38 @@ export class OrdersController {
     @Body(new ZodValidationPipe(createWholesaleOrderSchema)) body: CreateWholesaleOrderInput,
   ): Promise<OrderResponse> {
     return this.ordersService.createWholesale(currentUser.id, body);
+  }
+
+  @Patch(':id/status')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('FARMER', 'DISTRIBUTOR')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'Transition a WHOLESALE order status (seller FARMER / buyer DISTRIBUTOR); delivery spawns traced child batches and cancel restores stock once',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ schema: updateOrderStatusBodySchema })
+  @ApiOkResponse({
+    description: 'Raw JSON updated order with items and NGN totals',
+    schema: orderSchema,
+  })
+  @ApiBadRequestResponse({
+    description: 'Raw JSON validation error or non-wholesale order',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({
+    description: 'Only the FARMER seller or DISTRIBUTOR buyer may update the order',
+  })
+  @ApiNotFoundResponse({ description: 'Order not found' })
+  @ApiConflictResponse({
+    description: 'Invalid lifecycle transition (including already cancelled/delivered orders)',
+  })
+  updateStatus(
+    @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParam,
+    @CurrentUser() currentUser: PublicUser,
+    @Body(new ZodValidationPipe(updateOrderStatusSchema)) body: UpdateOrderStatusInput,
+  ): Promise<OrderResponse> {
+    return this.ordersService.updateWholesaleStatus(params.id, currentUser.id, body.status);
   }
 }

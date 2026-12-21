@@ -29,6 +29,36 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-12 — Wholesale Order Lifecycle & Non-Resetting Child Batch Transfer (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added `PATCH /api/v1/orders/:id/status` to `OrdersModule` with pure lifecycle helpers in `orders.util.ts`. Validates role/relationship transitions (`FARMER` seller vs `DISTRIBUTOR` buyer), locks the order row `FOR UPDATE`, guards the status update with `WHERE status = current`, and rejects illegal, terminal, or repeated transitions with raw JSON `409` so side effects run at most once. `CONFIRMED -> DELIVERED` atomically spawns distributor-owned child batches copying the farmer's `source_batch_id`, `harvested_at`, `expires_at`, `product_id` and `unit` verbatim (no shelf-life reset), with distributor LGA and purchase-price kobo; `-> CANCELLED` atomically restores ordered quantities exactly once.
+- **Files Created / Modified:**
+  - `backend/src/orders/order.schemas.ts`
+  - `backend/src/orders/orders.controller.ts`
+  - `backend/src/orders/orders.service.ts`
+  - `backend/src/orders/orders.util.ts`
+  - `backend/test/orders.integration.test.ts`
+  - `backend/test/orders.unit.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (168 pass, 0 fail, 1039 expect() calls across 21 files)
+  - `bun lint`: PASS (`No problems in 67 files`)
+  - `bun fmt`: PASS (`Formatted 4 files, 69 unchanged` during implementation; final pass `Formatted 0 files, 73 unchanged`)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - Live PostgreSQL 18.3 verification (temporary `/tmp/opencode` instance, migrated + seeded, then stopped/removed): signed in seeded farmer/distributor/customer; created wholesale order (fresh Waterleaf 5 + expiring Afang 4 at 20% markdown, total `1400000` kobo) -> `400`/`409` guards blocked premature delivery and buyer confirm; farmer confirmed -> buyer cancel rejected `409`; distributor delivered -> 2 child batches spawned under `seed-user-distributor-eket` with LGA `Eket`, quantities 5/4, prices 120000/200000 kobo, `sourceBatchId` set, and SQL check `child.harvested_at = parent.harvested_at AND child.expires_at = parent.expires_at` returned `t` for both; repeat delivery `409` with child count still 2; buyer-cancelled PENDING order restored fresh stock 32->35, repeat cancel `409` and stock stayed 35; farmer-cancelled CONFIRMED order restored expiring stock 19->21, repeat cancel `409` and stock stayed 21; customer `403`, anonymous `401`, invalid status `400`, missing order `404`, all raw JSON.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `PATCH /api/v1/orders/:id/status` requires `AuthGuard` + `RolesGuard` with `@Roles('FARMER', 'DISTRIBUTOR')`; service re-fetches actor and buyer from DB and enforces seller/buyer ownership via `resolveWholesaleStatusTransition`.
+  - Response is the standard raw JSON `OrderResponse` (order + items + NGN totals); spawned child batches are fetched via `GET /api/v1/batches/mine` or `GET /api/v1/batches/:id` (their `sourceBatchId` points at the farmer batch).
+  - Invalid/target-same/terminal transitions return `409 Conflict`; non-wholesale orders return `400` (CB-13 can extend the service for retail transitions). Request `status` only accepts `CONFIRMED | DELIVERED | CANCELLED`.
+  - Child batches copy `harvestedAt`/`expiresAt` strictly from the farmer batch and use `unitPriceKobo = order_items.unit_price_at_purchase_kobo`; distributors can later adjust price via `PATCH /api/v1/batches/:id`.
+  - Next eligible feature is **`CB-13`** (Retail Order Creation & Lifecycle; depends on `CB-12` — now completed — plus `CB-05`, `CB-10`).
+  - Note: `progress.md` snapshot counts were corrected here to 12 completed / 4 not started (previous counts lagged actual completed rows).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-11 — Wholesale Order Creation (Farmer -> Distributor) (`completed`)
 
 - **Agent / Tool:** OpenCode agent

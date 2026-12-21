@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import type { Order, OrderItem } from '../src/db/schema';
 import {
+  buildWholesaleChildBatch,
   OrderQuoteError,
+  OrderTransitionError,
   quoteWholesaleOrder,
+  resolveWholesaleStatusTransition,
   toOrderItemResponse,
   toOrderResponse,
   type WholesaleQuoteBatch,
@@ -196,6 +199,174 @@ describe('quoteWholesaleOrder', () => {
     );
     expect(strictQuote.lines[0].discountPercentApplied).toBe(0);
     expect(strictQuote.lines[0].unitPriceAtPurchaseKobo).toBe(100_000);
+  });
+});
+
+describe('resolveWholesaleStatusTransition', () => {
+  const BUYER_ID = 'seed-user-distributor-eket';
+  const baseOrder = {
+    orderType: 'WHOLESALE' as const,
+    buyerId: BUYER_ID,
+    sellerId: SELLER_ID,
+  };
+
+  function resolve(
+    status: 'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED',
+    actorId: string,
+    actorRole: 'FARMER' | 'DISTRIBUTOR' | 'CUSTOMER',
+    targetStatus: 'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED',
+  ) {
+    return resolveWholesaleStatusTransition({
+      order: { ...baseOrder, status },
+      actorId,
+      actorRole,
+      targetStatus,
+    });
+  }
+
+  function captureTransitionError(fn: () => unknown): OrderTransitionError {
+    try {
+      fn();
+    } catch (error) {
+      if (error instanceof OrderTransitionError) {
+        return error;
+      }
+      throw error;
+    }
+    throw new Error('Expected an OrderTransitionError');
+  }
+
+  test('seller can confirm, deliver and cancel allowed states', () => {
+    expect(resolve('PENDING', SELLER_ID, 'FARMER', 'CONFIRMED')).toEqual({
+      nextStatus: 'CONFIRMED',
+      sideEffect: 'NONE',
+    });
+    expect(resolve('CONFIRMED', SELLER_ID, 'FARMER', 'DELIVERED')).toEqual({
+      nextStatus: 'DELIVERED',
+      sideEffect: 'SPAWN_CHILD_BATCHES',
+    });
+    expect(resolve('PENDING', SELLER_ID, 'FARMER', 'CANCELLED')).toEqual({
+      nextStatus: 'CANCELLED',
+      sideEffect: 'RESTORE_STOCK',
+    });
+    expect(resolve('CONFIRMED', SELLER_ID, 'FARMER', 'CANCELLED')).toEqual({
+      nextStatus: 'CANCELLED',
+      sideEffect: 'RESTORE_STOCK',
+    });
+  });
+
+  test('buyer can cancel pending and confirm delivery of confirmed orders only', () => {
+    expect(resolve('PENDING', BUYER_ID, 'DISTRIBUTOR', 'CANCELLED')).toEqual({
+      nextStatus: 'CANCELLED',
+      sideEffect: 'RESTORE_STOCK',
+    });
+    expect(resolve('CONFIRMED', BUYER_ID, 'DISTRIBUTOR', 'DELIVERED')).toEqual({
+      nextStatus: 'DELIVERED',
+      sideEffect: 'SPAWN_CHILD_BATCHES',
+    });
+
+    expect(
+      captureTransitionError(() => resolve('PENDING', BUYER_ID, 'DISTRIBUTOR', 'CONFIRMED')).code,
+    ).toBe('INVALID_TRANSITION');
+    expect(
+      captureTransitionError(() => resolve('CONFIRMED', BUYER_ID, 'DISTRIBUTOR', 'CANCELLED')).code,
+    ).toBe('INVALID_TRANSITION');
+  });
+
+  test('rejects skipping states, re-delivering, re-cancelling and same-state requests', () => {
+    const cases: Array<
+      [
+        'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED',
+        'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED',
+      ]
+    > = [
+      ['PENDING', 'DELIVERED'],
+      ['PENDING', 'PENDING'],
+      ['CONFIRMED', 'CONFIRMED'],
+      ['DELIVERED', 'CANCELLED'],
+      ['DELIVERED', 'DELIVERED'],
+      ['CANCELLED', 'CANCELLED'],
+      ['CANCELLED', 'CONFIRMED'],
+      ['CANCELLED', 'DELIVERED'],
+    ];
+
+    for (const [status, targetStatus] of cases) {
+      const error = captureTransitionError(() =>
+        resolve(status, SELLER_ID, 'FARMER', targetStatus),
+      );
+      expect(error.code).toBe('INVALID_TRANSITION');
+      expect(error.message).toContain('Cannot transition');
+    }
+  });
+
+  test('rejects unrelated users, wrong roles and customers', () => {
+    expect(
+      captureTransitionError(() => resolve('PENDING', OTHER_SELLER_ID, 'FARMER', 'CONFIRMED')).code,
+    ).toBe('ACTOR_NOT_ALLOWED');
+
+    expect(
+      captureTransitionError(() => resolve('PENDING', SELLER_ID, 'DISTRIBUTOR', 'CONFIRMED')).code,
+    ).toBe('ACTOR_NOT_ALLOWED');
+
+    expect(
+      captureTransitionError(() => resolve('PENDING', BUYER_ID, 'FARMER', 'CANCELLED')).code,
+    ).toBe('ACTOR_NOT_ALLOWED');
+
+    expect(
+      captureTransitionError(() => resolve('PENDING', 'customer-1', 'CUSTOMER', 'CANCELLED')).code,
+    ).toBe('ACTOR_NOT_ALLOWED');
+  });
+
+  test('rejects non-wholesale orders', () => {
+    const error = captureTransitionError(() =>
+      resolveWholesaleStatusTransition({
+        order: { ...baseOrder, orderType: 'RETAIL', status: 'PENDING' },
+        actorId: SELLER_ID,
+        actorRole: 'FARMER',
+        targetStatus: 'CONFIRMED',
+      }),
+    );
+    expect(error.code).toBe('ORDER_NOT_WHOLESALE');
+  });
+});
+
+describe('buildWholesaleChildBatch', () => {
+  const HARVESTED_AT = new Date('2026-12-19T08:00:00.000Z');
+  const EXPIRES_AT = new Date('2026-12-23T08:00:00.000Z');
+
+  test('copies farmer timestamps and source id verbatim without resetting shelf life', () => {
+    const source = {
+      id: '20000000-0000-4000-8000-000000000001',
+      productId: '10000000-0000-4000-8000-000000000001',
+      unit: 'bundle',
+      harvestedAt: HARVESTED_AT,
+      expiresAt: EXPIRES_AT,
+    };
+    const child = buildWholesaleChildBatch(
+      {
+        batchId: source.id,
+        quantity: 4,
+        unitPriceAtPurchaseKobo: 180_000,
+      },
+      source,
+      { id: 'seed-user-distributor-eket', lga: 'Eket' },
+      NOW,
+    );
+
+    expect(child.productId).toBe(source.productId);
+    expect(child.ownerId).toBe('seed-user-distributor-eket');
+    expect(child.sourceBatchId).toBe(source.id);
+    expect(child.lga).toBe('Eket');
+    expect(child.unit).toBe('bundle');
+    expect(child.quantityAvailable).toBe(4);
+    expect(child.unitPriceKobo).toBe(180_000);
+    expect(child.harvestedAt).toEqual(HARVESTED_AT);
+    expect(child.expiresAt).toEqual(EXPIRES_AT);
+    expect(child.harvestedAt).not.toBe(HARVESTED_AT);
+    expect(child.expiresAt).not.toBe(EXPIRES_AT);
+    expect(child.createdAt).toBe(NOW);
+    expect(child.updatedAt).toBe(NOW);
+    expect(source.harvestedAt).toBe(HARVESTED_AT);
   });
 });
 

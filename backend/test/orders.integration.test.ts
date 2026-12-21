@@ -26,6 +26,7 @@ const SECOND_BATCH_ID = '20000000-0000-4000-8000-000000000002';
 const EXPIRED_BATCH_ID = '20000000-0000-4000-8000-000000000003';
 const MISSING_BATCH_ID = '20000000-0000-4000-8000-000000000999';
 const ORDER_ID = '30000000-0000-4000-8000-000000000001';
+const MISSING_ORDER_ID = '30000000-0000-4000-8000-000000000999';
 
 function makeUser(role: PublicUser['role'], id = `user-${role.toLowerCase()}`): PublicUser {
   return {
@@ -80,6 +81,8 @@ const ORDER_FIXTURE: OrderResponse = {
 
 let activeUser: PublicUser | null = makeUser('DISTRIBUTOR', BUYER_ID);
 let lastCreate: { buyerId: string; input: CreateWholesaleOrderInput } | undefined;
+let lastStatusUpdate:
+  { orderId: string; actorId: string; status: OrderResponse['status'] } | undefined;
 
 const fakeOrdersService = {
   async createWholesale(buyerId: string, input: CreateWholesaleOrderInput): Promise<OrderResponse> {
@@ -94,6 +97,20 @@ const fakeOrdersService = {
       throw new ConflictException(`Batch ${EXPIRED_BATCH_ID} has expired`);
     }
     return { ...ORDER_FIXTURE, buyerId };
+  },
+  async updateWholesaleStatus(
+    orderId: string,
+    actorId: string,
+    status: OrderResponse['status'],
+  ): Promise<OrderResponse> {
+    lastStatusUpdate = { orderId, actorId, status };
+    if (orderId === MISSING_ORDER_ID) {
+      throw new NotFoundException('Order not found');
+    }
+    if (actorId === BUYER_ID && status === 'CONFIRMED') {
+      throw new ConflictException('Cannot transition order from PENDING to CONFIRMED');
+    }
+    return { ...ORDER_FIXTURE, status };
   },
 };
 
@@ -155,6 +172,7 @@ describe('Orders HTTP API', () => {
   beforeEach(() => {
     activeUser = makeUser('DISTRIBUTOR', BUYER_ID);
     lastCreate = undefined;
+    lastStatusUpdate = undefined;
   });
 
   afterAll(async () => {
@@ -318,6 +336,107 @@ describe('Orders HTTP API', () => {
     expect(body.message).toContain('has expired');
   });
 
+  test('PATCH /api/v1/orders/:id/status updates status with raw JSON response', async () => {
+    const response = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'DELIVERED' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    const body = (await response.json()) as OrderResponse & { data?: unknown };
+    expect(body.status).toBe('DELIVERED');
+    expect(body.currency).toBe('NGN');
+    expect(body.totalAmount).toBe(12_400);
+    expect(body.items).toHaveLength(2);
+    expect(body.data).toBeUndefined();
+    expect(lastStatusUpdate).toEqual({
+      orderId: ORDER_ID,
+      actorId: BUYER_ID,
+      status: 'DELIVERED',
+    });
+  });
+
+  test('PATCH /api/v1/orders/:id/status enforces authentication and FARMER/DISTRIBUTOR roles', async () => {
+    const payload = JSON.stringify({ status: 'CANCELLED' });
+
+    activeUser = makeUser('CUSTOMER');
+    const customer = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: payload,
+    });
+    expect(customer.status).toBe(403);
+
+    activeUser = null;
+    const anonymous = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: payload,
+    });
+    expect(anonymous.status).toBe(401);
+    expect(((await anonymous.json()) as Record<string, unknown>).error).toBe('Unauthorized');
+    expect(lastStatusUpdate).toBeUndefined();
+  });
+
+  test('PATCH /api/v1/orders/:id/status rejects invalid payloads and ids with raw JSON 400', async () => {
+    const invalidStatus = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'PENDING' }),
+    });
+    expect(invalidStatus.status).toBe(400);
+    const statusBody = (await invalidStatus.json()) as {
+      statusCode: number;
+      error: string;
+      issues?: Array<{ path: string }>;
+    };
+    expect(statusBody.statusCode).toBe(400);
+    expect(statusBody.error).toBe('Bad Request');
+    expect(statusBody.issues?.[0].path).toContain('status');
+
+    const extraField = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'CONFIRMED', note: 'x' }),
+    });
+    expect(extraField.status).toBe(400);
+
+    const badId = await fetch(`${baseUrl}/api/v1/orders/not-a-uuid/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'CONFIRMED' }),
+    });
+    expect(badId.status).toBe(400);
+    const idBody = (await badId.json()) as { issues?: Array<{ path: string }> };
+    expect(idBody.issues?.[0].path).toBe('id');
+    expect(lastStatusUpdate).toBeUndefined();
+  });
+
+  test('PATCH /api/v1/orders/:id/status returns raw JSON 404 and 409 for service errors', async () => {
+    const missing = await fetch(`${baseUrl}/api/v1/orders/${MISSING_ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'CANCELLED' }),
+    });
+    expect(missing.status).toBe(404);
+    const missingBody = (await missing.json()) as Record<string, unknown>;
+    expect(missingBody.message).toBe('Order not found');
+    expect(missingBody.data).toBeUndefined();
+
+    const invalidTransition = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'CONFIRMED' }),
+    });
+    expect(invalidTransition.status).toBe(409);
+    const conflictBody = (await invalidTransition.json()) as Record<string, unknown>;
+    expect(conflictBody.statusCode).toBe(409);
+    expect(conflictBody.error).toBe('Conflict');
+    expect(conflictBody.message).toContain('Cannot transition');
+  });
+
   test('Swagger docs document the wholesale order route and LGA enum', async () => {
     const response = await fetch(`${baseUrl}/api/v1/docs-json`);
     expect(response.status).toBe(200);
@@ -325,9 +444,13 @@ describe('Orders HTTP API', () => {
       paths: Record<string, Record<string, unknown>>;
     };
     expect(document.paths['/api/v1/orders/wholesale']?.post).toBeDefined();
+    expect(document.paths['/api/v1/orders/{id}/status']?.patch).toBeDefined();
     const serialized = JSON.stringify(document);
     expect(serialized).toContain('Urue-Offong/Oruko');
     expect(serialized).toContain('PAY_ON_DELIVERY');
     expect(serialized).toContain('totalAmountKobo');
+    expect(serialized).toContain('CONFIRMED');
+    expect(serialized).toContain('DELIVERED');
+    expect(serialized).toContain('CANCELLED');
   });
 });
