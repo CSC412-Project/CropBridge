@@ -119,6 +119,10 @@ and `BETTER_AUTH_URL` (API origin). Optional settings include `PORT` (default `3
 `FRONTEND_URL` (default `http://localhost:5173`), `EXPIRING_SOON_HOURS` (default `48`),
 `EXPIRING_DISCOUNT_PERCENT` (default `20`), and `NODE_ENV` (default `development`).
 
+At startup, the API validates `DATABASE_URL` and runs a `SELECT 1` connection check before it starts
+listening. A successful connection is logged by NestJS; if the URL is missing or PostgreSQL cannot
+be reached, startup logs the failure and exits without serving requests.
+
 ## Local Setup & Defense Walkthrough
 
 From the repository root:

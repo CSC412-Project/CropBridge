@@ -77,7 +77,8 @@ describe('batch schemas', () => {
     expect(createBatchSchema.safeParse({ ...valid, quantityAvailable: 0 }).success).toBe(false);
     expect(createBatchSchema.safeParse({ ...valid, quantityAvailable: 1.5 }).success).toBe(false);
     expect(
-      createBatchSchema.safeParse({ ...valid, quantityAvailable: MAX_POSTGRES_INTEGER + 1 }).success,
+      createBatchSchema.safeParse({ ...valid, quantityAvailable: MAX_POSTGRES_INTEGER + 1 })
+        .success,
     ).toBe(false);
     expect(
       createBatchSchema.safeParse({ ...valid, unitPrice: MAX_BATCH_UNIT_PRICE_NGN + 0.01 }).success,
