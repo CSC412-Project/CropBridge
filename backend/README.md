@@ -11,6 +11,17 @@ NestJS REST API running on **Bun `1.5.0`**, backed by **PostgreSQL + Drizzle ORM
 - **Currency:** `NGN` (stored internally as integer kobo; exposed in JSON as NGN numbers)
 - **Locations:** Strictly the 31 LGAs of Akwa Ibom State (`GET /api/v1/meta/lgas`)
 
+## Production Run Modes
+
+- **Single executable (verified in `CB-02`):** `bun run build` runs `bun compile` and produces
+  `backend/cropbridge-api` (no `dist/` folder and no TypeScript-to-JavaScript emit step).
+  Run it with `PORT=3000 ./cropbridge-api`. NestJS optional peer imports
+  (`@nestjs/websockets/socket-module`, `@nestjs/microservices`, `class-validator`,
+  `class-transformer`) are marked external because they are not installed/used.
+  The executable was verified from outside the repo and served `GET /api/v1/health` with HTTP 200.
+- **TypeScript directly with Bun:** `bun run start` (or `bun run start:dev` for watch mode).
+  Bun runs `.ts` sources directly; there is no build/transpile step.
+
 ## Environment Setup
 
 ```bash
@@ -23,9 +34,10 @@ cp .env.example .env
 - `bun test` — Run unit & integration tests
 - `bun lint` — Lint check (configured in `CB-01`)
 - `bun fmt` — Format code (configured in `CB-01`)
+- `bun run start` — Start API directly from TypeScript (`src/main.ts`)
 - `bun run start:dev` — Start API in watch mode
-- `bun run build` — Compile TypeScript to `dist/`
-- `bun run build:compile` — Attempt Bun single-binary compile (smoke-tested in `CB-02`)
+- `bun run build` — Compile the Bun standalone executable `cropbridge-api` with `bun compile`
+- `bun run typecheck` — Type-check with `tsc --noEmit` (no JS output)
 - `bun run db:generate` — Generate Drizzle migration files
 - `bun run db:migrate` — Apply migrations to PostgreSQL
 - `bun run db:seed` — Seed demo users, Akwa Ibom crops, and sample batches (added in `CB-06`)

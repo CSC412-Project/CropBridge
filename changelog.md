@@ -29,6 +29,59 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-02 — Switch Executable Build to `bun compile` & Remove `dist/` (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0`
+- **Summary:** Replaced `bun build --compile` with native `bun compile` (`--aot`) for the production executable at `backend/cropbridge-api`; removed the `tsc` JS emit/build step and all `dist/` usage. `bun run start` now runs TypeScript directly with Bun, `bun run build` produces the standalone executable, and `tsconfig.json` files use `noEmit`.
+- **Files Created / Modified:**
+  - `backend/package.json` (`start` runs `src/main.ts`; `build` uses `bun compile`; added `start:prod` and `typecheck`)
+  - `backend/tsconfig.json` and root `tsconfig.json` (`noEmit`, removed `outDir`/`rootDir`/`sourceMap` and `dist`)
+  - `.gitignore` (ignores `backend/cropbridge-api`, removed `dist/` entries)
+  - `backend/README.md` (updated commands and run modes)
+  - `backend/dist/` (removed build output directory)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun run build` from `backend/`: PASS (`bun compile`, 91.9 MB executable at `backend/cropbridge-api`, no `dist/` created)
+  - Executable launched from `/tmp` against `PORT=3104`: `GET /api/v1/health` HTTP 200 raw JSON
+  - `bun run start` from `backend/` against `PORT=3105`: `GET /api/v1/health` HTTP 200 raw JSON
+  - `bun run typecheck`: PASS (`tsc --noEmit`)
+  - `bun test`: PASS (6 pass, 0 fail, 18 expect() calls)
+  - `bun lint`: PASS (`No problems in 8 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 12 unchanged`)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `bun compile` = `bun build --compile --aot`; keep the five `--external` optional NestJS peer flags in the `build` script.
+  - Do not define a `compile` script in `backend/package.json` (it would shadow native `bun compile`).
+  - AOT emits non-fatal warnings for NestJS dynamic `require` paths / `pg-native`, but the binary boots and serves `/api/v1/health` cleanly.
+  - No `dist/` directory or TypeScript-to-JavaScript emit step exists.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2026-12-21] CB-02 — Bun Single-Binary Compile Smoke Test (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0`
+- **Summary:** Verified Bun `--compile` against the minimal NestJS app plus a Zod + `pg` import stub (`src/smoke-deps.ts`, validates a Zod schema and instantiates/ends an unconnected `Pool`). A raw compile failed on missing NestJS optional peers, so `build:compile` now marks those five optional modules `--external`; the binary compiled and served `GET /api/v1/health` HTTP 200 when launched from `/tmp`. Fallback `bun run build` + `bun run dist/main.js` also verified HTTP 200.
+- **Files Created / Modified:**
+  - `backend/src/smoke-deps.ts` (new)
+  - `backend/src/main.ts` (runs dependency smoke check before Nest bootstrap)
+  - `backend/package.json` (`build:compile` external flags for missing optional NestJS peers)
+  - `backend/test/smoke-deps.test.ts` (new)
+  - `backend/README.md` (documented compile mode + fallback)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun test` from `backend/`: PASS (6 pass, 0 fail, 18 expect() calls, 3 files)
+  - `bun lint` from `backend/`: PASS (`No problems in 8 files`)
+  - `bun fmt` from `backend/`: PASS (`Formatted 0 files, 12 unchanged`)
+  - `bun run build:compile`: PASS (`976 modules`, binary 164 MB) — launched from `/tmp`, `GET /api/v1/health` returned HTTP 200 raw JSON
+  - `bun run build` + `bun run /.../backend/dist/main.js`: PASS — `GET /api/v1/health` returned HTTP 200 raw JSON
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Unpatched `bun build --compile` fails resolving NestJS optional peers (`@nestjs/websockets/socket-module`, `@nestjs/microservices/microservices-module`, `@nestjs/microservices`, `class-validator`, `class-transformer`). Keep the `--external` flags in `build:compile`. Do NOT install `class-validator` (Zod-only policy).
+  - `pg` and `zod` bundle and load cleanly in the compiled binary; `checkSmokeDependencies()` does not connect to PostgreSQL.
+  - Next eligible feature is **`CB-03`** (depends on `CB-01`, completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-01 — Codebase Review Fixes: Env Path & Port Validation (`completed`)
 
 - **Agent / Tool:** OpenCode agent

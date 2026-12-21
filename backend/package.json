@@ -9,9 +9,10 @@
   },
   "scripts": {
     "start:dev": "bun --watch src/main.ts",
-    "start": "bun run dist/main.js",
-    "build": "tsc -p tsconfig.json",
-    "build:compile": "bun build --compile src/main.ts --outfile dist/cropbridge-api",
+    "start": "bun run src/main.ts",
+    "start:prod": "./cropbridge-api",
+    "build": "bun compile src/main.ts --outfile cropbridge-api --external @nestjs/websockets/socket-module --external @nestjs/microservices/microservices-module --external @nestjs/microservices --external class-validator --external class-transformer",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "bun test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { checkSmokeDependencies } from './smoke-deps';
 
 const DEFAULT_PORT = 3000;
 
@@ -17,6 +18,11 @@ export function resolvePort(raw: string | undefined): number {
 }
 
 async function bootstrap(): Promise<void> {
+  const smoke = checkSmokeDependencies();
+  if (!smoke.zod || !smoke.pg) {
+    throw new Error('Smoke dependency check failed: Zod and pg must be available');
+  }
+
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api/v1');
 

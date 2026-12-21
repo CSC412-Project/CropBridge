@@ -21,10 +21,10 @@ Only use these exact four state values:
 
 | State | Count |
 | :--- | :---: |
-| `completed` | 1 |
+| `completed` | 2 |
 | `working` | 0 |
 | `blocked` | 0 |
-| `not started` | 15 |
+| `not started` | 14 |
 | **Total** | **16** |
 
 *(Update the counts above whenever you change a feature status.)*
@@ -38,7 +38,7 @@ Only use these exact four state values:
 | ID | Feature | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `CB-01` | **Project Bootstrap, Bun 1.5.0 Pin & Tooling Setup** | None | `completed` | Verify Bun `1.5.0` (upgrade if needed). Install NestJS core/common/platform-express, `reflect-metadata`, `rxjs`, `@nestjs/swagger`, `@nestjs/config`, `zod`, `drizzle-orm`, `pg`, `drizzle-kit`, `better-auth`, `@types/pg`. Configure `backend/tsconfig.json`, `GET /api/v1/health` returning raw JSON `{ status, timestamp, service }`. Check if Bun `1.5.0` has native `bun lint` / `bun fmt`; otherwise install Biome and wire `lint` & `fmt` scripts in `backend/package.json`. Confirm `bun test`, `bun lint`, `bun fmt` pass. | Keep `packageManager: "bun@1.5.0"` and `engines.bun: "1.5.0"` in both root and `backend/package.json`. Native Bun 1.5.0 `bun lint` / `bun fmt` confirmed and used (no Biome; `backend/package.json` has no lint/fmt script overrides, configured via `backend/bunfig.toml`). Root `tsconfig.json` enables legacy decorators so `bun test` also passes from repo root, and root `@types/bun` devDependency resolves `bun:test` for editors. `.env` path resolved from `import.meta.dir` (cwd-independent); `PORT` validated via `resolvePort()`. |
-| `CB-02` | **Bun Single-Binary Compile Smoke Test** | `CB-01` | `not started` | Timeboxed check: run `bun build --compile` against the minimal NestJS app + Zod + `pg` import stub. Verify compiled binary boots and serves `/api/v1/health` (if it fails due to NestJS reflection/dynamic `require`/driver bundling, document exact error & lock fallback runtime command `bun run dist/main.js`). Add result to `changelog.md` & update `backend/README.md`. | Fallback is acceptable; do NOT spend days fighting bundler edge cases. |
+| `CB-02` | **Bun Single-Binary Compile Smoke Test** | `CB-01` | `completed` | Timeboxed check: run `bun build --compile` against the minimal NestJS app + Zod + `pg` import stub. Verify compiled binary boots and serves `/api/v1/health` (if it fails due to NestJS reflection/dynamic `require`/driver bundling, document exact error & lock fallback runtime command `bun run dist/main.js`). Add result to `changelog.md` & update `backend/README.md`. | Fallback is acceptable; do NOT spend days fighting bundler edge cases. Result: `bun compile` (no `bun build --compile`, no JS emit, no `dist/`) builds `backend/cropbridge-api` via `bun run build`, with 5 missing optional NestJS peers marked `--external` (`@nestjs/websockets/socket-module`, `@nestjs/microservices/microservices-module`, `@nestjs/microservices`, `class-validator`, `class-transformer`); `src/smoke-deps.ts` confirms Zod + `pg` bundle. Binary ran from `/tmp` and served `GET /api/v1/health` HTTP 200; direct TS run via `bun run start` also served HTTP 200. |
 | `CB-03` | **Shared Constants, 31 Akwa Ibom LGAs, NGN Helpers & Zod/Swagger Infrastructure** | `CB-01` | `not started` | Create `src/common/`: exact 31 Akwa Ibom LGA constant array + Zod enum (`akwaIbomLgaSchema`), `CURRENCY = 'NGN'`, kobo-to-NGN helpers (`koboToNgn`, `ngnToKobo`), `EXPIRING_SOON_HOURS` & `EXPIRING_DISCOUNT_PERCENT` env config schema, global `ZodValidationPipe`, global raw-JSON HTTP exception filter, Swagger mounted at `/api/v1/docs`, CORS configured from `FRONTEND_URL` (`credentials: true`), and `GET /api/v1/meta/lgas` returning `{ currency: 'NGN', lgas: [...] }`. Unit tests pass. | Canonical 31 LGAs listed in `Agents.md` Section 7. |
 
 ### Phase 1: Database, Auth & Seed Data
