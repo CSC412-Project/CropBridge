@@ -17,6 +17,7 @@
     "lint": "bun --cwd backend lint",
     "fmt": "bun --cwd backend fmt",
     "typecheck": "bun --cwd backend run typecheck",
+    "openapi:export": "bun --cwd backend run openapi:export",
     "db:generate": "bun --cwd backend run db:generate",
     "db:migrate": "bun --cwd backend run db:migrate",
     "db:seed": "bun --cwd backend run db:seed",

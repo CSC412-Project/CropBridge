@@ -608,3 +608,26 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
   - Next eligible feature is **`CB-01` (Project Bootstrap, Bun 1.5.0 Pin & Tooling Setup)**.
   - Do NOT touch `frontend/`.
   - Never run `git commit` or `git push`.
+
+## [2026-12-21] CB-15 — OpenAPI Contract Export & Full E2E Lifecycle Test (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0` (verified; no upgrade needed)
+- **Summary:** Regenerated `backend/openapi.json` from the live Nest Swagger document and added HTTP E2E coverage for farmer batch listing, wholesale order and delivery, unchanged child-batch harvest/expiry timestamps, retail checkout, expired-batch rejection, concurrent last-unit checkout, one-time cancellation restore, and heritage product retail-stock linkage. Existing OpenAPI contract checks verify documented route coverage, cookie security, canonical 31-LGA enums, NGN/kobo amounts, and raw JSON schemas.
+- **Files Created / Modified:**
+  - `backend/test/e2e/cropbridge-flow.test.ts` (new)
+  - `backend/openapi.json` (regenerated and formatted)
+  - `backend/test/openapi.contract.test.ts` (formatted)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run openapi:export`: PASS
+  - `bun test`: PASS (223 pass, 0 fail, 2,474 expect calls across 29 files; rerun after formatting also passed)
+  - `bun lint`: PASS (`No problems in 80 files`)
+  - `bun fmt`: PASS (`Formatted 3 files, 84 unchanged`)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - The new HTTP E2E suite uses isolated service doubles; it validates the Nest routes, guards, validation, and serialized lifecycle behavior without requiring PostgreSQL. The full suite requires localhost binding, so run it in an environment that permits test servers.
+  - No PostgreSQL server was listening locally (`pg_isready` reported no response); no live database checks were run for this feature. Existing DB-backed service integration coverage remains unchanged.
+  - The exported `backend/openapi.json` is the frontend handoff at `/api/v1/docs-json`.
+  - Next eligible feature is **`CB-16`**. Do NOT touch `frontend/`; never run `git commit` or `git push`.

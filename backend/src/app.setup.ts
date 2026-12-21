@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 import { BETTER_AUTH_BASE_PATH } from './auth/auth.config';
 import { AuthService } from './auth/auth.service';
 import { buildErrorBody } from './common/errors/raw-json-exception.filter';
@@ -156,6 +156,24 @@ export function createAuthMiddleware(authService: AuthService) {
   };
 }
 
+/** Build the shared CropBridge OpenAPI document from a configured Nest app. */
+export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('CropBridge API')
+    .setDescription(
+      'Two-tier perishable agricultural marketplace and traditional food awareness API for Akwa Ibom State, Nigeria. All responses are raw JSON; all monetary values are in NGN.',
+    )
+    .setVersion('0.1.0')
+    .addCookieAuth(
+      'better-auth.session_token',
+      { description: 'Better Auth session cookie issued by POST /api/v1/auth/sign-in/email' },
+      'better-auth.session_token',
+    )
+    .build();
+
+  return SwaggerModule.createDocument(app, swaggerConfig);
+}
+
 /** Configure global prefix, body parsing, Better Auth, CORS and Swagger docs. */
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX);
@@ -166,14 +184,6 @@ export function configureApp(app: INestApplication): void {
     credentials: true,
   });
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('CropBridge API')
-    .setDescription(
-      'Two-tier perishable agricultural marketplace and traditional food awareness API for Akwa Ibom State, Nigeria. All responses are raw JSON; all monetary values are in NGN.',
-    )
-    .setVersion('0.1.0')
-    .build();
-
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
+  const document = createSwaggerDocument(app);
   SwaggerModule.setup(SWAGGER_DOCS_PATH, app, document);
 }
