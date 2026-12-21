@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { AuthModule } from './auth/auth.module';
 import { RawJsonExceptionFilter } from './common/errors/raw-json-exception.filter';
 import { ZodValidationPipe } from './common/validation/zod-validation.pipe';
 import { HealthController } from './health/health.controller';
@@ -13,6 +14,7 @@ import { MetaController } from './meta/meta.controller';
       isGlobal: true,
       envFilePath: resolve(import.meta.dir, '..', '.env'),
     }),
+    AuthModule,
   ],
   controllers: [HealthController, MetaController],
   providers: [

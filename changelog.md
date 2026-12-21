@@ -29,6 +29,49 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-05 — Better Auth Integration (`/api/v1/auth/*`) & Role Guards (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Integrated Better Auth at `/api/v1/auth/*` with Drizzle/PostgreSQL, email+password auth, and Zod-validated `user.role`/`user.lga` fields, plus `AuthGuard`, `RolesGuard`, `@Roles()`, `@CurrentUser()`, and session-protected `GET`/`PATCH /api/v1/users/me`. Booted Nest with `bodyParser: false`, added a JSON parser that skips auth paths, forwarded raw `/api/v1/auth/*` streams to Better Auth's Node handler, and derived Better Auth trusted origins from `FRONTEND_URL`.
+- **Files Created / Modified:**
+  - `backend/src/auth/auth.config.ts` (new)
+  - `backend/src/auth/auth.types.ts` (new)
+  - `backend/src/auth/auth.service.ts` (new)
+  - `backend/src/auth/auth.module.ts` (new)
+  - `backend/src/auth/guards/auth.guard.ts` (new)
+  - `backend/src/auth/guards/roles.guard.ts` (new)
+  - `backend/src/auth/decorators/current-user.decorator.ts` (new)
+  - `backend/src/auth/decorators/roles.decorator.ts` (new)
+  - `backend/src/users/user.schemas.ts` (new)
+  - `backend/src/users/users.service.ts` (new)
+  - `backend/src/users/users.controller.ts` (new)
+  - `backend/src/app.setup.ts` (conditional JSON parser + Better Auth middleware)
+  - `backend/src/app.module.ts` (registered global `AuthModule`)
+  - `backend/src/main.ts` (`bodyParser: false`)
+  - `backend/test/auth.config.test.ts` (new)
+  - `backend/test/auth.guards.test.ts` (new)
+  - `backend/test/auth.integration.test.ts` (new)
+  - `backend/README.md`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (71 pass, 0 fail, 349 expect() calls across 11 files)
+  - `bun lint`: PASS (`No problems in 40 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 46 unchanged` after formatting pass)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - `bun run build`: PASS (`bun compile` produced 94 MB executable with existing AOT warnings; artifact removed afterward)
+  - Live PostgreSQL 18.3 verification (temporary `/tmp/opencode` instance, migrated with `bun run db:migrate`, then stopped/removed): sign-up (`FARMER`, `Uyo`, default `CUSTOMER` role when omitted), invalid/missing LGA and invalid role rejected `400`, sign-in/sign-out, `GET /api/v1/auth/get-session`, `GET /api/v1/users/me`, `PATCH /api/v1/users/me` name/LGA update, and cross-origin frontend sign-out with `Origin: http://localhost:5173` all passed with raw JSON.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `BETTER_AUTH_SECRET` is read only from env and required when the first auth request creates the Better Auth instance; `AuthService` is lazy so app boot/tests without env still work. `BETTER_AUTH_URL` defaults to `http://localhost:3000`.
+  - `user.lga` is required at sign-up and validated against the 31 Akwa Ibom LGAs; `user.role` is optional and defaults to `CUSTOMER`.
+  - `trustedOrigins` comes from `FRONTEND_URL` (comma-separated supported) so Better Auth origin checks accept the React dev origin; keep `FRONTEND_URL` aligned with CORS.
+  - When creating test apps, use `NestFactory.create(..., { bodyParser: false })` + `configureApp(app)` to exercise the same body handling as production. `configureApp` requires `AuthService` to be provided (global `AuthModule` does this).
+  - Use `@UseGuards(AuthGuard)` for session protection and add `RolesGuard` with `@Roles('FARMER' | 'DISTRIBUTOR' | 'CUSTOMER')` for role enforcement.
+  - Next eligible feature is **`CB-06`** (idempotent database seed script; `CB-05` now `completed`).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-04 — PostgreSQL Connection & Drizzle ORM Schema (`completed`)
 
 - **Agent / Tool:** OpenCode agent

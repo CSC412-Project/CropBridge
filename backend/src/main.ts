@@ -24,7 +24,7 @@ async function bootstrap(): Promise<void> {
     throw new Error('Smoke dependency check failed: Zod and pg must be available');
   }
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { bodyParser: false });
   configureApp(app);
 
   const port = resolvePort(process.env.PORT);

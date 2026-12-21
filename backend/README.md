@@ -12,6 +12,21 @@ NestJS REST API running on **Bun `1.5.0`**, backed by **PostgreSQL + Drizzle ORM
 - **Locations:** Strictly the 31 LGAs of Akwa Ibom State (`GET /api/v1/meta/lgas` returns `{ currency: "NGN", lgas: [...] }`)
 - **Errors:** Raw JSON `{ statusCode, error, message, issues? }` via global filter; request validation uses Zod (`ZodValidationPipe`)
 
+## Auth & User Profiles (`CB-05`)
+
+- **Better Auth:** Mounted at `/api/v1/auth/*` (email + password enabled). Sign-up requests
+  (`POST /api/v1/auth/sign-up/email`) accept `name`, `email`, `password`, required `lga`
+  (one of the 31 Akwa Ibom LGAs), and optional `role` (`FARMER` | `DISTRIBUTOR` | `CUSTOMER`,
+  default `CUSTOMER`).
+- **Session cookies:** Send requests with `credentials: 'include'` from the React app.
+  Better Auth trusted origins come from `FRONTEND_URL` (comma-separated values supported).
+- **Profile endpoints:** `GET /api/v1/users/me` and `PATCH /api/v1/users/me` (updates
+  `name` and/or `lga` only) require a valid session cookie.
+- **Guards & decorators:** `AuthGuard`, `RolesGuard`, `@Roles(...)`, and `@CurrentUser()`
+  are exported from the global `AuthModule` for protecting feature controllers.
+- **Raw body handling:** `main.ts` boots Nest with `bodyParser: false`; the app parses JSON
+  for all non-auth routes while forwarding `/api/v1/auth/*` raw streams to Better Auth.
+
 ## Production Run Modes
 
 - **Single executable (verified in `CB-02`):** `bun run build` runs `bun compile` and produces
