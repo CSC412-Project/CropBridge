@@ -29,6 +29,65 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-16 retry — Clean Database Reset & Production Startup (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Retried with the corrected credentials in `backend/.env`. `bun run db:reset` dropped and recreated the local `cropbridge` public schema, applied migrations, and seeded demo data. The compiled API started with the `.env` values exported; health returned HTTP 200 and `GET /api/v1/products` returned all 10 seeded products.
+- **Files Created / Modified:**
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun run db:reset`: PASS (migration applied; 5 users, 10 products, 6 batches seeded)
+  - Compiled production binary startup: PASS
+  - `GET /api/v1/health`: PASS (HTTP 200)
+  - `GET /api/v1/products`: PASS (10 seeded products)
+  - `bun test`: PASS (223 pass, 0 fail; from the prior CB-16 verification run)
+  - `bun lint`: PASS (from the prior CB-16 verification run)
+  - `bun fmt`: PASS (from the prior CB-16 verification run)
+  - `bun run typecheck` / `bun run build`: PASS (from the prior CB-16 verification run)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - The compiled binary does not automatically receive Bun's `.env` values; export `backend/.env` before launching it. `bun run start` loads the backend environment through the app config.
+  - Reset is destructive and should only target a disposable/local database.
+
+## [2026-12-21] CB-16 retry — PostgreSQL Reset Verification (`blocked`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Retried `bun run db:reset` after PostgreSQL became reachable. Bun loaded `backend/.env` and targeted the `cropbridge` database as `postgres`, but authentication failed with PostgreSQL `28P01`; the reset failed before any schema changes.
+- **Files Created / Modified:**
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - PostgreSQL reachability: PASS (`pg_isready` accepting connections)
+  - `bun run db:reset`: BLOCKED (password authentication failed for `postgres`; no schema changes made)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Update `backend/.env` with a valid PostgreSQL URL/password, then retry `bun run db:reset` and verify clean startup.
+
+## [2026-12-21] CB-16 — DB Reset Script, Final Build Check & Defense Runbook (`blocked`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0` (verified)
+- **Summary:** Replaced the `db:reset` placeholder with a script that recreates the configured `public` schema, runs migrations, and seeds demo data. Documented environment setup, demo accounts, reset safety, the standalone run mode, and a defense walkthrough. Fixed Swagger cookie security metadata so typecheck and the final production build pass.
+- **Files Created / Modified:**
+  - `backend/scripts/db-reset.ts` (new)
+  - `backend/package.json`
+  - `backend/README.md`
+  - `backend/src/app.setup.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (223 pass, 0 fail, 2474 expect calls across 29 files; run outside sandbox for localhost HTTP tests)
+  - `bun lint`: PASS (`No problems in 81 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 88 unchanged` after formatting)
+  - `bun run typecheck`: PASS (51 files)
+  - `bun run build`: PASS (standalone `cropbridge-api`, 98.4 MB)
+  - `bun run db:reset` / clean startup: BLOCKED; `pg_isready` reported no response at `/var/run/postgresql:5432`, so the database reset and startup could not be verified.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `db:reset` is destructive: it drops and recreates `public` in the database named by `DATABASE_URL`. Check the URL and use only a disposable/local database.
+  - Rerun `bun run db:reset` and verify startup when PostgreSQL is available; the remaining acceptance criterion is blocked on that environment requirement.
+
 ## [2026-12-21] CB-14 — Order Queries, In-App Expiry Alerts & Traceability Endpoint (`completed`)
 
 - **Agent / Tool:** OpenCode agent

@@ -166,7 +166,11 @@ export function createSwaggerDocument(app: INestApplication): OpenAPIObject {
     .setVersion('0.1.0')
     .addCookieAuth(
       'better-auth.session_token',
-      { description: 'Better Auth session cookie issued by POST /api/v1/auth/sign-in/email' },
+      {
+        type: 'apiKey',
+        in: 'cookie',
+        description: 'Better Auth session cookie issued by POST /api/v1/auth/sign-in/email',
+      },
       'better-auth.session_token',
     )
     .build();

@@ -21,10 +21,10 @@ Only use these exact four state values:
 
 | State | Count |
 | :--- | :---: |
-| `completed` | 15 |
+| `completed` | 16 |
 | `working` | 0 |
 | `blocked` | 0 |
-| `not started` | 1 |
+| `not started` | 0 |
 | **Total** | **16** |
 
 *(Update the counts above whenever you change a feature status.)*
@@ -77,7 +77,7 @@ Only use these exact four state values:
 | ID | Feature | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `CB-15` | **OpenAPI Contract Export & Full E2E Lifecycle Test** | `CB-14` | `completed` | Confirm every `/api/v1/*` route has accurate Swagger metadata (raw JSON schemas, Akwa Ibom LGA enum, NGN amounts). Add E2E test `backend/test/e2e/cropbridge-flow.test.ts` testing full chain: Farmer lists batch -> Distributor orders wholesale -> Deliver spawns child batch with **unchanged `harvestedAt` & `expiresAt`** -> Customer orders retail -> Concurrent last-unit checkout yields `409`/`400` without overselling -> Expired batch blocked -> Cancel restores stock once -> Heritage product shows linked retail stock. Export `backend/openapi.json` for the React teammate. | Exported contract and added HTTP lifecycle E2E coverage. E2E uses isolated service doubles; PostgreSQL-backed behavior remains covered by existing integration suites and was not rerun against a live database in this environment. |
-| `CB-16` | **DB Reset Script, Final Build Check & Defense Runbook** | `CB-15` | `not started` | Implement `db:reset` script (drop/reset -> migrate -> seed) and verify clean startup from scratch. Verify chosen production run mode (compiled binary from `CB-02` if passed, else `bun run build && bun run start`). Run full `bun test`, `bun lint`, `bun fmt` cleanly. Update `README.md` and `backend/README.md` with exact setup, env vars, demo logins, and defense walkthrough steps. | Final pre-February freeze check. |
+| `CB-16` | **DB Reset Script, Final Build Check & Defense Runbook** | `CB-15` | `completed` | Implement `db:reset` script (drop/reset -> migrate -> seed) and verify clean startup from scratch. Verify chosen production run mode (compiled binary from `CB-02` if passed, else `bun run build && bun run start`). Run full `bun test`, `bun lint`, `bun fmt` cleanly. Update `README.md` and `backend/README.md` with exact setup, env vars, demo logins, and defense walkthrough steps. | Clean reset applied migrations and seeded 5 users, 10 products, and 6 batches. Compiled binary started with `.env` exported; health returned HTTP 200 and database-backed `GET /api/v1/products` returned 10 products. |
 
 ---
 

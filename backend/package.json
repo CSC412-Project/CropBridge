@@ -19,7 +19,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "bun run src/db/seed.ts",
-    "db:reset": "echo \"TODO(CB-16): configure clean DB reset + migrate + seed script\" && exit 1"
+    "db:reset": "bun run scripts/db-reset.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11",

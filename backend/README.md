@@ -37,6 +37,11 @@ bun run db:migrate
 bun run db:seed
 ```
 
+For a completely clean local database, run `bun run db:reset`. This **destructively drops the
+`public` schema** in the database named by `DATABASE_URL`, recreates it, applies all migrations,
+and seeds demo data. Check `DATABASE_URL` before running it; never point this command at a shared
+or production database.
+
 The seed creates 5 demo users with working Better Auth email+password credentials, 10 crops
 (6 Akwa Ibom heritage foods: Afang, Atama, Editan, Cocoyam, Waterleaf, Ukwa), and 6 batches:
 `FRESH` Waterleaf (Uyo, 72h), `EXPIRING_SOON` Afang (Uyo, 18h), `EXPIRED` Plantain (Ikot Ekpene),
@@ -104,9 +109,44 @@ All demo accounts use the password **`CropBridge123!`**. Sign in via
 ## Environment Setup
 
 ```bash
-cp .env.example .env
-# Update DATABASE_URL and BETTER_AUTH_SECRET
+cp backend/.env.example backend/.env
+# Set DATABASE_URL to a local PostgreSQL database and BETTER_AUTH_SECRET to a random value of at
+# least 32 characters. Keep backend/.env out of version control.
 ```
+
+Required settings are `DATABASE_URL` (PostgreSQL URL), `BETTER_AUTH_SECRET` (32+ characters),
+and `BETTER_AUTH_URL` (API origin). Optional settings include `PORT` (default `3000`),
+`FRONTEND_URL` (default `http://localhost:5173`), `EXPIRING_SOON_HOURS` (default `48`),
+`EXPIRING_DISCOUNT_PERCENT` (default `20`), and `NODE_ENV` (default `development`).
+
+## Local Setup & Defense Walkthrough
+
+From the repository root:
+
+```bash
+bun --version                         # must print 1.5.0
+cp backend/.env.example backend/.env  # then edit the local values above
+cd backend
+bun run db:reset                     # clean schema, migration, demo seed
+bun run start                        # API on http://localhost:3000
+```
+
+Use the demo logins in **Demo Login Accounts** above. For a short defense walkthrough:
+
+1. Open `http://localhost:3000/api/v1/docs` and `GET /api/v1/meta/lgas` to show the API contract
+   and the canonical Akwa Ibom locations.
+2. Sign in as `farmer.uyo@cropbridge.test`, inspect farmer inventory at `GET /api/v1/batches/mine`,
+   and show the expiring Afang listing and its computed markdown.
+3. Sign in as `distributor.eket@cropbridge.test`, create a wholesale order for a farmer batch,
+   then confirm and deliver it. Show the child batch's `sourceBatchId`, unchanged `harvestedAt`,
+   and unchanged `expiresAt` with `GET /api/v1/batches/:id/traceability`.
+4. Sign in as `customer.abak@cropbridge.test`, buy distributor-owned retail stock, and show the
+   order under `GET /api/v1/orders`. Point out that expired and sold-out stock is unavailable.
+5. Show the raw JSON response shapes and role/ownership errors in Swagger; finish with
+   `GET /api/v1/health`.
+
+For the release run mode, `bun run build` creates the verified standalone `cropbridge-api` binary;
+start it from `backend/` with `./cropbridge-api` after setting the same environment variables.
 
 ## Key Commands (Run Inside `backend/`)
 
@@ -120,3 +160,5 @@ cp .env.example .env
 - `bun run db:generate` — Generate Drizzle migration files
 - `bun run db:migrate` — Apply migrations to PostgreSQL
 - `bun run db:seed` — Seed demo users, Akwa Ibom crops, and sample batches (added in `CB-06`)
+- `bun run db:reset` — Destructively recreate the configured database's `public` schema, migrate,
+  and seed demo data (check `DATABASE_URL` first)
