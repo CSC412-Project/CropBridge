@@ -1,0 +1,24 @@
+{
+  "name": "cropbridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CropBridge \u2014 Two-tier perishable agric marketplace & traditional food awareness platform (CSC 412)",
+  "packageManager": "bun@1.5.0",
+  "engines": {
+    "bun": "1.5.0"
+  },
+  "workspaces": [
+    "backend"
+  ],
+  "scripts": {
+    "dev": "bun --cwd backend run start:dev",
+    "build": "bun --cwd backend run build",
+    "test": "bun --cwd backend run test",
+    "lint": "bun --cwd backend run lint",
+    "fmt": "bun --cwd backend run fmt",
+    "db:generate": "bun --cwd backend run db:generate",
+    "db:migrate": "bun --cwd backend run db:migrate",
+    "db:seed": "bun --cwd backend run db:seed",
+    "db:reset": "bun --cwd backend run db:reset"
+  }
+}

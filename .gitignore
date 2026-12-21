@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.bun/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Build outputs
+dist/
+build/
+coverage/
+*.log
+
+# Compiled Bun binaries
+backend/dist/cropbridge-api
+backend/dist/cropbridge-api.exe
+
+# Drizzle / local temp
+*.tmp
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+Agents.md
+prompt.md
