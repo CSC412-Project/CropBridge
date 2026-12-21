@@ -29,6 +29,60 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-13 follow-up — Native `bun check` TypeScript Gate (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (native `bun check` available)
+- **Summary:** Switched backend typechecking from `tsc --noEmit` to Bun's native `bun check --no-script`, added root `bun run typecheck` delegating to backend, and fixed test-only Drizzle column typing so bare `bun check` also passes from the project root.
+- **Files Modified:**
+  - `backend/package.json` (`typecheck` -> `bun check --no-script`)
+  - `package.json` (added root `typecheck` script)
+  - `backend/README.md` (documented native `bun check` and root usage)
+  - `backend/test/db-schema.test.ts` (typed `hasTimezone` helper for runtime-only Drizzle `withTimezone` property)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun run typecheck` (from repo root): PASS (`✓ No type errors in 45 files`, exit 0)
+  - `bun check` (from repo root): PASS (`✓ No type errors in 67 files`, exit 0)
+  - `bun run typecheck` (from `backend/`): PASS (`✓ No type errors in 45 files`, exit 0)
+  - `bun check` (from `backend/`): PASS (`✓ No type errors in 45 files`, exit 0)
+  - `bun test`: PASS (180 pass, 0 fail, 1111 expect() calls across 21 files)
+  - `bun lint`: PASS (`No problems in 67 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 73 unchanged`)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Do not add a root or backend `"check"` script: Bun lets a `check` script override native `bun check`. The backend script uses `--no-script` defensively.
+  - Root tsconfig includes `backend/test` (67 files), so bare `bun check` from the repo root type-checks tests too; `backend/tsconfig.json` excludes tests (45 files), so `bun run typecheck` checks app sources only.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2026-12-21] CB-13 — Retail Order Creation & Lifecycle (Distributor -> End User) (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added `POST /api/v1/orders/retail` (`CUSTOMER` only) with required mock checkout `paymentMethod` (`PAY_ON_DELIVERY | MOCK_PAID`), single `DISTRIBUTOR` seller and 31-LGA validation. Shares one transactional `SELECT ... FOR UPDATE` order-creation path with wholesale: rejects non-`DISTRIBUTOR` sellers and farmer-direct/mixed-seller batches (`400`), expired or insufficient/zero stock (`409`), missing seller/batch (`404`), applies compute-on-read 20% near-expiry markdown, decrements stock atomically, and inserts `RETAIL`/`PENDING`/`NGN` order plus item snapshots. Generalized `PATCH /api/v1/orders/:id/status` via pure `resolveOrderStatusTransition`: `DISTRIBUTOR` seller and `CUSTOMER` buyer retail transitions are enforced; retail delivery spawns no child batches; every cancellation restores stock exactly once via the locked conditional update already used by wholesale. Full Swagger metadata updated.
+- **Files Modified:**
+  - `backend/src/orders/order.schemas.ts` (added `createRetailOrderSchema`, shared item-array schema)
+  - `backend/src/orders/orders.util.ts` (added `quoteRetailOrder` over shared quote core; added generic `resolveOrderStatusTransition` with `ORDER_PARTICIPANTS` and retail-no-spawn delivery side effect; kept `resolveWholesaleStatusTransition` wrapper)
+  - `backend/src/orders/orders.service.ts` (added `createRetail`, shared private `createOrder`; generalized `updateWholesaleStatus` -> `updateStatus` for both tiers, defensive wholesale-only child spawn)
+  - `backend/src/orders/orders.controller.ts` (added `POST /api/v1/orders/retail` with `@Roles('CUSTOMER')`, Swagger body/response docs; PATCH status now `@Roles('FARMER','DISTRIBUTOR','CUSTOMER')` and calls `updateStatus`)
+  - `backend/test/orders.unit.test.ts` (retail quote + retail lifecycle transition tests)
+  - `backend/test/orders.integration.test.ts` (retail endpoint role/validation/error/docs tests; updated PATCH guard test and fake service)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (180 pass, 0 fail, 1111 expect() calls across 21 files)
+  - `bun lint`: PASS (`No problems in 67 files`)
+  - `bun fmt`: PASS (`Formatted 3 files, 70 unchanged`; re-run after formatting `Formatted 0 files, 73 unchanged`)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - Live PostgreSQL 18.3 verification (temporary `/tmp/opencode` instance, migrated + seeded, extra expiring/expired/race batches inserted, then stopped/cleaned): 68/68 checks passed — signed in seeded farmer/distributor/customer + signed up second customer; `CUSTOMER` created `RETAIL` order from `DISTRIBUTOR` with cocoyam fresh line at 450000 kobo and 12h expiring Waterleaf line at 80000 kobo (20% off), total `1060000` kobo / `10600` NGN, stock decremented 20->18 and 5->3; role/validation/seller/batch checks returned raw JSON `403`/`401`/`400`/`409`/`404` (farmer seller and farmer-direct batch both `400`, expired distributor batch `409`, over-stock `409`); customer cannot confirm PENDING (`409`), unrelated farmer/non-seller distributor `403`; customer cancelled PENDING restoring stock once and repeat cancel `409` left stock unchanged; customer delivered CONFIRMED with no child batches spawned (batch count unchanged) and repeat delivery `409`; seller cancelled CONFIRMED restoring stock once and repeat cancel `409`; concurrent last-unit race by two customers yielded exactly one `201` and one `409`, final stock `0` and one order item; wholesale create/confirm/deliver regression still spawned child batch with identical `harvested_at`/`expires_at`; Swagger `/api/v1/docs-json` included retail route, `MOCK_PAID` and `CUSTOMER`.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `PATCH /api/v1/orders/:id/status` is now guarded by `@Roles('FARMER', 'DISTRIBUTOR', 'CUSTOMER')`; ownership/relationship enforcement (who is seller/buyer for `WHOLESALE` vs `RETAIL`) happens inside `OrdersService.updateStatus` via `resolveOrderStatusTransition`, returning raw JSON `403` for wrong actors and `409` for illegal transitions.
+  - Retail `paymentMethod` is required in `POST /api/v1/orders/retail`; wholesale keeps it optional (omitted stores `null`). Retail orders still start `PENDING` so the distributor seller can confirm/cancel and the customer can deliver/cancel pending.
+  - Retail delivery has no inventory side effect (no child batches — only wholesale custody transfer spawns distributor-owned batches). Cancellation restores ordered quantities to the order's source batches exactly once for both tiers.
+  - `OrdersService` now exposes `createWholesale`, `createRetail`, and `updateStatus` (previous `updateWholesaleStatus` was renamed; no other module referenced it).
+  - Next eligible feature is **`CB-14`** (Order Queries, In-App Expiry Alerts & Traceability Endpoint; depends on `CB-12` and `CB-13` — both completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-12 — Wholesale Order Lifecycle & Non-Resetting Child Batch Transfer (`completed`)
 
 - **Agent / Tool:** OpenCode agent

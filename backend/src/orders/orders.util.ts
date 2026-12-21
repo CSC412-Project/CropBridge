@@ -66,18 +66,25 @@ export interface WholesaleQuoteOptions {
   thresholds?: Partial<FreshnessThresholds>;
 }
 
+/** Generic aliases for the wholesale quote shapes (shared by retail quoting). */
+export type OrderQuoteBatch = WholesaleQuoteBatch;
+export type OrderQuoteItem = WholesaleQuoteItem;
+export type OrderQuoteLine = WholesaleQuoteLine;
+export type OrderQuote = WholesaleQuote;
+export type OrderQuoteOptions = WholesaleQuoteOptions;
+
 /**
- * Price and validate a wholesale order against already-locked batches.
- *
- * Enforces a single FARMER seller, non-expired stock, and sufficient quantity
- * while applying the compute-on-read near-expiry markdown. No IO: callers are
- * responsible for `SELECT ... FOR UPDATE` row locking inside a transaction.
+ * Shared pricing/validation core for both order tiers. Enforces a single seller,
+ * non-expired stock, and sufficient quantity while applying the compute-on-read
+ * near-expiry markdown. No IO: callers are responsible for `SELECT ... FOR
+ * UPDATE` row locking inside a transaction.
  */
-export function quoteWholesaleOrder(
+function quoteOrderForSeller(
   sellerId: string,
   items: readonly WholesaleQuoteItem[],
   lockedBatches: readonly WholesaleQuoteBatch[],
-  options: WholesaleQuoteOptions = {},
+  options: WholesaleQuoteOptions,
+  sellerLabel: 'FARMER' | 'DISTRIBUTOR',
 ): WholesaleQuote {
   if (!sellerId || items.length === 0) {
     throw new OrderQuoteError('INVALID_ORDER', 'An order requires a seller and at least one item');
@@ -103,7 +110,10 @@ export function quoteWholesaleOrder(
       throw new OrderQuoteError('BATCH_NOT_FOUND', `Batch ${item.batchId} not found`);
     }
     if (batch.ownerId !== sellerId) {
-      throw new OrderQuoteError('MIXED_SELLER', 'All items must belong to the same FARMER seller');
+      throw new OrderQuoteError(
+        'MIXED_SELLER',
+        `All items must belong to the same ${sellerLabel} seller`,
+      );
     }
 
     const freshness = computeBatchFreshness(
@@ -142,8 +152,34 @@ export function quoteWholesaleOrder(
   return { lines, totalAmountKobo };
 }
 
+/**
+ * Price and validate a wholesale order (DISTRIBUTOR buys from one FARMER seller)
+ * against already-locked batches.
+ */
+export function quoteWholesaleOrder(
+  sellerId: string,
+  items: readonly WholesaleQuoteItem[],
+  lockedBatches: readonly WholesaleQuoteBatch[],
+  options: WholesaleQuoteOptions = {},
+): WholesaleQuote {
+  return quoteOrderForSeller(sellerId, items, lockedBatches, options, 'FARMER');
+}
+
+/**
+ * Price and validate a retail order (CUSTOMER buys from one DISTRIBUTOR seller)
+ * against already-locked batches. End users never buy straight from farmers.
+ */
+export function quoteRetailOrder(
+  sellerId: string,
+  items: readonly WholesaleQuoteItem[],
+  lockedBatches: readonly WholesaleQuoteBatch[],
+  options: WholesaleQuoteOptions = {},
+): WholesaleQuote {
+  return quoteOrderForSeller(sellerId, items, lockedBatches, options, 'DISTRIBUTOR');
+}
+
 export type OrderTransitionErrorCode =
-  'ORDER_NOT_WHOLESALE' | 'ACTOR_NOT_ALLOWED' | 'INVALID_TRANSITION';
+  'ORDER_NOT_WHOLESALE' | 'ORDER_TYPE_NOT_SUPPORTED' | 'ACTOR_NOT_ALLOWED' | 'INVALID_TRANSITION';
 
 /**
  * Pure lifecycle failure raised while validating an order status transition.
@@ -173,6 +209,10 @@ export interface WholesaleTransitionResult {
   sideEffect: OrderTransitionSideEffect;
 }
 
+/** Generic aliases shared by wholesale and retail lifecycle validation. */
+export type OrderTransitionInput = WholesaleTransitionInput;
+export type OrderTransitionResult = WholesaleTransitionResult;
+
 const SELLER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   PENDING: ['CONFIRMED', 'CANCELLED'],
   CONFIRMED: ['DELIVERED', 'CANCELLED'],
@@ -187,38 +227,47 @@ const BUYER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   CANCELLED: [],
 };
 
+/** Required actor roles for each order tier's seller and buyer. */
+const ORDER_PARTICIPANTS: Record<OrderType, { sellerRole: UserRole; buyerRole: UserRole }> = {
+  WHOLESALE: { sellerRole: 'FARMER', buyerRole: 'DISTRIBUTOR' },
+  RETAIL: { sellerRole: 'DISTRIBUTOR', buyerRole: 'CUSTOMER' },
+};
+
 /**
- * Validate a wholesale order status transition for the acting user.
+ * Validate an order status transition for the acting user.
  *
- * - FARMER seller: PENDING->CONFIRMED, CONFIRMED->DELIVERED, PENDING->CANCELLED,
- *   CONFIRMED->CANCELLED
- * - DISTRIBUTOR buyer: PENDING->CANCELLED, CONFIRMED->DELIVERED
+ * - WHOLESALE seller `FARMER`: PENDING->CONFIRMED, CONFIRMED->DELIVERED,
+ *   PENDING->CANCELLED, CONFIRMED->CANCELLED
+ * - WHOLESALE buyer `DISTRIBUTOR`: PENDING->CANCELLED, CONFIRMED->DELIVERED
+ * - RETAIL seller `DISTRIBUTOR`: same seller transitions
+ * - RETAIL buyer `CUSTOMER`: same buyer transitions
  *
  * Terminal states (DELIVERED/CANCELLED) and same-state requests are rejected so
- * stock restoration and child batch spawning can never run twice.
+ * stock restoration and child batch spawning can never run twice. Only wholesale
+ * delivery spawns traced child batches; retail delivery just closes the sale.
  */
-export function resolveWholesaleStatusTransition(
-  input: WholesaleTransitionInput,
-): WholesaleTransitionResult {
-  if (input.order.orderType !== 'WHOLESALE') {
+export function resolveOrderStatusTransition(input: OrderTransitionInput): OrderTransitionResult {
+  const participants = ORDER_PARTICIPANTS[input.order.orderType];
+  if (!participants) {
     throw new OrderTransitionError(
-      'ORDER_NOT_WHOLESALE',
-      'Only wholesale orders can transition through this endpoint',
+      'ORDER_TYPE_NOT_SUPPORTED',
+      `Orders of type ${input.order.orderType} do not support status transitions`,
     );
   }
 
-  const isFarmerSeller = input.actorRole === 'FARMER' && input.actorId === input.order.sellerId;
-  const isDistributorBuyer =
-    input.actorRole === 'DISTRIBUTOR' && input.actorId === input.order.buyerId;
+  const isSeller =
+    input.actorRole === participants.sellerRole && input.actorId === input.order.sellerId;
+  const isBuyer =
+    input.actorRole === participants.buyerRole && input.actorId === input.order.buyerId;
 
-  if (!isFarmerSeller && !isDistributorBuyer) {
+  if (!isSeller && !isBuyer) {
     throw new OrderTransitionError(
       'ACTOR_NOT_ALLOWED',
-      'Only the FARMER seller or DISTRIBUTOR buyer may update this order status',
+      `Only the ${participants.sellerRole} seller or ${participants.buyerRole} buyer may update this order status`,
     );
   }
 
-  const allowed = isFarmerSeller
+  const allowed = isSeller
     ? SELLER_TRANSITIONS[input.order.status]
     : BUYER_TRANSITIONS[input.order.status];
 
@@ -230,13 +279,30 @@ export function resolveWholesaleStatusTransition(
   }
 
   const sideEffect: OrderTransitionSideEffect =
-    input.targetStatus === 'DELIVERED'
-      ? 'SPAWN_CHILD_BATCHES'
-      : input.targetStatus === 'CANCELLED'
-        ? 'RESTORE_STOCK'
+    input.targetStatus === 'CANCELLED'
+      ? 'RESTORE_STOCK'
+      : input.targetStatus === 'DELIVERED' && input.order.orderType === 'WHOLESALE'
+        ? 'SPAWN_CHILD_BATCHES'
         : 'NONE';
 
   return { nextStatus: input.targetStatus, sideEffect };
+}
+
+/**
+ * Validate a wholesale-only order status transition. Kept for wholesale callers
+ * and tests; retail transitions go through `resolveOrderStatusTransition`.
+ */
+export function resolveWholesaleStatusTransition(
+  input: WholesaleTransitionInput,
+): WholesaleTransitionResult {
+  if (input.order.orderType !== 'WHOLESALE') {
+    throw new OrderTransitionError(
+      'ORDER_NOT_WHOLESALE',
+      'Only wholesale orders can transition through this endpoint',
+    );
+  }
+
+  return resolveOrderStatusTransition(input);
 }
 
 export interface ChildBatchSource {

@@ -21,9 +21,11 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { AKWA_IBOM_LGAS } from '../common/lgas';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
 import {
+  createRetailOrderSchema,
   createWholesaleOrderSchema,
   orderIdParamSchema,
   updateOrderStatusSchema,
+  type CreateRetailOrderInput,
   type CreateWholesaleOrderInput,
   type OrderIdParam,
   type UpdateOrderStatusInput,
@@ -131,6 +133,40 @@ const createWholesaleOrderBodySchema = {
   additionalProperties: false,
 };
 
+const createRetailOrderBodySchema = {
+  type: 'object',
+  properties: {
+    sellerId: {
+      type: 'string',
+      description: 'Distributor (DISTRIBUTOR role) user id that owns every ordered batch',
+      example: 'seed-user-distributor-eket',
+    },
+    deliveryLga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Abak' },
+    paymentMethod: {
+      type: 'string',
+      enum: ['PAY_ON_DELIVERY', 'MOCK_PAID'],
+      description: 'Required mock checkout choice for retail orders',
+      example: 'MOCK_PAID',
+    },
+    items: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 50,
+      items: {
+        type: 'object',
+        properties: {
+          batchId: { type: 'string', format: 'uuid' },
+          quantity: { type: 'integer', minimum: 1, example: 2 },
+        },
+        required: ['batchId', 'quantity'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['sellerId', 'deliveryLga', 'paymentMethod', 'items'],
+  additionalProperties: false,
+};
+
 const updateOrderStatusBodySchema = {
   type: 'object',
   properties: {
@@ -176,13 +212,41 @@ export class OrdersController {
     return this.ordersService.createWholesale(currentUser.id, body);
   }
 
-  @Patch(':id/status')
+  @Post('retail')
   @UseGuards(AuthGuard, RolesGuard)
-  @Roles('FARMER', 'DISTRIBUTOR')
+  @Roles('CUSTOMER')
   @ApiCookieAuth('better-auth.session_token')
   @ApiOperation({
     summary:
-      'Transition a WHOLESALE order status (seller FARMER / buyer DISTRIBUTOR); delivery spawns traced child batches and cancel restores stock once',
+      'Create a retail order from one DISTRIBUTOR seller (CUSTOMER only) with mock checkout and atomic FOR UPDATE stock locking',
+  })
+  @ApiBody({ schema: createRetailOrderBodySchema })
+  @ApiCreatedResponse({
+    description: 'Raw JSON PENDING retail order with items, near-expiry markdown and NGN totals',
+    schema: orderSchema,
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Raw JSON validation error, non-DISTRIBUTOR seller, or farmer-direct/mixed-seller items',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Requires CUSTOMER role' })
+  @ApiNotFoundResponse({ description: 'Seller or batch not found' })
+  @ApiConflictResponse({ description: 'Expired batch or insufficient stock' })
+  createRetail(
+    @CurrentUser() currentUser: PublicUser,
+    @Body(new ZodValidationPipe(createRetailOrderSchema)) body: CreateRetailOrderInput,
+  ): Promise<OrderResponse> {
+    return this.ordersService.createRetail(currentUser.id, body);
+  }
+
+  @Patch(':id/status')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('FARMER', 'DISTRIBUTOR', 'CUSTOMER')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'Transition a WHOLESALE (FARMER seller / DISTRIBUTOR buyer) or RETAIL (DISTRIBUTOR seller / CUSTOMER buyer) order; wholesale delivery spawns traced child batches and every cancel restores stock once',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ schema: updateOrderStatusBodySchema })
@@ -191,11 +255,12 @@ export class OrdersController {
     schema: orderSchema,
   })
   @ApiBadRequestResponse({
-    description: 'Raw JSON validation error or non-wholesale order',
+    description: 'Raw JSON validation error or unsupported order type',
   })
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
   @ApiForbiddenResponse({
-    description: 'Only the FARMER seller or DISTRIBUTOR buyer may update the order',
+    description:
+      'Only the order seller (FARMER/DISTRIBUTOR) or buyer (DISTRIBUTOR/CUSTOMER) may update the order',
   })
   @ApiNotFoundResponse({ description: 'Order not found' })
   @ApiConflictResponse({
@@ -206,6 +271,6 @@ export class OrdersController {
     @CurrentUser() currentUser: PublicUser,
     @Body(new ZodValidationPipe(updateOrderStatusSchema)) body: UpdateOrderStatusInput,
   ): Promise<OrderResponse> {
-    return this.ordersService.updateWholesaleStatus(params.id, currentUser.id, body.status);
+    return this.ordersService.updateStatus(params.id, currentUser.id, body.status);
   }
 }

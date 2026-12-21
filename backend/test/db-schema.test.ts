@@ -17,6 +17,11 @@ import {
   verification,
 } from '../src/db/schema';
 
+/** `withTimezone` exists at runtime on Drizzle timestamp columns but is not on the generic column type. */
+function hasTimezone(column: object): boolean {
+  return 'withTimezone' in column && column.withTimezone === true;
+}
+
 describe('Drizzle schema tables', () => {
   test('defines all 8 Better Auth and domain tables', () => {
     const names = [user, session, account, verification, products, batches, orders, orderItems].map(
@@ -54,7 +59,7 @@ describe('Drizzle schema tables', () => {
     expect(sessionColumns.id.columnType).toBe('PgText');
     expect(sessionColumns.token.isUnique).toBe(true);
     expect(sessionColumns.expiresAt.columnType).toBe('PgTimestamp');
-    expect(sessionColumns.expiresAt.withTimezone).toBe(true);
+    expect(hasTimezone(sessionColumns.expiresAt)).toBe(true);
 
     const accountColumns = getTableColumns(account);
     expect(accountColumns.id.columnType).toBe('PgText');
@@ -78,7 +83,7 @@ describe('Drizzle schema tables', () => {
     expect(columns.defaultShelfLifeHours.name).toBe('default_shelf_life_hours');
     expect(columns.defaultShelfLifeHours.notNull).toBe(true);
     expect(columns.createdAt.columnType).toBe('PgTimestamp');
-    expect(columns.createdAt.withTimezone).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
   });
 
   test('batches table has UUIDs, kobo pricing, timestamps, and self-referencing FK', () => {
@@ -90,8 +95,8 @@ describe('Drizzle schema tables', () => {
     expect(columns.sourceBatchId.notNull).toBe(false);
     expect(columns.quantityAvailable.notNull).toBe(true);
     expect(columns.unitPriceKobo.notNull).toBe(true);
-    expect(columns.harvestedAt.withTimezone).toBe(true);
-    expect(columns.expiresAt.withTimezone).toBe(true);
+    expect(hasTimezone(columns.harvestedAt)).toBe(true);
+    expect(hasTimezone(columns.expiresAt)).toBe(true);
 
     const config = getTableConfig(batches);
     expect(config.foreignKeys).toHaveLength(3);

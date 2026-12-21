@@ -11,24 +11,40 @@ const orderItemSchema = z
   })
   .strict();
 
+const orderItemsSchema = z
+  .array(orderItemSchema)
+  .min(1, 'At least one order item is required')
+  .max(50, 'An order may contain at most 50 items')
+  .refine((items) => new Set(items.map((item) => item.batchId)).size === items.length, {
+    message: 'Each batch may appear only once per order',
+    path: ['items'],
+  });
+
 /** Body schema for `POST /api/v1/orders/wholesale` (DISTRIBUTOR only). */
 export const createWholesaleOrderSchema = z
   .object({
     sellerId: z.string().trim().min(1, 'sellerId is required').max(255, 'sellerId is too long'),
     deliveryLga: akwaIbomLgaSchema,
     paymentMethod: z.enum(['PAY_ON_DELIVERY', 'MOCK_PAID']).optional(),
-    items: z
-      .array(orderItemSchema)
-      .min(1, 'At least one order item is required')
-      .max(50, 'An order may contain at most 50 items')
-      .refine((items) => new Set(items.map((item) => item.batchId)).size === items.length, {
-        message: 'Each batch may appear only once per order',
-        path: ['items'],
-      }),
+    items: orderItemsSchema,
   })
   .strict();
 
 export type CreateWholesaleOrderInput = z.infer<typeof createWholesaleOrderSchema>;
+
+/** Body schema for `POST /api/v1/orders/retail` (CUSTOMER only, mock checkout). */
+export const createRetailOrderSchema = z
+  .object({
+    sellerId: z.string().trim().min(1, 'sellerId is required').max(255, 'sellerId is too long'),
+    deliveryLga: akwaIbomLgaSchema,
+    paymentMethod: z.enum(['PAY_ON_DELIVERY', 'MOCK_PAID'], {
+      message: 'paymentMethod must be one of PAY_ON_DELIVERY or MOCK_PAID',
+    }),
+    items: orderItemsSchema,
+  })
+  .strict();
+
+export type CreateRetailOrderInput = z.infer<typeof createRetailOrderSchema>;
 
 /** Route params accepted by `PATCH /api/v1/orders/:id/status`. */
 export const orderIdParamSchema = z.object({

@@ -116,7 +116,7 @@ cp .env.example .env
 - `bun run start` — Start API directly from TypeScript (`src/main.ts`)
 - `bun run start:dev` — Start API in watch mode
 - `bun run build` — Compile the Bun standalone executable `cropbridge-api` with `bun compile`
-- `bun run typecheck` — Type-check with `tsc --noEmit` (no JS output)
+- `bun run typecheck` — Type-check with Bun's native `bun check` (no JS output; also available from the repo root via `bun run typecheck`)
 - `bun run db:generate` — Generate Drizzle migration files
 - `bun run db:migrate` — Apply migrations to PostgreSQL
 - `bun run db:seed` — Seed demo users, Akwa Ibom crops, and sample batches (added in `CB-06`)

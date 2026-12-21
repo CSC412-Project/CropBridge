@@ -13,7 +13,10 @@ import { AuthGuard } from '../src/auth/guards/auth.guard';
 import { RolesGuard } from '../src/auth/guards/roles.guard';
 import { RawJsonExceptionFilter } from '../src/common/errors/raw-json-exception.filter';
 import { ZodValidationPipe } from '../src/common/validation/zod-validation.pipe';
-import type { CreateWholesaleOrderInput } from '../src/orders/order.schemas';
+import type {
+  CreateRetailOrderInput,
+  CreateWholesaleOrderInput,
+} from '../src/orders/order.schemas';
 import { OrdersController } from '../src/orders/orders.controller';
 import { OrdersService } from '../src/orders/orders.service';
 import type { OrderResponse } from '../src/orders/orders.util';
@@ -21,6 +24,8 @@ import type { OrderResponse } from '../src/orders/orders.util';
 const SELLER_ID = 'seed-user-farmer-uyo';
 const MISSING_SELLER_ID = 'seed-user-missing';
 const BUYER_ID = 'seed-user-distributor-eket';
+const DISTRIBUTOR_ID = 'seed-user-distributor-eket';
+const CUSTOMER_ID = 'seed-user-customer-abak';
 const BATCH_ID = '20000000-0000-4000-8000-000000000001';
 const SECOND_BATCH_ID = '20000000-0000-4000-8000-000000000002';
 const EXPIRED_BATCH_ID = '20000000-0000-4000-8000-000000000003';
@@ -81,8 +86,17 @@ const ORDER_FIXTURE: OrderResponse = {
 
 let activeUser: PublicUser | null = makeUser('DISTRIBUTOR', BUYER_ID);
 let lastCreate: { buyerId: string; input: CreateWholesaleOrderInput } | undefined;
+let lastRetailCreate: { buyerId: string; input: CreateRetailOrderInput } | undefined;
 let lastStatusUpdate:
   { orderId: string; actorId: string; status: OrderResponse['status'] } | undefined;
+
+const RETAIL_FIXTURE: OrderResponse = {
+  ...ORDER_FIXTURE,
+  orderType: 'RETAIL',
+  buyerId: CUSTOMER_ID,
+  sellerId: DISTRIBUTOR_ID,
+  paymentMethod: 'MOCK_PAID',
+};
 
 const fakeOrdersService = {
   async createWholesale(buyerId: string, input: CreateWholesaleOrderInput): Promise<OrderResponse> {
@@ -98,7 +112,25 @@ const fakeOrdersService = {
     }
     return { ...ORDER_FIXTURE, buyerId };
   },
-  async updateWholesaleStatus(
+  async createRetail(buyerId: string, input: CreateRetailOrderInput): Promise<OrderResponse> {
+    lastRetailCreate = { buyerId, input };
+    if (input.sellerId === MISSING_SELLER_ID) {
+      throw new NotFoundException('Seller not found');
+    }
+    if (input.items.some((item) => item.batchId === MISSING_BATCH_ID)) {
+      throw new NotFoundException(`Batch ${MISSING_BATCH_ID} not found`);
+    }
+    if (input.items.some((item) => item.batchId === EXPIRED_BATCH_ID)) {
+      throw new ConflictException(`Batch ${EXPIRED_BATCH_ID} has expired`);
+    }
+    return {
+      ...RETAIL_FIXTURE,
+      buyerId,
+      paymentMethod: input.paymentMethod,
+      deliveryLga: input.deliveryLga,
+    };
+  },
+  async updateStatus(
     orderId: string,
     actorId: string,
     status: OrderResponse['status'],
@@ -158,6 +190,19 @@ function wholesaleBody(overrides: Record<string, unknown> = {}): string {
   });
 }
 
+function retailBody(overrides: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    sellerId: DISTRIBUTOR_ID,
+    deliveryLga: 'Abak',
+    paymentMethod: 'MOCK_PAID',
+    items: [
+      { batchId: BATCH_ID, quantity: 1 },
+      { batchId: SECOND_BATCH_ID, quantity: 2 },
+    ],
+    ...overrides,
+  });
+}
+
 describe('Orders HTTP API', () => {
   let app: INestApplication;
   let baseUrl: string;
@@ -172,6 +217,7 @@ describe('Orders HTTP API', () => {
   beforeEach(() => {
     activeUser = makeUser('DISTRIBUTOR', BUYER_ID);
     lastCreate = undefined;
+    lastRetailCreate = undefined;
     lastStatusUpdate = undefined;
   });
 
@@ -336,6 +382,192 @@ describe('Orders HTTP API', () => {
     expect(body.message).toContain('has expired');
   });
 
+  test('POST /api/v1/orders/retail creates a raw JSON PENDING retail order', async () => {
+    activeUser = makeUser('CUSTOMER', CUSTOMER_ID);
+    const response = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody(),
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    const body = (await response.json()) as OrderResponse & { data?: unknown };
+    expect(body.orderType).toBe('RETAIL');
+    expect(body.status).toBe('PENDING');
+    expect(body.buyerId).toBe(CUSTOMER_ID);
+    expect(body.sellerId).toBe(DISTRIBUTOR_ID);
+    expect(body.paymentMethod).toBe('MOCK_PAID');
+    expect(body.currency).toBe('NGN');
+    expect(body.deliveryLga).toBe('Abak');
+    expect(body.totalAmount).toBe(12_400);
+    expect(body.items).toHaveLength(2);
+    expect(body.data).toBeUndefined();
+    expect(lastRetailCreate).toEqual({
+      buyerId: CUSTOMER_ID,
+      input: {
+        sellerId: DISTRIBUTOR_ID,
+        deliveryLga: 'Abak',
+        paymentMethod: 'MOCK_PAID',
+        items: [
+          { batchId: BATCH_ID, quantity: 1 },
+          { batchId: SECOND_BATCH_ID, quantity: 2 },
+        ],
+      },
+    });
+  });
+
+  test('POST /api/v1/orders/retail accepts both mock checkout payment methods', async () => {
+    activeUser = makeUser('CUSTOMER', CUSTOMER_ID);
+    const response = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ paymentMethod: 'PAY_ON_DELIVERY' }),
+    });
+
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as OrderResponse;
+    expect(body.paymentMethod).toBe('PAY_ON_DELIVERY');
+    expect(lastRetailCreate?.input.paymentMethod).toBe('PAY_ON_DELIVERY');
+  });
+
+  test('POST /api/v1/orders/retail enforces CUSTOMER role and authentication', async () => {
+    const payload = retailBody();
+
+    activeUser = makeUser('DISTRIBUTOR', BUYER_ID);
+    const distributor = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: payload,
+    });
+    expect(distributor.status).toBe(403);
+    expect(((await distributor.json()) as Record<string, unknown>).error).toBe('Forbidden');
+
+    activeUser = makeUser('FARMER');
+    const farmer = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: payload,
+    });
+    expect(farmer.status).toBe(403);
+
+    activeUser = null;
+    const anonymous = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: payload,
+    });
+    expect(anonymous.status).toBe(401);
+    expect(((await anonymous.json()) as Record<string, unknown>).error).toBe('Unauthorized');
+    expect(lastRetailCreate).toBeUndefined();
+  });
+
+  test('POST /api/v1/orders/retail rejects invalid payloads with raw JSON 400', async () => {
+    activeUser = makeUser('CUSTOMER', CUSTOMER_ID);
+
+    const missingPayment = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        sellerId: DISTRIBUTOR_ID,
+        deliveryLga: 'Abak',
+        items: [{ batchId: BATCH_ID, quantity: 1 }],
+      }),
+    });
+    expect(missingPayment.status).toBe(400);
+    const paymentBody = (await missingPayment.json()) as {
+      statusCode: number;
+      error: string;
+      issues?: Array<{ path: string }>;
+    };
+    expect(paymentBody.statusCode).toBe(400);
+    expect(paymentBody.error).toBe('Bad Request');
+    expect(paymentBody.issues?.[0].path).toContain('paymentMethod');
+
+    const invalidPayment = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ paymentMethod: 'BANK_TRANSFER' }),
+    });
+    expect(invalidPayment.status).toBe(400);
+
+    const invalidLga = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ deliveryLga: 'Lagos' }),
+    });
+    expect(invalidLga.status).toBe(400);
+    const lgaBody = (await invalidLga.json()) as { issues?: Array<{ path: string }> };
+    expect(lgaBody.issues?.[0].path).toBe('deliveryLga');
+
+    const emptyItems = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ items: [] }),
+    });
+    expect(emptyItems.status).toBe(400);
+
+    const duplicateBatch = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({
+        items: [
+          { batchId: BATCH_ID, quantity: 1 },
+          { batchId: BATCH_ID, quantity: 2 },
+        ],
+      }),
+    });
+    expect(duplicateBatch.status).toBe(400);
+
+    const zeroQuantity = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ items: [{ batchId: BATCH_ID, quantity: 0 }] }),
+    });
+    expect(zeroQuantity.status).toBe(400);
+
+    const extraField = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ orderType: 'WHOLESALE' }),
+    });
+    expect(extraField.status).toBe(400);
+
+    expect(lastRetailCreate).toBeUndefined();
+  });
+
+  test('POST /api/v1/orders/retail returns raw JSON 404 and 409 for service errors', async () => {
+    activeUser = makeUser('CUSTOMER', CUSTOMER_ID);
+
+    const missingSeller = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ sellerId: MISSING_SELLER_ID }),
+    });
+    expect(missingSeller.status).toBe(404);
+    const sellerBody = (await missingSeller.json()) as Record<string, unknown>;
+    expect(sellerBody.message).toBe('Seller not found');
+    expect(sellerBody.data).toBeUndefined();
+
+    const missingBatch = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ items: [{ batchId: MISSING_BATCH_ID, quantity: 1 }] }),
+    });
+    expect(missingBatch.status).toBe(404);
+
+    const expired = await fetch(`${baseUrl}/api/v1/orders/retail`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: retailBody({ items: [{ batchId: EXPIRED_BATCH_ID, quantity: 1 }] }),
+    });
+    expect(expired.status).toBe(409);
+    const expiredBody = (await expired.json()) as Record<string, unknown>;
+    expect(expiredBody.statusCode).toBe(409);
+    expect(expiredBody.error).toBe('Conflict');
+    expect(expiredBody.message).toContain('has expired');
+  });
+
   test('PATCH /api/v1/orders/:id/status updates status with raw JSON response', async () => {
     const response = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
       method: 'PATCH',
@@ -358,16 +590,22 @@ describe('Orders HTTP API', () => {
     });
   });
 
-  test('PATCH /api/v1/orders/:id/status enforces authentication and FARMER/DISTRIBUTOR roles', async () => {
+  test('PATCH /api/v1/orders/:id/status enforces authentication and lets all order participant roles through to ownership checks', async () => {
     const payload = JSON.stringify({ status: 'CANCELLED' });
 
-    activeUser = makeUser('CUSTOMER');
+    activeUser = makeUser('CUSTOMER', CUSTOMER_ID);
     const customer = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
       method: 'PATCH',
       headers: authHeaders(),
       body: payload,
     });
-    expect(customer.status).toBe(403);
+    expect(customer.status).toBe(200);
+    expect(lastStatusUpdate).toEqual({
+      orderId: ORDER_ID,
+      actorId: CUSTOMER_ID,
+      status: 'CANCELLED',
+    });
+    lastStatusUpdate = undefined;
 
     activeUser = null;
     const anonymous = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
@@ -444,13 +682,16 @@ describe('Orders HTTP API', () => {
       paths: Record<string, Record<string, unknown>>;
     };
     expect(document.paths['/api/v1/orders/wholesale']?.post).toBeDefined();
+    expect(document.paths['/api/v1/orders/retail']?.post).toBeDefined();
     expect(document.paths['/api/v1/orders/{id}/status']?.patch).toBeDefined();
     const serialized = JSON.stringify(document);
     expect(serialized).toContain('Urue-Offong/Oruko');
     expect(serialized).toContain('PAY_ON_DELIVERY');
+    expect(serialized).toContain('MOCK_PAID');
     expect(serialized).toContain('totalAmountKobo');
     expect(serialized).toContain('CONFIRMED');
     expect(serialized).toContain('DELIVERED');
     expect(serialized).toContain('CANCELLED');
+    expect(serialized).toContain('CUSTOMER');
   });
 });

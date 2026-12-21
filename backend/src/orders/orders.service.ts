@@ -11,15 +11,27 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
 import { CURRENCY } from '../common/currency';
 import { getDb } from '../db';
-import { batches, orderItems, orders, user, type OrderStatus } from '../db/schema';
-import type { CreateWholesaleOrderInput } from './order.schemas';
+import {
+  batches,
+  orderItems,
+  orders,
+  user,
+  type OrderStatus,
+  type OrderType,
+  type PaymentMethod,
+  type UserRole,
+} from '../db/schema';
+import type { CreateRetailOrderInput, CreateWholesaleOrderInput } from './order.schemas';
 import {
   buildWholesaleChildBatch,
   OrderQuoteError,
   OrderTransitionError,
+  quoteRetailOrder,
   quoteWholesaleOrder,
-  resolveWholesaleStatusTransition,
+  resolveOrderStatusTransition,
   toOrderResponse,
+  type OrderQuote,
+  type OrderQuoteItem,
   type OrderResponse,
 } from './orders.util';
 
@@ -38,6 +50,7 @@ function mapQuoteError(error: OrderQuoteError): HttpException {
 function mapTransitionError(error: OrderTransitionError): HttpException {
   switch (error.code) {
     case 'ORDER_NOT_WHOLESALE':
+    case 'ORDER_TYPE_NOT_SUPPORTED':
       return new BadRequestException(error.message);
     case 'ACTOR_NOT_ALLOWED':
       return new ForbiddenException(error.message);
@@ -46,35 +59,87 @@ function mapTransitionError(error: OrderTransitionError): HttpException {
   }
 }
 
+interface CreateOrderParams {
+  orderType: OrderType;
+  buyerId: string;
+  sellerId: string;
+  sellerRole: UserRole;
+  sellerRoleError: string;
+  selfPurchaseError: string;
+  deliveryLga: string;
+  paymentMethod: PaymentMethod | null;
+  items: readonly OrderQuoteItem[];
+  quote: typeof quoteWholesaleOrder;
+}
+
 @Injectable()
 export class OrdersService {
   /**
    * Create a wholesale order (DISTRIBUTOR -> single FARMER seller) inside one
-   * PostgreSQL transaction. Locks the requested batches with `SELECT ... FOR
-   * UPDATE`, validates ownership/expiry/stock, applies the near-expiry
-   * markdown, decrements stock atomically, and inserts order + items.
+   * PostgreSQL transaction with `SELECT ... FOR UPDATE` batch locks.
    */
   async createWholesale(buyerId: string, input: CreateWholesaleOrderInput): Promise<OrderResponse> {
+    return this.createOrder({
+      orderType: 'WHOLESALE',
+      buyerId,
+      sellerId: input.sellerId,
+      sellerRole: 'FARMER',
+      sellerRoleError: 'Wholesale orders require a FARMER seller',
+      selfPurchaseError: 'A seller cannot buy their own wholesale stock',
+      deliveryLga: input.deliveryLga,
+      paymentMethod: input.paymentMethod ?? null,
+      items: input.items,
+      quote: quoteWholesaleOrder,
+    });
+  }
+
+  /**
+   * Create a retail order (CUSTOMER -> single DISTRIBUTOR seller) inside one
+   * PostgreSQL transaction with `SELECT ... FOR UPDATE` batch locks. End users
+   * never buy directly from farmers.
+   */
+  async createRetail(buyerId: string, input: CreateRetailOrderInput): Promise<OrderResponse> {
+    return this.createOrder({
+      orderType: 'RETAIL',
+      buyerId,
+      sellerId: input.sellerId,
+      sellerRole: 'DISTRIBUTOR',
+      sellerRoleError: 'Retail orders require a DISTRIBUTOR seller',
+      selfPurchaseError: 'A seller cannot buy their own retail stock',
+      deliveryLga: input.deliveryLga,
+      paymentMethod: input.paymentMethod,
+      items: input.items,
+      quote: quoteRetailOrder,
+    });
+  }
+
+  /**
+   * Shared transactional order creation for both tiers: verifies the seller
+   * role, locks batches with `SELECT ... FOR UPDATE`, prices them with the
+   * compute-on-read near-expiry markdown, decrements stock atomically, and
+   * inserts the order plus item snapshots.
+   */
+  private async createOrder(params: CreateOrderParams): Promise<OrderResponse> {
     const db = getDb();
 
     return db.transaction(async (tx) => {
       const [seller] = await tx
         .select({ id: user.id, role: user.role })
         .from(user)
-        .where(eq(user.id, input.sellerId))
+        .where(eq(user.id, params.sellerId))
         .limit(1);
 
       if (!seller) {
         throw new NotFoundException('Seller not found');
       }
-      if (seller.role !== 'FARMER') {
-        throw new BadRequestException('Wholesale orders require a FARMER seller');
+      if (seller.role !== params.sellerRole) {
+        throw new BadRequestException(params.sellerRoleError);
       }
-      if (seller.id === buyerId) {
-        throw new BadRequestException('A seller cannot buy their own wholesale stock');
+      if (seller.id === params.buyerId) {
+        throw new BadRequestException(params.selfPurchaseError);
       }
 
-      const batchIds = input.items.map((item) => item.batchId);
+      const batchIds = params.items.map((item) => item.batchId);
       const lockedBatches = await tx
         .select()
         .from(batches)
@@ -85,9 +150,9 @@ export class OrdersService {
       const now = new Date();
       const thresholds = resolveFreshnessThresholds();
 
-      let quote: ReturnType<typeof quoteWholesaleOrder>;
+      let quote: OrderQuote;
       try {
-        quote = quoteWholesaleOrder(input.sellerId, input.items, lockedBatches, {
+        quote = params.quote(params.sellerId, params.items, lockedBatches, {
           now,
           thresholds,
         });
@@ -116,14 +181,14 @@ export class OrdersService {
       const [order] = await tx
         .insert(orders)
         .values({
-          orderType: 'WHOLESALE',
-          buyerId,
-          sellerId: input.sellerId,
+          orderType: params.orderType,
+          buyerId: params.buyerId,
+          sellerId: params.sellerId,
           status: 'PENDING',
-          paymentMethod: input.paymentMethod ?? null,
+          paymentMethod: params.paymentMethod,
           currency: CURRENCY,
           totalAmountKobo: quote.totalAmountKobo,
-          deliveryLga: input.deliveryLga,
+          deliveryLga: params.deliveryLga,
           createdAt: now,
           updatedAt: now,
         })
@@ -151,13 +216,13 @@ export class OrdersService {
   }
 
   /**
-   * Transition a WHOLESALE order status inside one PostgreSQL transaction.
-   * Locks the order row (and guards the status update with `WHERE status =
-   * current`) so cancel stock restoration and delivery child-batch spawning
-   * happen exactly once. Delivery spawns distributor child batches that copy
-   * the farmer's original `harvestedAt`/`expiresAt` verbatim.
+   * Transition a WHOLESALE or RETAIL order status inside one PostgreSQL
+   * transaction. Locks the order row (and guards the status update with `WHERE
+   * status = current`) so cancel stock restoration and wholesale delivery
+   * child-batch spawning happen exactly once. Retail delivery has no child
+   * batches: end users never become stock owners.
    */
-  async updateWholesaleStatus(
+  async updateStatus(
     orderId: string,
     actorId: string,
     targetStatus: OrderStatus,
@@ -181,9 +246,9 @@ export class OrdersService {
         throw new UnauthorizedException('Authenticated user not found');
       }
 
-      let transition: ReturnType<typeof resolveWholesaleStatusTransition>;
+      let transition: ReturnType<typeof resolveOrderStatusTransition>;
       try {
-        transition = resolveWholesaleStatusTransition({
+        transition = resolveOrderStatusTransition({
           order,
           actorId: actor.id,
           actorRole: actor.role,
@@ -214,6 +279,10 @@ export class OrdersService {
       }
 
       if (transition.sideEffect === 'SPAWN_CHILD_BATCHES') {
+        if (order.orderType !== 'WHOLESALE') {
+          throw new ConflictException('Only wholesale deliveries spawn child batches');
+        }
+
         const [distributor] = await tx
           .select({ id: user.id, role: user.role, lga: user.lga })
           .from(user)

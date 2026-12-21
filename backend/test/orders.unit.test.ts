@@ -4,7 +4,9 @@ import {
   buildWholesaleChildBatch,
   OrderQuoteError,
   OrderTransitionError,
+  quoteRetailOrder,
   quoteWholesaleOrder,
+  resolveOrderStatusTransition,
   resolveWholesaleStatusTransition,
   toOrderItemResponse,
   toOrderResponse,
@@ -202,6 +204,93 @@ describe('quoteWholesaleOrder', () => {
   });
 });
 
+describe('quoteRetailOrder', () => {
+  const DISTRIBUTOR_ID = 'seed-user-distributor-eket';
+
+  test('prices distributor stock with the compute-on-read markdown', () => {
+    const fresh = makeBatch({
+      ownerId: DISTRIBUTOR_ID,
+      quantityAvailable: 5,
+      unitPriceKobo: 150_000,
+      expiresAt: new Date(NOW.getTime() + 72 * HOUR),
+    });
+    const expiring = makeBatch({
+      id: '20000000-0000-4000-8000-000000000004',
+      ownerId: DISTRIBUTOR_ID,
+      quantityAvailable: 3,
+      unitPriceKobo: 100_000,
+      expiresAt: new Date(NOW.getTime() + 12 * HOUR),
+    });
+
+    const quote = quoteRetailOrder(
+      DISTRIBUTOR_ID,
+      [
+        { batchId: fresh.id, quantity: 2 },
+        { batchId: expiring.id, quantity: 1 },
+      ],
+      [fresh, expiring],
+      { now: NOW },
+    );
+
+    expect(quote.lines[0]).toMatchObject({
+      unitPriceAtPurchaseKobo: 150_000,
+      discountPercentApplied: 0,
+      freshnessStatus: 'FRESH',
+    });
+    expect(quote.lines[1]).toMatchObject({
+      unitPriceAtPurchaseKobo: 80_000,
+      discountPercentApplied: 20,
+      freshnessStatus: 'EXPIRING_SOON',
+    });
+    expect(quote.totalAmountKobo).toBe(380_000);
+  });
+
+  test('rejects farmer-direct batches with a DISTRIBUTOR seller message', () => {
+    const farmerBatch = makeBatch({ ownerId: SELLER_ID });
+    const error = captureQuoteError(() =>
+      quoteRetailOrder(DISTRIBUTOR_ID, [{ batchId: farmerBatch.id, quantity: 1 }], [farmerBatch], {
+        now: NOW,
+      }),
+    );
+    expect(error.code).toBe('MIXED_SELLER');
+    expect(error.message).toBe('All items must belong to the same DISTRIBUTOR seller');
+  });
+
+  test('rejects expired, sold-out and missing batches', () => {
+    const expired = makeBatch({
+      ownerId: DISTRIBUTOR_ID,
+      expiresAt: new Date(NOW.getTime() - HOUR),
+    });
+    expect(
+      captureQuoteError(() =>
+        quoteRetailOrder(DISTRIBUTOR_ID, [{ batchId: expired.id, quantity: 1 }], [expired], {
+          now: NOW,
+        }),
+      ).code,
+    ).toBe('EXPIRED');
+
+    const soldOut = makeBatch({ ownerId: DISTRIBUTOR_ID, quantityAvailable: 0 });
+    expect(
+      captureQuoteError(() =>
+        quoteRetailOrder(DISTRIBUTOR_ID, [{ batchId: soldOut.id, quantity: 1 }], [soldOut], {
+          now: NOW,
+        }),
+      ).code,
+    ).toBe('INSUFFICIENT_STOCK');
+
+    expect(
+      captureQuoteError(() =>
+        quoteRetailOrder(
+          DISTRIBUTOR_ID,
+          [{ batchId: '20000000-0000-4000-8000-000000000999', quantity: 1 }],
+          [],
+          { now: NOW },
+        ),
+      ).code,
+    ).toBe('BATCH_NOT_FOUND');
+  });
+});
+
 describe('resolveWholesaleStatusTransition', () => {
   const BUYER_ID = 'seed-user-distributor-eket';
   const baseOrder = {
@@ -327,6 +416,114 @@ describe('resolveWholesaleStatusTransition', () => {
       }),
     );
     expect(error.code).toBe('ORDER_NOT_WHOLESALE');
+  });
+});
+
+describe('resolveOrderStatusTransition for RETAIL orders', () => {
+  const BUYER_ID = 'seed-user-customer-abak';
+  const DISTRIBUTOR_ID = 'seed-user-distributor-eket';
+  const baseOrder = {
+    orderType: 'RETAIL' as const,
+    buyerId: BUYER_ID,
+    sellerId: DISTRIBUTOR_ID,
+  };
+
+  function resolve(
+    status: 'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED',
+    actorId: string,
+    actorRole: 'FARMER' | 'DISTRIBUTOR' | 'CUSTOMER',
+    targetStatus: 'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED',
+  ) {
+    return resolveOrderStatusTransition({
+      order: { ...baseOrder, status },
+      actorId,
+      actorRole,
+      targetStatus,
+    });
+  }
+
+  function captureTransitionError(fn: () => unknown): OrderTransitionError {
+    try {
+      fn();
+    } catch (error) {
+      if (error instanceof OrderTransitionError) {
+        return error;
+      }
+      throw error;
+    }
+    throw new Error('Expected an OrderTransitionError');
+  }
+
+  test('distributor seller confirms, delivers and cancels retail orders', () => {
+    expect(resolve('PENDING', DISTRIBUTOR_ID, 'DISTRIBUTOR', 'CONFIRMED')).toEqual({
+      nextStatus: 'CONFIRMED',
+      sideEffect: 'NONE',
+    });
+    expect(resolve('CONFIRMED', DISTRIBUTOR_ID, 'DISTRIBUTOR', 'DELIVERED')).toEqual({
+      nextStatus: 'DELIVERED',
+      sideEffect: 'NONE',
+    });
+    expect(resolve('PENDING', DISTRIBUTOR_ID, 'DISTRIBUTOR', 'CANCELLED')).toEqual({
+      nextStatus: 'CANCELLED',
+      sideEffect: 'RESTORE_STOCK',
+    });
+    expect(resolve('CONFIRMED', DISTRIBUTOR_ID, 'DISTRIBUTOR', 'CANCELLED')).toEqual({
+      nextStatus: 'CANCELLED',
+      sideEffect: 'RESTORE_STOCK',
+    });
+  });
+
+  test('customer buyer can only cancel pending or confirm delivery of confirmed retail orders', () => {
+    expect(resolve('PENDING', BUYER_ID, 'CUSTOMER', 'CANCELLED')).toEqual({
+      nextStatus: 'CANCELLED',
+      sideEffect: 'RESTORE_STOCK',
+    });
+    expect(resolve('CONFIRMED', BUYER_ID, 'CUSTOMER', 'DELIVERED')).toEqual({
+      nextStatus: 'DELIVERED',
+      sideEffect: 'NONE',
+    });
+
+    for (const [status, targetStatus] of [
+      ['PENDING', 'CONFIRMED'],
+      ['PENDING', 'DELIVERED'],
+      ['CONFIRMED', 'CANCELLED'],
+      ['DELIVERED', 'CANCELLED'],
+      ['CANCELLED', 'CANCELLED'],
+    ] as const) {
+      expect(
+        captureTransitionError(() => resolve(status, BUYER_ID, 'CUSTOMER', targetStatus)).code,
+      ).toBe('INVALID_TRANSITION');
+    }
+  });
+
+  test('rejects farmers, distributors as buyers, unrelated customers and wrong buyers', () => {
+    expect(
+      captureTransitionError(() => resolve('PENDING', SELLER_ID, 'FARMER', 'CONFIRMED')).code,
+    ).toBe('ACTOR_NOT_ALLOWED');
+    expect(
+      captureTransitionError(() => resolve('PENDING', BUYER_ID, 'DISTRIBUTOR', 'CANCELLED')).code,
+    ).toBe('ACTOR_NOT_ALLOWED');
+    expect(
+      captureTransitionError(() => resolve('PENDING', OTHER_SELLER_ID, 'DISTRIBUTOR', 'CONFIRMED'))
+        .code,
+    ).toBe('ACTOR_NOT_ALLOWED');
+    expect(
+      captureTransitionError(() => resolve('PENDING', 'other-customer', 'CUSTOMER', 'CANCELLED'))
+        .code,
+    ).toBe('ACTOR_NOT_ALLOWED');
+  });
+
+  test('retail delivery has no side effect while cancellation restores stock once', () => {
+    const delivered = resolve('CONFIRMED', BUYER_ID, 'CUSTOMER', 'DELIVERED');
+    expect(delivered.sideEffect).toBe('NONE');
+
+    const cancelled = resolve('PENDING', DISTRIBUTOR_ID, 'DISTRIBUTOR', 'CANCELLED');
+    expect(cancelled.sideEffect).toBe('RESTORE_STOCK');
+
+    expect(
+      captureTransitionError(() => resolve('CANCELLED', DISTRIBUTOR_ID, 'DISTRIBUTOR', 'CANCELLED'))
+        .code,
+    ).toBe('INVALID_TRANSITION');
   });
 });
 
