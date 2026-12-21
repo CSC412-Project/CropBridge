@@ -29,6 +29,40 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-04 — PostgreSQL Connection & Drizzle ORM Schema (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added the complete Drizzle schema for Better Auth (`user` with `role`/`lga`, `session`, `account`, `verification`) and CropBridge domain tables (`products`, `batches` with nullable self-FK `source_batch_id`, `orders` defaulting `currency` to `'NGN'`, `order_items`), plus a lazy `pg` Pool/Drizzle connection helper with validated `DATABASE_URL`. Generated and live-applied the initial migration.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/auth.ts` (new)
+  - `backend/src/db/schema/products.ts` (new)
+  - `backend/src/db/schema/batches.ts` (new)
+  - `backend/src/db/schema/orders.ts` (new)
+  - `backend/src/db/schema/index.ts` (new)
+  - `backend/src/db/index.ts` (new)
+  - `backend/drizzle/0000_purple_silk_fever.sql` (new)
+  - `backend/drizzle/meta/_journal.json` (new, formatted by `bun fmt`)
+  - `backend/drizzle/meta/0000_snapshot.json` (new, formatted by `bun fmt`)
+  - `backend/test/db-schema.test.ts` (new)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (46 pass, 0 fail, 270 expect() calls across 8 files)
+  - `bun lint`: PASS (`No problems in 26 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 32 unchanged` after formatting pass)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - `bun run db:generate`: PASS (8 tables; generated `drizzle/0000_purple_silk_fever.sql`)
+  - `bun run db:migrate`: PASS against a temporary local PostgreSQL 18 instance (8 tables created; rerun reported migrations applied/no-op; valid inserts for user/product/batch/self-FK child/order/order-item succeeded; negative quantity, non-NGN currency, and `expires_at <= harvested_at` were rejected by check constraints; FK metadata verified via `psql`)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - DB SQL columns are snake_case while Drizzle TS property keys are camelCase (required for Better Auth `user`/`session`/`account`/`verification` field names). `user.lga` is `NOT NULL`; `user.role` is enum `user_role` defaulting to `'CUSTOMER'`.
+  - `backend/src/db/index.ts` resolves `DATABASE_URL` lazily via `getDb()`/`getPool()`, so importing schema does not require a live DB or `.env`. Use `createDatabase(...)` for custom pools and `closeDatabase()` for shutdown.
+  - `getTableColumns` is exported from `drizzle-orm` (not `drizzle-orm/pg-core`); `getTableConfig` is from `drizzle-orm/pg-core`.
+  - `bun fmt` reformats the generated Drizzle JSON metadata files; migrations still apply cleanly. The temporary local PG instance used for verification was stopped/removed and no `.env` was created.
+  - Next eligible feature is **`CB-05`** (Better Auth integration & role guards; `CB-04` now `completed`).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-03 — Shared Constants, 31 Akwa Ibom LGAs, NGN Helpers & Zod/Swagger Infrastructure (`completed`)
 
 - **Agent / Tool:** OpenCode agent

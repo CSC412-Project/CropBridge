@@ -1,0 +1,183 @@
+import { describe, expect, test } from 'bun:test';
+import { getTableColumns } from 'drizzle-orm';
+import { getTableConfig } from 'drizzle-orm/pg-core';
+import { closeDatabase, createDatabase, resolveDatabaseUrl } from '../src/db';
+import {
+  account,
+  batches,
+  orderItems,
+  orders,
+  paymentMethodEnum,
+  orderStatusEnum,
+  orderTypeEnum,
+  products,
+  session,
+  user,
+  userRoleEnum,
+  verification,
+} from '../src/db/schema';
+
+describe('Drizzle schema tables', () => {
+  test('defines all 8 Better Auth and domain tables', () => {
+    const names = [user, session, account, verification, products, batches, orders, orderItems].map(
+      (table) => getTableConfig(table).name,
+    );
+
+    expect(names).toEqual([
+      'user',
+      'session',
+      'account',
+      'verification',
+      'products',
+      'batches',
+      'orders',
+      'order_items',
+    ]);
+  });
+
+  test('user table has Better Auth string ID plus role and lga extensions', () => {
+    const columns = getTableColumns(user);
+    expect(columns.id.primary).toBe(true);
+    expect(columns.id.columnType).toBe('PgText');
+    expect(columns.email.notNull).toBe(true);
+    expect(columns.email.isUnique).toBe(true);
+    expect(columns.emailVerified.notNull).toBe(true);
+    expect(columns.role.notNull).toBe(true);
+    expect(columns.role.hasDefault).toBe(true);
+    expect(columns.role.columnType).toBe('PgEnumColumn');
+    expect(columns.lga.notNull).toBe(true);
+    expect(userRoleEnum.enumValues).toEqual(['FARMER', 'DISTRIBUTOR', 'CUSTOMER']);
+  });
+
+  test('Better Auth auxiliary tables use string IDs and timestamptz columns', () => {
+    const sessionColumns = getTableColumns(session);
+    expect(sessionColumns.id.columnType).toBe('PgText');
+    expect(sessionColumns.token.isUnique).toBe(true);
+    expect(sessionColumns.expiresAt.columnType).toBe('PgTimestamp');
+    expect(sessionColumns.expiresAt.withTimezone).toBe(true);
+
+    const accountColumns = getTableColumns(account);
+    expect(accountColumns.id.columnType).toBe('PgText');
+    expect(accountColumns.password.notNull).toBe(false);
+
+    const verificationColumns = getTableColumns(verification);
+    expect(verificationColumns.id.columnType).toBe('PgText');
+    expect(verificationColumns.expiresAt.notNull).toBe(true);
+  });
+
+  test('products table has heritage fields and UUID primary key', () => {
+    const columns = getTableColumns(products);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.id.hasDefault).toBe(true);
+    expect(columns.localName.name).toBe('local_name');
+    expect(columns.isHeritage.notNull).toBe(true);
+    expect(columns.isHeritage.hasDefault).toBe(true);
+    expect(columns.story.notNull).toBe(false);
+    expect(columns.prepGuide.name).toBe('prep_guide');
+    expect(columns.storageTips.name).toBe('storage_tips');
+    expect(columns.defaultShelfLifeHours.name).toBe('default_shelf_life_hours');
+    expect(columns.defaultShelfLifeHours.notNull).toBe(true);
+    expect(columns.createdAt.columnType).toBe('PgTimestamp');
+    expect(columns.createdAt.withTimezone).toBe(true);
+  });
+
+  test('batches table has UUIDs, kobo pricing, timestamps, and self-referencing FK', () => {
+    const columns = getTableColumns(batches);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.productId.columnType).toBe('PgUUID');
+    expect(columns.ownerId.columnType).toBe('PgText');
+    expect(columns.sourceBatchId.columnType).toBe('PgUUID');
+    expect(columns.sourceBatchId.notNull).toBe(false);
+    expect(columns.quantityAvailable.notNull).toBe(true);
+    expect(columns.unitPriceKobo.notNull).toBe(true);
+    expect(columns.harvestedAt.withTimezone).toBe(true);
+    expect(columns.expiresAt.withTimezone).toBe(true);
+
+    const config = getTableConfig(batches);
+    expect(config.foreignKeys).toHaveLength(3);
+    const selfFk = config.foreignKeys.find((fk) => fk.reference().foreignTable === batches);
+    expect(selfFk).toBeDefined();
+    expect(selfFk?.reference().columns.map((column) => column.name)).toEqual(['source_batch_id']);
+    expect(selfFk?.reference().foreignColumns.map((column) => column.name)).toEqual(['id']);
+    expect(config.checks.map((constraint) => constraint.name).sort()).toEqual([
+      'batches_expires_after_harvested',
+      'batches_quantity_available_non_negative',
+      'batches_unit_price_kobo_positive',
+    ]);
+  });
+
+  test('orders and order_items use UUIDs, NGN currency, enums, and FKs', () => {
+    const orderColumns = getTableColumns(orders);
+    expect(orderColumns.id.columnType).toBe('PgUUID');
+    expect(orderColumns.buyerId.columnType).toBe('PgText');
+    expect(orderColumns.sellerId.columnType).toBe('PgText');
+    expect(orderColumns.currency.notNull).toBe(true);
+    expect(orderColumns.currency.hasDefault).toBe(true);
+    expect(orderColumns.totalAmountKobo.notNull).toBe(true);
+    expect(orderColumns.paymentMethod.notNull).toBe(false);
+
+    expect(orderTypeEnum.enumValues).toEqual(['WHOLESALE', 'RETAIL']);
+    expect(orderStatusEnum.enumValues).toEqual(['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED']);
+    expect(paymentMethodEnum.enumValues).toEqual(['PAY_ON_DELIVERY', 'MOCK_PAID']);
+
+    const orderConfig = getTableConfig(orders);
+    expect(orderConfig.foreignKeys).toHaveLength(2);
+    for (const fk of orderConfig.foreignKeys) {
+      expect(fk.reference().foreignTable).toBe(user);
+      expect(fk.reference().foreignColumns.map((column) => column.name)).toEqual(['id']);
+    }
+    expect(orderConfig.checks.map((constraint) => constraint.name).sort()).toEqual([
+      'orders_currency_ngn',
+      'orders_total_amount_kobo_non_negative',
+    ]);
+
+    const itemColumns = getTableColumns(orderItems);
+    expect(itemColumns.id.columnType).toBe('PgUUID');
+    expect(itemColumns.orderId.columnType).toBe('PgUUID');
+    expect(itemColumns.batchId.columnType).toBe('PgUUID');
+    expect(itemColumns.quantity.notNull).toBe(true);
+    expect(itemColumns.unitPriceAtPurchaseKobo.notNull).toBe(true);
+    expect(itemColumns.discountPercentApplied.notNull).toBe(true);
+    expect(itemColumns.discountPercentApplied.hasDefault).toBe(true);
+
+    const itemConfig = getTableConfig(orderItems);
+    expect(itemConfig.foreignKeys).toHaveLength(2);
+    expect(itemConfig.checks).toHaveLength(3);
+  });
+});
+
+describe('Database connection helpers', () => {
+  test('resolveDatabaseUrl validates and trims DATABASE_URL', () => {
+    expect(
+      resolveDatabaseUrl({ DATABASE_URL: '  postgresql://postgres:postgres@localhost:5432/db  ' }),
+    ).toBe('postgresql://postgres:postgres@localhost:5432/db');
+    expect(resolveDatabaseUrl({ DATABASE_URL: 'postgres://localhost/db' })).toBe(
+      'postgres://localhost/db',
+    );
+  });
+
+  test('resolveDatabaseUrl rejects missing or non-PostgreSQL URLs', () => {
+    for (const env of [
+      {} as Record<string, string>,
+      { DATABASE_URL: '' },
+      { DATABASE_URL: '   ' },
+      { DATABASE_URL: 'mysql://localhost/db' },
+      { DATABASE_URL: 'http://localhost:5432/db' },
+      { DATABASE_URL: 'not-a-url' },
+    ]) {
+      expect(() => resolveDatabaseUrl(env)).toThrow(/Invalid database configuration/);
+    }
+  });
+
+  test('createDatabase returns a Drizzle instance and pg Pool without connecting eagerly', async () => {
+    const { db, pool } = createDatabase('postgresql://user:pass@localhost:5432/cropbridge');
+    expect(typeof db.select).toBe('function');
+    expect(pool.options.connectionString).toBe('postgresql://user:pass@localhost:5432/cropbridge');
+    expect(pool.totalCount).toBe(0);
+    await pool.end();
+  });
+
+  test('closeDatabase is safe when no shared pool was created', async () => {
+    await closeDatabase();
+  });
+});
