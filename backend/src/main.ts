@@ -1,0 +1,30 @@
+import 'reflect-metadata';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+
+const DEFAULT_PORT = 3000;
+
+export function resolvePort(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') {
+    return DEFAULT_PORT;
+  }
+
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid PORT "${raw}": expected an integer between 1 and 65535`);
+  }
+  return port;
+}
+
+async function bootstrap(): Promise<void> {
+  const app = await NestFactory.create(AppModule);
+  app.setGlobalPrefix('api/v1');
+
+  const port = resolvePort(process.env.PORT);
+  await app.listen(port);
+  console.log(`CropBridge API listening on http://localhost:${port}/api/v1`);
+}
+
+if (import.meta.main) {
+  void bootstrap();
+}

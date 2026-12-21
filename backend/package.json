@@ -2,7 +2,7 @@
   "name": "cropbridge-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "CropBridge Backend API \u2014 NestJS on Bun 1.5.0, PostgreSQL + Drizzle ORM, Better Auth, Zod",
+  "description": "CropBridge Backend API — NestJS on Bun 1.5.0, PostgreSQL + Drizzle ORM, Better Auth, Zod",
   "packageManager": "bun@1.5.0",
   "engines": {
     "bun": "1.5.0"
@@ -13,12 +13,29 @@
     "build": "tsc -p tsconfig.json",
     "build:compile": "bun build --compile src/main.ts --outfile dist/cropbridge-api",
     "test": "bun test",
-    "lint": "echo \"TODO(CB-01): configure linter (check native Bun 1.5.0 lint or install Biome)\" && exit 1",
-    "fmt": "echo \"TODO(CB-01): configure formatter (check native Bun 1.5.0 fmt or install Biome)\" && exit 1",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "bun run src/db/seed.ts",
     "db:reset": "echo \"TODO(CB-16): configure clean DB reset + migrate + seed script\" && exit 1"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "^11",
+    "@nestjs/platform-express": "^11",
+    "@nestjs/swagger": "^12.1.3",
+    "better-auth": "^1.7.31",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.1.2"
   }
 }

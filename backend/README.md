@@ -32,4 +32,4 @@ cp .env.example .env
 
 ## Demo Login Accounts
 
-*(Populated automatically during `CB-06` — add the seeded Farmer, Distributor, and Customer test emails/passwords here.)*
+_(Populated automatically during `CB-06` — add the seeded Farmer, Distributor, and Customer test emails/passwords here.)_

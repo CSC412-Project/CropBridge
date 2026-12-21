@@ -29,6 +29,108 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-01 — Codebase Review Fixes: Env Path & Port Validation (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0`
+- **Summary:** Hardened bootstrap config: `.env` path is now resolved from `import.meta.dir` (`backend/.env`) instead of depending on the process cwd, so running `bun backend/src/main.ts` or `bun run dist/main.js` from any directory still loads env; `PORT` is validated by an exported `resolvePort()` helper (defaults to 3000, rejects non-integers/out-of-range values) and guarded by `import.meta.main` so tests can import it safely.
+- **Files Created / Modified:**
+  - `backend/src/app.module.ts`
+  - `backend/src/main.ts`
+  - `backend/test/main.test.ts` (new)
+  - `backend/test/health.test.ts` (formatted by `bun fmt`)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun test` from `backend/`: PASS (5 pass, 0 fail, 17 expect() calls)
+  - `bun test` from repo root: PASS (5 pass, 0 fail)
+  - `bun lint`: PASS (6 files, no problems)
+  - `bun fmt`: PASS
+  - `bun run build`: PASS; live checks from repo root (`bun backend/src/main.ts`) and compiled output (`bun run dist/main.js`) both served `GET /api/v1/health` HTTP 200.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `backend/src/main.ts` exports `resolvePort()`; bootstrap only runs when `import.meta.main` is true.
+
+## [2026-12-21] CB-01 — Root `bun:test` Type Resolution Fix (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0`
+- **Summary:** Added `@types/bun` as a root devDependency so `tsconfig.json` at the repo root resolves `bun:test` types (previously only `backend/node_modules/@types/bun` existed, causing editor errors on `backend/test/health.test.ts`).
+- **Files Created / Modified:**
+  - `package.json` (root `devDependencies.@types/bun`)
+  - `bun.lock`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bunx tsc --noEmit -p tsconfig.json` from repo root: PASS (exit 0)
+  - `bun test` from repo root: PASS (2 pass, 0 fail)
+  - `bun test` / `bun lint` / `bun fmt` / `bun run build` from `backend/`: PASS
+- **Notes / Gotchas / Blockers for Next Session:**
+  - If editor still shows stale errors, reload the TS server / restart the editor.
+
+## [2026-12-21] CB-01 — Root Test Config Fix (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0`
+- **Summary:** Bare `bun test` from the repo root failed because no root `tsconfig.json` enabled NestJS legacy decorators/metadata. Added a root `tsconfig.json` (`experimentalDecorators`, `emitDecoratorMetadata`, Bun types, excludes `frontend/`). Tests now pass from both root and `backend/`.
+- **Files Created / Modified:**
+  - `tsconfig.json` (new)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun test` from repo root: PASS (2 pass, 0 fail)
+  - `bun test` from `backend/`: PASS (2 pass, 0 fail)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Root `tsconfig.json` is only for running Bun tooling from repo root; `backend/tsconfig.json` remains the build config for `bun run build`.
+
+## [2026-12-21] CB-01 — Switch to Native `bun lint` / `bun fmt` (Correction, `completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (confirmed native `bun lint` and `bun fmt` exist via `bun --help`, `bun lint --help`, `bun fmt --help`, and Bun v1.5.0 release notes: https://bun.com/blog/release-notes/bun-v1.5.0, https://bun.com/docs/lint, https://bun.com/docs/format)
+- **Summary:** Removed Biome and `backend/biome.json`; switched to Bun's built-in linter/formatter. Deleted the `lint`/`fmt` script overrides from `backend/package.json` (Bun runs package scripts instead of native commands if scripts with those names exist) and added `backend/bunfig.toml` `[fmt]` settings. Root `lint`/`fmt` scripts now invoke `bun --cwd backend lint` / `bun --cwd backend fmt`. Re-ran all gates successfully.
+- **Files Created / Modified:**
+  - `backend/package.json` (removed `@biomejs/biome`, removed `lint`/`fmt` scripts so native commands run)
+  - `backend/biome.json` (deleted)
+  - `backend/bunfig.toml` (new; `[fmt]` printWidth/tabWidth/singleQuote/trailingComma)
+  - `backend/README.md` (formatted by `bun fmt`)
+  - `package.json` (root lint/fmt scripts invoke native Bun commands)
+  - `progress.md`
+  - `changelog.md`
+- **Verification (from `backend/`):**
+  - `bun test`: PASS (2 pass, 0 fail)
+  - `bun lint`: PASS (`✓ No problems in 5 files`, native Bun linter)
+  - `bun fmt`: PASS (`Formatted 1 file, 8 unchanged`, exit 0, native Bun formatter)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Bun 1.5.0 DOES ship native `bun lint` (1,048 rules) and `bun fmt`; do not install Biome/ESLint/Prettier.
+  - Gotcha: if `package.json` defines `lint` or `fmt` scripts, `bun lint`/`bun fmt` run the script instead of the built-in command (use `--no-script` to force native). Keep those script names absent in `backend/package.json`.
+  - `bun fmt` formats Markdown/JSON too (respects `.gitignore`), e.g. it reformatted `backend/README.md` italic markers.
+  - Next eligible feature remains **`CB-02`**.
+
+## [2026-12-21] CB-01 — Project Bootstrap, Bun 1.5.0 Pin & Tooling Setup (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (already installed, no upgrade needed)
+- **Summary:** Bootstrapped the NestJS backend on Bun `1.5.0`: installed NestJS core/common/platform-express, Swagger, Config, Zod, Drizzle ORM, `pg`, drizzle-kit, Better Auth, and pg/bun types; wired Biome for `bun lint` / `bun fmt` (Bun 1.5.0 has no native lint/fmt); added `GET /api/v1/health` returning raw JSON `{ status, timestamp, service }`; fixed tsconfig for TypeScript 7 (removed `baseUrl`, relative `paths`); added unit tests.
+- **Files Created / Modified:**
+  - `backend/package.json` (dependencies + Biome `lint`/`fmt` scripts; pins preserved)
+  - `backend/biome.json` (new)
+  - `backend/tsconfig.json` (Biome formatting + TypeScript 7 `baseUrl`/paths fix)
+  - `backend/src/main.ts`, `backend/src/app.module.ts`, `backend/src/health/health.controller.ts` (new)
+  - `backend/test/health.test.ts` (new)
+  - `bun.lock` (new, from `bun add` in workspace)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun test`: PASS (2 pass, 0 fail, 7 expect() calls)
+  - `bun lint`: PASS (`biome check .`, 8 files, no issues)
+  - `bun fmt`: PASS (`biome format --write .`, 8 files, no changes)
+  - Extra: `bun run build` PASS (tsc exit 0); live boot check returned HTTP 200 raw JSON from `GET /api/v1/health`.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Next eligible feature is **`CB-02` (Bun Single-Binary Compile Smoke Test)**.
+  - Biome 2.6.11 uses `linter.rules.preset: "recommended"` (not `"recommended": true`); `biome.json` `files.includes` covers `src/**/*.ts`, `test/**/*.ts`, `*.ts`, `*.json`, so `bun fmt` also formats JSON/TS root configs in `backend/`.
+  - TypeScript 7.1.2 removed `baseUrl`; keep `paths` relative (e.g. `"@/*": ["./src/*"]`).
+  - `@nestjs/config` `ConfigModule` is global and loads `.env` from `backend/`. Swagger (CB-03), DB auth (CB-04/05), etc. remain intentionally unimplemented.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-20] INIT — Project Start-Up Folder Created (`completed`)
 
 - **Agent / Tool:** Project setup bootstrap
