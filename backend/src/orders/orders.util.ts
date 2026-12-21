@@ -413,3 +413,20 @@ export function toOrderResponse(order: Order, items: readonly OrderItem[]): Orde
     items: items.map(toOrderItemResponse),
   };
 }
+
+/**
+ * Group order item rows by their parent order id so a role-scoped order list can
+ * be assembled with one extra query instead of one query per order.
+ */
+export function groupOrderItemsByOrderId(items: readonly OrderItem[]): Map<string, OrderItem[]> {
+  const grouped = new Map<string, OrderItem[]>();
+  for (const item of items) {
+    const existing = grouped.get(item.orderId);
+    if (existing) {
+      existing.push(item);
+    } else {
+      grouped.set(item.orderId, [item]);
+    }
+  }
+  return grouped;
+}

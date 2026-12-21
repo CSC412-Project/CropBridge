@@ -29,6 +29,43 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-14 — Order Queries, In-App Expiry Alerts & Traceability Endpoint (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added role-scoped order read endpoints (`GET /api/v1/orders` with `orderType`/`status` filters and `GET /api/v1/orders/:id` buyer-or-seller only), a new `AlertsModule` exposing `GET /api/v1/alerts/expiring` (`FARMER`/`DISTRIBUTOR`) that computes `{ expiringSoonCount, expiredCount, expiringSoon, expired }` on read for the owner's in-stock batches, and public `GET /api/v1/batches/:id/traceability` following `source_batch_id` back to the originating farmer with original LGA/`harvestedAt`/`expiresAt` and a `shelfLifePreserved` flag.
+- **Files Created / Modified:**
+  - `backend/src/orders/order.schemas.ts` (added `listOrdersQuerySchema` + `ListOrdersQuery`)
+  - `backend/src/orders/orders.util.ts` (added pure `groupOrderItemsByOrderId`)
+  - `backend/src/orders/orders.service.ts` (added `listOrders`, `getOrder`)
+  - `backend/src/orders/orders.controller.ts` (added `GET /api/v1/orders` and `GET /api/v1/orders/:id` with Swagger metadata)
+  - `backend/src/alerts/alerts.util.ts` (new; pure classification/mapping + `ExpiringAlertsResponse`)
+  - `backend/src/alerts/alerts.service.ts` (new; queries owner in-stock batches joined to products)
+  - `backend/src/alerts/alerts.controller.ts` (new; `GET /api/v1/alerts/expiring` with `@Roles('FARMER','DISTRIBUTOR')` + Swagger)
+  - `backend/src/alerts/alerts.module.ts` (new module)
+  - `backend/src/batches/batches.util.ts` (added `buildTraceabilityResponse`, `TraceabilityError`, `MAX_TRACEABILITY_DEPTH`, traceability types)
+  - `backend/src/batches/batches.service.ts` (added cycle/depth-guarded `getTraceability` chain walk)
+  - `backend/src/batches/batches.controller.ts` (added public `GET /api/v1/batches/:id/traceability` + Swagger)
+  - `backend/src/app.module.ts` (registered `AlertsModule`)
+  - `backend/test/order-queries.unit.test.ts`, `backend/test/order-queries.integration.test.ts` (new)
+  - `backend/test/alerts.unit.test.ts`, `backend/test/alerts.integration.test.ts` (new)
+  - `backend/test/traceability.unit.test.ts`, `backend/test/traceability.integration.test.ts` (new)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (214 pass, 0 fail, 1255 expect() calls across 27 files)
+  - `bun lint`: PASS (`✓ No problems in 77 files`)
+  - `bun fmt`: PASS (exit 0; formatted new/edited files then re-ran tests)
+  - `bun run typecheck`: PASS (`✓ No type errors in 49 files`)
+  - Live PostgreSQL 18.3 check (ephemeral `/tmp` cluster, migrate + seed, real HTTP with Better Auth cookies): alerts for Farmer Uyo (`expiringSoonCount: 1`, Afang 18h markdown 2000 NGN) and Farmer Ikot Ekpene (`expiredCount: 1`, Plantain -6h), customer `403`/anonymous `401`; traceability for distributor Cocoyam child returned origin farmer Aniekan Udo / Ikot Ekpene / `shelfLifePreserved: true` and identical parent-child timestamps, origin batch chain length 1, missing `404`, bad UUID `400`; wholesale + retail orders created then listed for buyer/seller/customer (`[]` for unrelated farmer), filters `orderType`/`status` applied, invalid filters `400`, detail accessible to buyer and seller, unrelated farmer `403`, missing `404`, bad UUID `400`; `/api/v1/docs-json` exposes all four new paths.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `GET /api/v1/alerts/expiring` deliberately includes only batches with `quantityAvailable > 0` (sold-out history is not badge-worthy); `expiringSoon` sorts FEFO most-urgent-first, `expired` sorts most-recent-first.
+  - Traceability is public read (like `GET /batches/:id`), accepts origin batches (chain length 1), and maps cycles/broken/depth-exceeded chains to raw JSON `409`; the DB walk caps at `MAX_TRACEABILITY_DEPTH = 20`.
+  - Order list ordering is `createdAt DESC, id DESC`; detail/list return the same raw JSON `OrderResponse` shape as create/update (no envelope).
+  - Next eligible feature is **`CB-15`** (depends on `CB-14`, now completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-13 follow-up — Native `bun check` TypeScript Gate (`completed`)
 
 - **Agent / Tool:** OpenCode agent

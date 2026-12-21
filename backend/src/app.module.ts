@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { AlertsModule } from './alerts/alerts.module';
 import { AuthModule } from './auth/auth.module';
 import { BatchesModule } from './batches/batches.module';
 import { RawJsonExceptionFilter } from './common/errors/raw-json-exception.filter';
@@ -18,6 +19,7 @@ import { ProductsModule } from './products/products.module';
       envFilePath: resolve(import.meta.dir, '..', '.env'),
     }),
     AuthModule,
+    AlertsModule,
     BatchesModule,
     OrdersModule,
     ProductsModule,

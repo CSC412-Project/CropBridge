@@ -31,7 +31,7 @@ import {
   type UpdateBatchInput,
 } from './batch.schemas';
 import { BatchesService } from './batches.service';
-import type { BatchResponse, MarketplaceBatchResponse } from './batches.util';
+import type { BatchResponse, MarketplaceBatchResponse, TraceabilityResponse } from './batches.util';
 
 const batchSchema = {
   type: 'object',
@@ -101,6 +101,74 @@ const marketplaceBatchSchema = {
     product: marketplaceProductSchema,
   },
   required: [...batchSchema.required, 'ownerName', 'product'],
+};
+
+const traceabilityStepSchema = {
+  type: 'object',
+  properties: {
+    batchId: { type: 'string', format: 'uuid' },
+    productId: { type: 'string', format: 'uuid' },
+    ownerId: { type: 'string', example: 'seed-user-farmer-uyo' },
+    ownerName: { type: 'string', example: 'Emmanuel Akpan' },
+    ownerRole: { type: 'string', enum: ['FARMER', 'DISTRIBUTOR', 'CUSTOMER'], example: 'FARMER' },
+    sourceBatchId: { type: 'string', format: 'uuid', nullable: true },
+    lga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Uyo' },
+    unit: { type: 'string', example: 'basket' },
+    quantityAvailable: { type: 'integer', example: 10 },
+    unitPriceKobo: { type: 'integer', example: 250000 },
+    unitPrice: { type: 'number', example: 2500 },
+    harvestedAt: { type: 'string', format: 'date-time' },
+    expiresAt: { type: 'string', format: 'date-time' },
+    createdAt: { type: 'string', format: 'date-time' },
+  },
+  required: [
+    'batchId',
+    'productId',
+    'ownerId',
+    'ownerName',
+    'ownerRole',
+    'sourceBatchId',
+    'lga',
+    'unit',
+    'quantityAvailable',
+    'unitPriceKobo',
+    'unitPrice',
+    'harvestedAt',
+    'expiresAt',
+    'createdAt',
+  ],
+};
+
+const traceabilitySchema = {
+  type: 'object',
+  properties: {
+    batchId: { type: 'string', format: 'uuid' },
+    productId: { type: 'string', format: 'uuid' },
+    productName: { type: 'string', example: 'Cocoyam' },
+    productLocalName: { type: 'string', nullable: true, example: 'Ede' },
+    originBatchId: { type: 'string', format: 'uuid' },
+    originFarmerId: { type: 'string', example: 'seed-user-farmer-uyo' },
+    originFarmerName: { type: 'string', example: 'Emmanuel Akpan' },
+    originLga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Uyo' },
+    harvestedAt: { type: 'string', format: 'date-time' },
+    expiresAt: { type: 'string', format: 'date-time' },
+    shelfLifePreserved: { type: 'boolean', example: true },
+    chain: { type: 'array', items: traceabilityStepSchema },
+  },
+  required: [
+    'batchId',
+    'productId',
+    'productName',
+    'productLocalName',
+    'originBatchId',
+    'originFarmerId',
+    'originFarmerName',
+    'originLga',
+    'harvestedAt',
+    'expiresAt',
+    'shelfLifePreserved',
+    'chain',
+  ],
 };
 
 const createBatchBodySchema = {
@@ -288,6 +356,25 @@ export class BatchesController {
     @Body(new ZodValidationPipe(updateBatchSchema)) body: UpdateBatchInput,
   ): Promise<BatchResponse> {
     return this.batchesService.update(params.id, currentUser.id, body);
+  }
+
+  @Get(':id/traceability')
+  @ApiOperation({
+    summary:
+      'Trace a batch back through sourceBatchId to the originating farmer, LGA and untouched harvestedAt/expiresAt',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOkResponse({
+    description:
+      'Raw JSON traceability chain (origin first) with originating farmer/LGA and original shelf-life timestamps',
+    schema: traceabilitySchema,
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiNotFoundResponse({ description: 'Batch not found' })
+  getTraceability(
+    @Param(new ZodValidationPipe(batchIdParamSchema)) params: BatchIdParam,
+  ): Promise<TraceabilityResponse> {
+    return this.batchesService.getTraceability(params.id);
   }
 
   @Get(':id')

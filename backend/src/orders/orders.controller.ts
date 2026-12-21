@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -10,6 +10,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -23,10 +24,12 @@ import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
 import {
   createRetailOrderSchema,
   createWholesaleOrderSchema,
+  listOrdersQuerySchema,
   orderIdParamSchema,
   updateOrderStatusSchema,
   type CreateRetailOrderInput,
   type CreateWholesaleOrderInput,
+  type ListOrdersQuery,
   type OrderIdParam,
   type UpdateOrderStatusInput,
 } from './order.schemas';
@@ -238,6 +241,62 @@ export class OrdersController {
     @Body(new ZodValidationPipe(createRetailOrderSchema)) body: CreateRetailOrderInput,
   ): Promise<OrderResponse> {
     return this.ordersService.createRetail(currentUser.id, body);
+  }
+
+  @Get()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('FARMER', 'DISTRIBUTOR', 'CUSTOMER')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'List orders where the authenticated user is buyer or seller (newest first), optionally filtered by orderType and status',
+  })
+  @ApiQuery({
+    name: 'orderType',
+    required: false,
+    enum: ['WHOLESALE', 'RETAIL'],
+    description: 'Filter to one order tier',
+  })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED'],
+    description: 'Filter to one lifecycle status',
+  })
+  @ApiOkResponse({
+    description: 'Raw JSON array of role-scoped orders with items and NGN totals',
+    schema: { type: 'array', items: orderSchema },
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  list(
+    @CurrentUser() currentUser: PublicUser,
+    @Query(new ZodValidationPipe(listOrdersQuerySchema)) query: ListOrdersQuery,
+  ): Promise<OrderResponse[]> {
+    return this.ordersService.listOrders(currentUser.id, query);
+  }
+
+  @Get(':id')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('FARMER', 'DISTRIBUTOR', 'CUSTOMER')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary: 'Get one order with items and NGN totals (buyer or seller only)',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Raw JSON order with items and NGN totals',
+    schema: orderSchema,
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Only the order buyer or seller may view it' })
+  @ApiNotFoundResponse({ description: 'Order not found' })
+  getById(
+    @Param(new ZodValidationPipe(orderIdParamSchema)) params: OrderIdParam,
+    @CurrentUser() currentUser: PublicUser,
+  ): Promise<OrderResponse> {
+    return this.ordersService.getOrder(params.id, currentUser.id);
   }
 
   @Patch(':id/status')

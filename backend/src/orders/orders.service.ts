@@ -7,7 +7,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
 import { CURRENCY } from '../common/currency';
 import { getDb } from '../db';
@@ -21,9 +21,14 @@ import {
   type PaymentMethod,
   type UserRole,
 } from '../db/schema';
-import type { CreateRetailOrderInput, CreateWholesaleOrderInput } from './order.schemas';
+import type {
+  CreateRetailOrderInput,
+  CreateWholesaleOrderInput,
+  ListOrdersQuery,
+} from './order.schemas';
 import {
   buildWholesaleChildBatch,
+  groupOrderItemsByOrderId,
   OrderQuoteError,
   OrderTransitionError,
   quoteRetailOrder,
@@ -213,6 +218,68 @@ export class OrdersService {
 
       return toOrderResponse(order, insertedItems);
     });
+  }
+
+  /**
+   * List orders visible to the acting user (orders they bought or sold), newest
+   * first, with optional `orderType` and `status` filters. Each order includes
+   * its item snapshots and NGN totals.
+   */
+  async listOrders(actorId: string, query: ListOrdersQuery = {}): Promise<OrderResponse[]> {
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(orders)
+      .where(
+        and(
+          or(eq(orders.buyerId, actorId), eq(orders.sellerId, actorId)),
+          query.orderType === undefined ? undefined : eq(orders.orderType, query.orderType),
+          query.status === undefined ? undefined : eq(orders.status, query.status),
+        ),
+      )
+      .orderBy(desc(orders.createdAt), desc(orders.id));
+
+    if (rows.length === 0) {
+      return [];
+    }
+
+    const items = await db
+      .select()
+      .from(orderItems)
+      .where(
+        inArray(
+          orderItems.orderId,
+          rows.map((order) => order.id),
+        ),
+      )
+      .orderBy(asc(orderItems.id));
+    const itemsByOrderId = groupOrderItemsByOrderId(items);
+
+    return rows.map((order) => toOrderResponse(order, itemsByOrderId.get(order.id) ?? []));
+  }
+
+  /**
+   * Fetch one order with its items and NGN totals. Only the buyer or seller on
+   * the order may read it; unrelated authenticated users get `403`.
+   */
+  async getOrder(orderId: string, actorId: string): Promise<OrderResponse> {
+    const db = getDb();
+    const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+    if (order.buyerId !== actorId && order.sellerId !== actorId) {
+      throw new ForbiddenException('Only the order buyer or seller may view this order');
+    }
+
+    const items = await db
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id))
+      .orderBy(asc(orderItems.id));
+
+    return toOrderResponse(order, items);
   }
 
   /**

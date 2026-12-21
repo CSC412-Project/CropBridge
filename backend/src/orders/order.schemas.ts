@@ -53,6 +53,22 @@ export const orderIdParamSchema = z.object({
 
 export type OrderIdParam = z.infer<typeof orderIdParamSchema>;
 
+/** Query parameters accepted by `GET /api/v1/orders`. */
+export const listOrdersQuerySchema = z.object({
+  orderType: z
+    .enum(['WHOLESALE', 'RETAIL'], {
+      message: 'orderType must be one of WHOLESALE or RETAIL',
+    })
+    .optional(),
+  status: z
+    .enum(['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED'], {
+      message: 'status must be one of PENDING, CONFIRMED, DELIVERED or CANCELLED',
+    })
+    .optional(),
+});
+
+export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
+
 /** Body schema for `PATCH /api/v1/orders/:id/status`. */
 export const updateOrderStatusSchema = z
   .object({

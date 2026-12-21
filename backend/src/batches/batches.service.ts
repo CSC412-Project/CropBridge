@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -14,12 +15,17 @@ import type {
   UpdateBatchInput,
 } from './batch.schemas';
 import {
+  buildTraceabilityResponse,
   mapBatchResponses,
+  MAX_TRACEABILITY_DEPTH,
   resolveBatchTimeline,
   toBatchResponse,
   toMarketplaceBatchResponse,
+  TraceabilityError,
   type BatchResponse,
   type MarketplaceBatchResponse,
+  type TraceabilityResponse,
+  type TraceabilityRow,
 } from './batches.util';
 import { resolveFreshnessThresholds } from './freshness.util';
 
@@ -145,6 +151,66 @@ export class BatchesService {
         ? listing.freshnessStatus === 'EXPIRING_SOON'
         : listing.freshnessStatus === 'FRESH',
     );
+  }
+
+  /**
+   * Follow `source_batch_id` back through the custody chain to the originating
+   * farmer batch, reporting original LGA and untouched `harvestedAt`/`expiresAt`.
+   * Guards against cycles and runaway chains defensively.
+   */
+  async getTraceability(id: string): Promise<TraceabilityResponse> {
+    const db = getDb();
+    const rows: TraceabilityRow[] = [];
+    const visited = new Set<string>();
+    let currentId: string | null = id;
+
+    while (currentId !== null) {
+      if (visited.has(currentId)) {
+        throw new ConflictException('Batch traceability chain contains a cycle');
+      }
+      if (rows.length >= MAX_TRACEABILITY_DEPTH) {
+        throw new ConflictException(
+          `Batch traceability chain exceeds the maximum depth of ${MAX_TRACEABILITY_DEPTH}`,
+        );
+      }
+      visited.add(currentId);
+
+      const [row] = await db
+        .select({
+          batch: batches,
+          ownerName: user.name,
+          ownerRole: user.role,
+          productName: products.name,
+          productLocalName: products.localName,
+        })
+        .from(batches)
+        .innerJoin(user, eq(batches.ownerId, user.id))
+        .innerJoin(products, eq(batches.productId, products.id))
+        .where(eq(batches.id, currentId))
+        .limit(1);
+
+      if (!row) {
+        if (rows.length === 0) {
+          throw new NotFoundException('Batch not found');
+        }
+        throw new ConflictException(`Source batch ${currentId} not found`);
+      }
+
+      rows.push(row);
+      currentId = row.batch.sourceBatchId;
+    }
+
+    try {
+      return buildTraceabilityResponse(rows);
+    } catch (error) {
+      if (error instanceof TraceabilityError) {
+        if (error.code === 'BATCH_NOT_FOUND') {
+          throw new NotFoundException(error.message);
+        }
+        throw new ConflictException(error.message);
+      }
+      throw error;
+    }
   }
 
   /** Fetch one batch with computed freshness fields and traceability source id. */
