@@ -29,6 +29,39 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-09 — Batches CRUD & Farmer/Owner Management (`/api/v1/batches`) (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added `BatchesModule` with `POST /api/v1/batches` (`FARMER` only; Zod-validated 31-LGA/unit/quantity/NGN price converted to kobo, optional `harvestedAt` defaulting to now, optional `expiresAt` defaulting from `product.defaultShelfLifeHours`, rejecting past or <=harvest expiry and unknown products), `GET /api/v1/batches/mine` (authenticated owner history including `FRESH`/`EXPIRING_SOON`/`EXPIRED` in FEFO order), `PATCH /api/v1/batches/:id` (owner-only price/quantity updates; `harvestedAt`/`expiresAt` rejected as immutable, non-owner `403`), and public `GET /api/v1/batches/:id` (computed freshness + `sourceBatchId`). All responses are raw JSON with Swagger metadata.
+- **Files Created / Modified:**
+  - `backend/src/batches/batch.schemas.ts` (new)
+  - `backend/src/batches/batches.util.ts` (new)
+  - `backend/src/batches/batches.service.ts` (new)
+  - `backend/src/batches/batches.controller.ts` (new)
+  - `backend/src/batches/batches.module.ts` (new)
+  - `backend/src/app.module.ts` (registered `BatchesModule`)
+  - `backend/test/batches.unit.test.ts` (new)
+  - `backend/test/batches.integration.test.ts` (new)
+  - `backend/README.md`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (131 pass, 0 fail, 824 expect() calls across 17 files)
+  - `bun lint`: PASS (`No problems in 58 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 64 unchanged` after formatting pass)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - Live PostgreSQL 18.3 verification (temporary `/tmp/opencode` instance, migrated + seeded, then stopped/removed): signed in seeded farmer/distributor accounts; `POST /api/v1/batches` defaulted Cocoyam `expiresAt` to `harvestedAt + 168h` and returned `FRESH`; explicit 12h expiry returned `EXPIRING_SOON` with 20% markdown (`effectiveUnitPrice` NGN 1600); `GET /mine` returned raw history (farmer 2 included seeded `EXPIRED` batch); `GET /:id` exposed computed freshness and traced seed child `sourceBatchId`; `PATCH /:id` updated price/qty to 0 while preserving `harvestedAt`/`expiresAt` exactly; distributor create and non-owner PATCH returned `403`, unauthenticated `/mine` returned `401`, `expiresAt` PATCH field and past expiry/LGA returned `400`, unknown product/batch returned `404`, malformed UUID returned `400`.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `POST /api/v1/batches` requires `FARMER` via `AuthGuard` + `RolesGuard`; `GET /mine` and `PATCH /:id` require any authenticated owner (service enforces ownership on PATCH); `GET /:id` is public.
+  - Batch response shape includes all batch columns plus `computeBatchFreshness` fields (`hoursLeft`, `freshnessStatus`, `discountPercent`, `unitPriceKobo`, `effectiveUnitPriceKobo`, `unitPrice`, `effectiveUnitPrice`, `currency`, `isBuyable`).
+  - `PATCH` schema is `.strict()` and only accepts `unitPrice`/`quantityAvailable`; attempts to send `harvestedAt`, `expiresAt`, or other fields fail Zod validation with `400`.
+  - `resolveBatchTimeline` enforces `expiresAt > harvestedAt` and `expiresAt > now`; `harvestedAt` omitted defaults to now.
+  - Controller registers `/mine` before `/:id`; preserve this ordering when adding `CB-10` `/wholesale` and `/retail` routes.
+  - Next eligible feature is **`CB-10`** (Marketplace Discovery & FEFO Sorting; depends on now-completed `CB-09`).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-07 — Products & Heritage Awareness Module (`/api/v1/products`) (`completed`)
 
 - **Agent / Tool:** OpenCode agent

@@ -72,6 +72,24 @@ All demo accounts use the password **`CropBridge123!`**. Sign in via
   unknown product IDs return raw JSON `404`. Swagger metadata is available at
   `/api/v1/docs`.
 
+## Batches & Farmer Inventory (`CB-09`)
+
+- **`POST /api/v1/batches`** — `FARMER` only (session required). Creates a batch from
+  `productId`, Akwa Ibom `lga`, `unit`, `quantityAvailable` (> 0), and `unitPrice` in NGN
+  (> 0, stored as integer kobo). Optional `harvestedAt` defaults to now; optional
+  `expiresAt` defaults to `harvestedAt + product.defaultShelfLifeHours`. `expiresAt` must be
+  after `harvestedAt` and in the future; unknown products return `404`.
+- **`GET /api/v1/batches/mine`** — Authenticated owner inventory history (raw JSON array)
+  including `FRESH`, `EXPIRING_SOON`, and `EXPIRED` batches, with compute-on-read freshness
+  and NGN pricing.
+- **`PATCH /api/v1/batches/:id`** — Owner only; updates `unitPrice` and/or
+  `quantityAvailable` only. `harvestedAt` and `expiresAt` are immutable (rejected with
+  `400`), and non-owners receive `403`.
+- **`GET /api/v1/batches/:id`** — Public raw JSON batch detail including computed freshness,
+  NGN unit/effective prices, `sourceBatchId` (traceability), and `isBuyable`.
+- Malformed UUIDs/LGAs/dates return raw JSON `400`; missing batches return raw JSON `404`.
+  Swagger docs are available at `/api/v1/docs`.
+
 ## Production Run Modes
 
 - **Single executable (verified in `CB-02`):** `bun run build` runs `bun compile` and produces

@@ -1,0 +1,191 @@
+import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { PublicUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthGuard } from '../auth/guards/auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { AKWA_IBOM_LGAS } from '../common/lgas';
+import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
+import {
+  batchIdParamSchema,
+  createBatchSchema,
+  updateBatchSchema,
+  type BatchIdParam,
+  type CreateBatchInput,
+  type UpdateBatchInput,
+} from './batch.schemas';
+import { BatchesService } from './batches.service';
+import type { BatchResponse } from './batches.util';
+
+const batchSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    productId: { type: 'string', format: 'uuid' },
+    ownerId: { type: 'string' },
+    sourceBatchId: { type: 'string', format: 'uuid', nullable: true },
+    lga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Uyo' },
+    unit: { type: 'string', example: 'bundle' },
+    quantityAvailable: { type: 'integer', example: 25 },
+    harvestedAt: { type: 'string', format: 'date-time' },
+    expiresAt: { type: 'string', format: 'date-time' },
+    hoursLeft: { type: 'number', example: 42.5 },
+    freshnessStatus: { type: 'string', enum: ['FRESH', 'EXPIRING_SOON', 'EXPIRED'] },
+    discountPercent: { type: 'number', example: 20 },
+    unitPriceKobo: { type: 'integer', example: 250000 },
+    effectiveUnitPriceKobo: { type: 'integer', example: 200000 },
+    unitPrice: { type: 'number', example: 2500 },
+    effectiveUnitPrice: { type: 'number', example: 2000 },
+    currency: { type: 'string', enum: ['NGN'], example: 'NGN' },
+    isBuyable: { type: 'boolean', example: true },
+    createdAt: { type: 'string', format: 'date-time' },
+    updatedAt: { type: 'string', format: 'date-time' },
+  },
+  required: [
+    'id',
+    'productId',
+    'ownerId',
+    'lga',
+    'unit',
+    'quantityAvailable',
+    'harvestedAt',
+    'expiresAt',
+    'hoursLeft',
+    'freshnessStatus',
+    'discountPercent',
+    'unitPriceKobo',
+    'effectiveUnitPriceKobo',
+    'unitPrice',
+    'effectiveUnitPrice',
+    'currency',
+    'isBuyable',
+    'createdAt',
+    'updatedAt',
+  ],
+};
+
+const createBatchBodySchema = {
+  type: 'object',
+  properties: {
+    productId: { type: 'string', format: 'uuid' },
+    lga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Uyo' },
+    unit: { type: 'string', minLength: 1, maxLength: 50, example: 'bundle' },
+    quantityAvailable: { type: 'integer', minimum: 1, example: 25 },
+    unitPrice: { type: 'number', minimum: 0.01, example: 2500 },
+    harvestedAt: {
+      type: 'string',
+      format: 'date-time',
+      description: 'ISO 8601 UTC timestamp; defaults to now',
+    },
+    expiresAt: {
+      type: 'string',
+      format: 'date-time',
+      description: 'ISO 8601 UTC timestamp; defaults from product.defaultShelfLifeHours',
+    },
+  },
+  required: ['productId', 'lga', 'unit', 'quantityAvailable', 'unitPrice'],
+  additionalProperties: false,
+};
+
+const updateBatchBodySchema = {
+  type: 'object',
+  properties: {
+    unitPrice: { type: 'number', minimum: 0.01, example: 2750 },
+    quantityAvailable: { type: 'integer', minimum: 0, example: 20 },
+  },
+  additionalProperties: false,
+  description: 'Only unitPrice (NGN) and/or quantityAvailable may be updated',
+};
+
+@ApiTags('batches')
+@Controller('batches')
+export class BatchesController {
+  constructor(private readonly batchesService: BatchesService) {}
+
+  @Post()
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('FARMER')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary: 'Create a perishable batch (FARMER only) with NGN unitPrice converted to kobo',
+  })
+  @ApiBody({ schema: createBatchBodySchema })
+  @ApiCreatedResponse({
+    description: 'Raw JSON created batch with computed freshness',
+    schema: batchSchema,
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Requires FARMER role' })
+  @ApiNotFoundResponse({ description: 'Product not found' })
+  create(
+    @CurrentUser() currentUser: PublicUser,
+    @Body(new ZodValidationPipe(createBatchSchema)) body: CreateBatchInput,
+  ): Promise<BatchResponse> {
+    return this.batchesService.create(currentUser.id, body);
+  }
+
+  @Get('mine')
+  @UseGuards(AuthGuard)
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary: 'List all batches owned by the authenticated user (FRESH, EXPIRING_SOON and EXPIRED)',
+  })
+  @ApiOkResponse({
+    description: 'Raw JSON array of owned batches including expired history',
+    schema: { type: 'array', items: batchSchema },
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  listMine(@CurrentUser() currentUser: PublicUser): Promise<BatchResponse[]> {
+    return this.batchesService.listMine(currentUser.id);
+  }
+
+  @Patch(':id')
+  @UseGuards(AuthGuard)
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary: 'Update unit price and/or quantity on an owned batch (never shelf-life dates)',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ schema: updateBatchBodySchema })
+  @ApiOkResponse({
+    description: 'Raw JSON updated batch with computed freshness',
+    schema: batchSchema,
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Only the batch owner may update it' })
+  @ApiNotFoundResponse({ description: 'Batch not found' })
+  update(
+    @Param(new ZodValidationPipe(batchIdParamSchema)) params: BatchIdParam,
+    @CurrentUser() currentUser: PublicUser,
+    @Body(new ZodValidationPipe(updateBatchSchema)) body: UpdateBatchInput,
+  ): Promise<BatchResponse> {
+    return this.batchesService.update(params.id, currentUser.id, body);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a batch with computed freshness and sourceBatchId' })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOkResponse({ description: 'Raw JSON batch', schema: batchSchema })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiNotFoundResponse({ description: 'Batch not found' })
+  getById(
+    @Param(new ZodValidationPipe(batchIdParamSchema)) params: BatchIdParam,
+  ): Promise<BatchResponse> {
+    return this.batchesService.getById(params.id);
+  }
+}
