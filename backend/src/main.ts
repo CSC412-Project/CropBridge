@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { configureApp } from './app.setup';
 import { checkSmokeDependencies } from './smoke-deps';
 
 const DEFAULT_PORT = 3000;
@@ -24,11 +25,12 @@ async function bootstrap(): Promise<void> {
   }
 
   const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix('api/v1');
+  configureApp(app);
 
   const port = resolvePort(process.env.PORT);
   await app.listen(port);
   console.log(`CropBridge API listening on http://localhost:${port}/api/v1`);
+  console.log(`Swagger docs available at http://localhost:${port}/api/v1/docs`);
 }
 
 if (import.meta.main) {

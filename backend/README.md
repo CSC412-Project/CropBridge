@@ -6,10 +6,11 @@ NestJS REST API running on **Bun `1.5.0`**, backed by **PostgreSQL + Drizzle ORM
 
 - **Prefix:** `/api/v1/`
 - **Format:** Raw JSON (no `{ success, data, message }` wrapper)
-- **Swagger Docs:** `http://localhost:3000/api/v1/docs` (available starting `CB-03`)
+- **Swagger Docs:** `http://localhost:3000/api/v1/docs` (OpenAPI JSON at `/api/v1/docs-json`)
 - **Auth Base Path:** `/api/v1/auth/*` (Better Auth, cookie/session + CORS `credentials: true`)
 - **Currency:** `NGN` (stored internally as integer kobo; exposed in JSON as NGN numbers)
-- **Locations:** Strictly the 31 LGAs of Akwa Ibom State (`GET /api/v1/meta/lgas`)
+- **Locations:** Strictly the 31 LGAs of Akwa Ibom State (`GET /api/v1/meta/lgas` returns `{ currency: "NGN", lgas: [...] }`)
+- **Errors:** Raw JSON `{ statusCode, error, message, issues? }` via global filter; request validation uses Zod (`ZodValidationPipe`)
 
 ## Production Run Modes
 

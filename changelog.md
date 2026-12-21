@@ -29,6 +29,43 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-03 — Shared Constants, 31 Akwa Ibom LGAs, NGN Helpers & Zod/Swagger Infrastructure (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added shared domain infrastructure: canonical 31-LGA constant + Zod enum, NGN/kobo conversion helpers, domain threshold env schema with defaults and validation, global Zod validation pipe, global raw-JSON exception filter, Swagger docs at `/api/v1/docs`, credentialed CORS from `FRONTEND_URL`, and `GET /api/v1/meta/lgas`.
+- **Files Created / Modified:**
+  - `backend/src/common/lgas.ts` (new)
+  - `backend/src/common/currency.ts` (new)
+  - `backend/src/common/config/domain-config.ts` (new)
+  - `backend/src/common/validation/zod-validation.pipe.ts` (new)
+  - `backend/src/common/errors/raw-json-exception.filter.ts` (new)
+  - `backend/src/meta/meta.controller.ts` (new)
+  - `backend/src/app.setup.ts` (new: `configureApp`, `resolveCorsOrigin`)
+  - `backend/src/app.module.ts` (registered `MetaController`, global `APP_PIPE` & `APP_FILTER`)
+  - `backend/src/main.ts` (uses `configureApp`; logs Swagger URL)
+  - `backend/src/health/health.controller.ts` (Swagger decorators)
+  - `backend/test/common.test.ts` (new)
+  - `backend/test/zod-validation.pipe.test.ts` (new)
+  - `backend/test/raw-json-exception.filter.test.ts` (new)
+  - `backend/test/meta.integration.test.ts` (new)
+  - `backend/README.md`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun test`: PASS (36 pass, 0 fail, 189 expect() calls across 7 files)
+  - `bun lint`: PASS (`No problems in 19 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 23 unchanged` after formatting pass)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `ZodValidationPipe` works explicitly (`@Body(new ZodValidationPipe(schema))`) and globally for DTO classes exposing static `zodSchema` or `schema`.
+  - `RawJsonExceptionFilter` normalizes all errors to `{ statusCode, error, message, issues? }`; unexpected 500s return a generic message and log server-side.
+  - Swagger is mounted at absolute path `api/v1/docs` (it ignores `setGlobalPrefix`), with OpenAPI JSON at `/api/v1/docs-json`.
+  - `FRONTEND_URL` accepts a single origin or comma-separated list; defaults to `http://localhost:5173`; CORS credentials enabled.
+  - `domainConfigSchema` / `parseDomainConfig()` expose validated `EXPIRING_SOON_HOURS` (default 48) and `EXPIRING_DISCOUNT_PERCENT` (default 20, integer 0–100) for `CB-08`.
+  - Next eligible feature is **`CB-04`** (depends on `CB-03`, completed). It requires reachable PostgreSQL; if unavailable, verify `db:generate` and mark `blocked`.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-02 — Switch Executable Build to `bun compile` & Remove `dist/` (`completed`)
 
 - **Agent / Tool:** OpenCode agent

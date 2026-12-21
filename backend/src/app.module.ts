@@ -1,7 +1,11 @@
 import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { RawJsonExceptionFilter } from './common/errors/raw-json-exception.filter';
+import { ZodValidationPipe } from './common/validation/zod-validation.pipe';
 import { HealthController } from './health/health.controller';
+import { MetaController } from './meta/meta.controller';
 
 @Module({
   imports: [
@@ -10,6 +14,10 @@ import { HealthController } from './health/health.controller';
       envFilePath: resolve(import.meta.dir, '..', '.env'),
     }),
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, MetaController],
+  providers: [
+    { provide: APP_PIPE, useValue: new ZodValidationPipe() },
+    { provide: APP_FILTER, useClass: RawJsonExceptionFilter },
+  ],
 })
 export class AppModule {}
