@@ -4,17 +4,24 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, gt, type SQL } from 'drizzle-orm';
 import { ngnToKobo } from '../common/currency';
 import { getDb } from '../db';
-import { batches, products } from '../db/schema';
-import type { UpdateBatchInput, CreateBatchInput } from './batch.schemas';
+import { batches, products, user } from '../db/schema';
+import type {
+  CreateBatchInput,
+  ListMarketplaceBatchesQuery,
+  UpdateBatchInput,
+} from './batch.schemas';
 import {
   mapBatchResponses,
   resolveBatchTimeline,
   toBatchResponse,
+  toMarketplaceBatchResponse,
   type BatchResponse,
+  type MarketplaceBatchResponse,
 } from './batches.util';
+import { resolveFreshnessThresholds } from './freshness.util';
 
 @Injectable()
 export class BatchesService {
@@ -79,6 +86,65 @@ export class BatchesService {
       .orderBy(asc(batches.expiresAt), asc(batches.createdAt));
 
     return mapBatchResponses(rows);
+  }
+
+  /** Browse buyable farmer-owned wholesale stock in FEFO order (DISTRIBUTOR view). */
+  async listWholesale(query: ListMarketplaceBatchesQuery): Promise<MarketplaceBatchResponse[]> {
+    return this.listMarketplace('FARMER', query);
+  }
+
+  /** Browse buyable distributor-owned retail stock in FEFO order (public/CUSTOMER view). */
+  async listRetail(query: ListMarketplaceBatchesQuery): Promise<MarketplaceBatchResponse[]> {
+    return this.listMarketplace('DISTRIBUTOR', query);
+  }
+
+  /**
+   * Shared marketplace discovery query: only buyable batches (positive stock and
+   * not yet expired) owned by the given role, FEFO (`expires_at ASC`), with
+   * compute-on-read freshness so near-expiry markdown and filters stay accurate.
+   */
+  private async listMarketplace(
+    ownerRole: 'FARMER' | 'DISTRIBUTOR',
+    query: ListMarketplaceBatchesQuery,
+  ): Promise<MarketplaceBatchResponse[]> {
+    const db = getDb();
+    const now = new Date();
+    const thresholds = resolveFreshnessThresholds();
+    const conditions: SQL[] = [
+      eq(user.role, ownerRole),
+      gt(batches.quantityAvailable, 0),
+      gt(batches.expiresAt, now),
+    ];
+
+    if (query.productId !== undefined) {
+      conditions.push(eq(batches.productId, query.productId));
+    }
+    if (query.lga !== undefined) {
+      conditions.push(eq(batches.lga, query.lga));
+    }
+    if (query.heritage !== undefined) {
+      conditions.push(eq(products.isHeritage, query.heritage));
+    }
+
+    const rows = await db
+      .select({ batch: batches, ownerName: user.name, product: products })
+      .from(batches)
+      .innerJoin(user, eq(batches.ownerId, user.id))
+      .innerJoin(products, eq(batches.productId, products.id))
+      .where(and(...conditions))
+      .orderBy(asc(batches.expiresAt), asc(batches.createdAt), asc(batches.id));
+
+    const listings = rows.map((row) => toMarketplaceBatchResponse(row, { now, thresholds }));
+    if (query.expiringSoon === undefined) {
+      return listings;
+    }
+
+    // Filter on computed status so results always match the `freshnessStatus` field.
+    return listings.filter((listing) =>
+      query.expiringSoon
+        ? listing.freshnessStatus === 'EXPIRING_SOON'
+        : listing.freshnessStatus === 'FRESH',
+    );
   }
 
   /** Fetch one batch with computed freshness fields and traceability source id. */

@@ -1,5 +1,5 @@
 import { CURRENCY } from '../common/currency';
-import type { Batch } from '../db/schema';
+import type { Batch, Product } from '../db/schema';
 import {
   computeBatchFreshness,
   resolveFreshnessThresholds,
@@ -108,4 +108,45 @@ export function toBatchResponse(batch: Batch, options: BatchResponseOptions = {}
 export function mapBatchResponses(rows: Batch[], now: Date = new Date()): BatchResponse[] {
   const thresholds = resolveFreshnessThresholds();
   return rows.map((batch) => toBatchResponse(batch, { now, thresholds }));
+}
+
+/** Compact product summary embedded in marketplace discovery batch listings. */
+export interface MarketplaceProductSummary {
+  id: string;
+  name: string;
+  localName: string | null;
+  category: string;
+  imageUrl: string | null;
+  isHeritage: boolean;
+}
+
+/** Raw JSON marketplace batch shape returned by `/wholesale` and `/retail`. */
+export interface MarketplaceBatchResponse extends BatchResponse {
+  ownerName: string;
+  product: MarketplaceProductSummary;
+}
+
+export interface MarketplaceBatchRow {
+  batch: Batch;
+  ownerName: string;
+  product: Product;
+}
+
+/** Map a joined batch/owner/product row to the marketplace discovery shape. */
+export function toMarketplaceBatchResponse(
+  row: MarketplaceBatchRow,
+  options: BatchResponseOptions = {},
+): MarketplaceBatchResponse {
+  return {
+    ...toBatchResponse(row.batch, options),
+    ownerName: row.ownerName,
+    product: {
+      id: row.product.id,
+      name: row.product.name,
+      localName: row.product.localName,
+      category: row.product.category,
+      imageUrl: row.product.imageUrl,
+      isHeritage: row.product.isHeritage,
+    },
+  };
 }

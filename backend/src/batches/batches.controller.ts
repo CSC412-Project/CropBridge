@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -9,6 +9,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -22,13 +23,15 @@ import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
 import {
   batchIdParamSchema,
   createBatchSchema,
+  listMarketplaceBatchesQuerySchema,
   updateBatchSchema,
   type BatchIdParam,
   type CreateBatchInput,
+  type ListMarketplaceBatchesQuery,
   type UpdateBatchInput,
 } from './batch.schemas';
 import { BatchesService } from './batches.service';
-import type { BatchResponse } from './batches.util';
+import type { BatchResponse, MarketplaceBatchResponse } from './batches.util';
 
 const batchSchema = {
   type: 'object',
@@ -75,6 +78,29 @@ const batchSchema = {
     'createdAt',
     'updatedAt',
   ],
+};
+
+const marketplaceProductSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    name: { type: 'string', example: 'Afang' },
+    localName: { type: 'string', nullable: true, example: 'Afang' },
+    category: { type: 'string', example: 'Leafy Vegetables' },
+    imageUrl: { type: 'string', nullable: true, example: '/images/products/afang.jpg' },
+    isHeritage: { type: 'boolean', example: true },
+  },
+  required: ['id', 'name', 'localName', 'category', 'imageUrl', 'isHeritage'],
+};
+
+const marketplaceBatchSchema = {
+  ...batchSchema,
+  properties: {
+    ...batchSchema.properties,
+    ownerName: { type: 'string', example: 'Emmanuel Akpan' },
+    product: marketplaceProductSchema,
+  },
+  required: [...batchSchema.required, 'ownerName', 'product'],
 };
 
 const createBatchBodySchema = {
@@ -151,6 +177,93 @@ export class BatchesController {
   @ApiUnauthorizedResponse({ description: 'Authentication required' })
   listMine(@CurrentUser() currentUser: PublicUser): Promise<BatchResponse[]> {
     return this.batchesService.listMine(currentUser.id);
+  }
+
+  @Get('wholesale')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('DISTRIBUTOR')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'Browse buyable farmer-owned wholesale batches in FEFO order (non-expired, in-stock; DISTRIBUTOR only)',
+  })
+  @ApiQuery({
+    name: 'productId',
+    required: false,
+    type: String,
+    description: 'Filter to batches of one product UUID',
+  })
+  @ApiQuery({
+    name: 'lga',
+    required: false,
+    enum: [...AKWA_IBOM_LGAS],
+    description: 'Filter to one Akwa Ibom LGA',
+  })
+  @ApiQuery({
+    name: 'expiringSoon',
+    required: false,
+    type: Boolean,
+    description: 'true = only EXPIRING_SOON batches; false = only FRESH batches',
+  })
+  @ApiQuery({
+    name: 'heritage',
+    required: false,
+    type: Boolean,
+    description: 'Filter by the product isHeritage flag',
+  })
+  @ApiOkResponse({
+    description: 'Raw JSON array of buyable wholesale batches sorted FEFO (expiresAt ASC)',
+    schema: { type: 'array', items: marketplaceBatchSchema },
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Requires DISTRIBUTOR role' })
+  listWholesale(
+    @Query(new ZodValidationPipe(listMarketplaceBatchesQuerySchema))
+    query: ListMarketplaceBatchesQuery,
+  ): Promise<MarketplaceBatchResponse[]> {
+    return this.batchesService.listWholesale(query);
+  }
+
+  @Get('retail')
+  @ApiOperation({
+    summary:
+      'Browse buyable distributor-owned retail batches in FEFO order (non-expired, in-stock; public)',
+  })
+  @ApiQuery({
+    name: 'productId',
+    required: false,
+    type: String,
+    description: 'Filter to batches of one product UUID',
+  })
+  @ApiQuery({
+    name: 'lga',
+    required: false,
+    enum: [...AKWA_IBOM_LGAS],
+    description: 'Filter to one Akwa Ibom LGA',
+  })
+  @ApiQuery({
+    name: 'expiringSoon',
+    required: false,
+    type: Boolean,
+    description: 'true = only EXPIRING_SOON batches; false = only FRESH batches',
+  })
+  @ApiQuery({
+    name: 'heritage',
+    required: false,
+    type: Boolean,
+    description: 'Filter by the product isHeritage flag',
+  })
+  @ApiOkResponse({
+    description: 'Raw JSON array of buyable retail batches sorted FEFO (expiresAt ASC)',
+    schema: { type: 'array', items: marketplaceBatchSchema },
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  listRetail(
+    @Query(new ZodValidationPipe(listMarketplaceBatchesQuerySchema))
+    query: ListMarketplaceBatchesQuery,
+  ): Promise<MarketplaceBatchResponse[]> {
+    return this.batchesService.listRetail(query);
   }
 
   @Patch(':id')

@@ -29,6 +29,35 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-10 — Marketplace Discovery & FEFO Sorting (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added marketplace discovery endpoints on `BatchesController`: `GET /api/v1/batches/wholesale` (`DISTRIBUTOR` only) returns buyable, non-expired, in-stock batches owned by `FARMER`s, and public `GET /api/v1/batches/retail` returns the equivalent for `DISTRIBUTOR`-owned stock. Both join owner and product (`ownerName` + `product` summary), compute freshness/NGN markdown on read, sort strictly FEFO (`expiresAt ASC`, then `createdAt`/`id`), accept `?productId=`, `?lga=` (31 Akwa Ibom LGAs), `?expiringSoon=` and `?heritage=` filters, and return raw JSON with full Swagger metadata. Static routes are registered before `/:id`.
+- **Files Created / Modified:**
+  - `backend/src/batches/batch.schemas.ts`
+  - `backend/src/batches/batches.util.ts`
+  - `backend/src/batches/batches.service.ts`
+  - `backend/src/batches/batches.controller.ts`
+  - `backend/test/marketplace.unit.test.ts` (new)
+  - `backend/test/marketplace.integration.test.ts` (new)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (140 pass, 0 fail, 893 expect() calls across 19 files)
+  - `bun lint`: PASS (`No problems in 60 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 66 unchanged`)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - Live PostgreSQL 18.3 verification (temporary `/tmp` instance, migrated + seeded, extra zero-stock/expired/non-heritage batches inserted, then stopped/removed): retail returned exactly 3 eligible distributor batches in FEFO order (12h `EXPIRING_SOON` with 20% markdown NGN 1760, 60h `FRESH`, 100h `FRESH`), excluded expired + zero-stock rows; wholesale returned exactly 5 eligible farmer batches FEFO (18h/24h `EXPIRING_SOON` at 20% off, 72h/100h/200h `FRESH`), excluded expired Plantain + zero-stock Ugu; `?expiringSoon=true/false`, `?lga=`, `?productId=`, `?heritage=` filtered correctly; anonymous wholesale `401`, FARMER/CUSTOMER wholesale `403`, retail public `200`, invalid `lga`/`productId`/`heritage` returned raw JSON `400`.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Wholesale requires `AuthGuard` + `RolesGuard` with `@Roles('DISTRIBUTOR')`; retail is fully public (no auth required).
+  - `?expiringSoon=true` keeps only `EXPIRING_SOON`; `?expiringSoon=false` keeps only non-expired `FRESH` batches. Filtering happens on computed `freshnessStatus` after the SQL query so it always matches the returned field and configured `EXPIRING_SOON_HOURS`.
+  - Filter `?heritage=` applies to the joined `products.isHeritage` flag (`true` or `false`). Invalid booleans (anything other than true/false, case-insensitive) fail Zod with `400`.
+  - Marketplace response extends the batch shape with `ownerName` and `product: { id, name, localName, category, imageUrl, isHeritage }` (heritage narrative fields are intentionally omitted; fetch `/products/:id` for full story).
+  - Next eligible feature is **`CB-11`** (depends on `CB-05`, `CB-10` — both completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-09 — Batches CRUD & Farmer/Owner Management (`/api/v1/batches`) (`completed`)
 
 - **Agent / Tool:** OpenCode agent

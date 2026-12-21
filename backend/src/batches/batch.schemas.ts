@@ -61,9 +61,35 @@ export const updateBatchSchema = z
 
 export type UpdateBatchInput = z.infer<typeof updateBatchSchema>;
 
+const booleanQuerySchema = z.preprocess((value) => {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true') {
+      return true;
+    }
+    if (normalized === 'false') {
+      return false;
+    }
+  }
+  return value;
+}, z.boolean());
+
 /** Route params accepted by `/api/v1/batches/:id`. */
 export const batchIdParamSchema = z.object({
   id: z.uuid('id must be a valid UUID'),
 });
 
 export type BatchIdParam = z.infer<typeof batchIdParamSchema>;
+
+/** Query parameters accepted by `/api/v1/batches/wholesale` and `/retail`. */
+export const listMarketplaceBatchesQuerySchema = z.object({
+  productId: z.uuid('productId must be a valid UUID').optional(),
+  lga: akwaIbomLgaSchema.optional(),
+  expiringSoon: booleanQuerySchema.optional(),
+  heritage: booleanQuerySchema.optional(),
+});
+
+export type ListMarketplaceBatchesQuery = z.infer<typeof listMarketplaceBatchesQuerySchema>;
