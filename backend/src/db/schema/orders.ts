@@ -59,8 +59,8 @@ export const orderItems = pgTable(
   (table) => [
     check('order_items_quantity_positive', sql`${table.quantity} > 0`),
     check(
-      'order_items_unit_price_at_purchase_kobo_positive',
-      sql`${table.unitPriceAtPurchaseKobo} > 0`,
+      'order_items_unit_price_at_purchase_kobo_non_negative',
+      sql`${table.unitPriceAtPurchaseKobo} >= 0`,
     ),
     check(
       'order_items_discount_percent_applied_range',

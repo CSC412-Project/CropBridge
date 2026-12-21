@@ -8,6 +8,13 @@
       "when": 1797869609261,
       "tag": "0000_purple_silk_fever",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797870000000,
+      "tag": "0001_allow_zero_price_order_items",
+      "breakpoints": true
     }
   ]
 }

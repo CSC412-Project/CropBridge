@@ -169,6 +169,24 @@ describe('computeBatchFreshness', () => {
     expect(justFresh.effectiveUnitPrice).toBe(2500);
   });
 
+  test('uses exact expiry and threshold boundaries before rounding displayed hours', () => {
+    const almostExpired = computeBatchFreshness(
+      batchInput({ expiresAt: new Date(NOW.getTime() + 2 * 60_000) }),
+      NOW,
+    );
+    expect(almostExpired.hoursLeft).toBe(0);
+    expect(almostExpired.freshnessStatus).toBe('EXPIRING_SOON');
+    expect(almostExpired.isBuyable).toBe(true);
+
+    const justBeyondThreshold = computeBatchFreshness(
+      batchInput({ expiresAt: new Date(NOW.getTime() + 48 * HOUR_MS + 60_000) }),
+      NOW,
+    );
+    expect(justBeyondThreshold.hoursLeft).toBe(48);
+    expect(justBeyondThreshold.freshnessStatus).toBe('FRESH');
+    expect(justBeyondThreshold.discountPercent).toBe(0);
+  });
+
   test('marks 0h and -5h batches EXPIRED, not buyable, and undiscounted', () => {
     for (const [hours, expected] of [
       [0, 0],

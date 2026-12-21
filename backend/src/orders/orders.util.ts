@@ -3,7 +3,7 @@ import {
   type FreshnessStatus,
   type FreshnessThresholds,
 } from '../batches/freshness.util';
-import { CURRENCY, koboToNgn } from '../common/currency';
+import { CURRENCY, koboToNgn, MAX_POSTGRES_INTEGER } from '../common/currency';
 import type {
   NewBatch,
   Order,
@@ -137,7 +137,13 @@ function quoteOrderForSeller(
     }
 
     const lineTotalKobo = freshness.effectiveUnitPriceKobo * item.quantity;
+    if (!Number.isSafeInteger(lineTotalKobo) || lineTotalKobo > MAX_POSTGRES_INTEGER) {
+      throw new OrderQuoteError('INVALID_ORDER', 'Order line total exceeds the supported maximum');
+    }
     totalAmountKobo += lineTotalKobo;
+    if (totalAmountKobo > MAX_POSTGRES_INTEGER) {
+      throw new OrderQuoteError('INVALID_ORDER', 'Order total exceeds the supported maximum');
+    }
     lines.push({
       batchId: batch.id,
       quantity: item.quantity,

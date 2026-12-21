@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { akwaIbomLgaSchema } from '../common/lgas';
-import { ngnToKobo } from '../common/currency';
+import { MAX_BATCH_UNIT_PRICE_NGN, MAX_POSTGRES_INTEGER, ngnToKobo } from '../common/currency';
 
 const isoDateTimeSchema = z.iso
   .datetime({ offset: true, message: 'must be an ISO 8601 date-time' })
@@ -10,6 +10,7 @@ const unitPriceSchema = z
   .number()
   .finite('unitPrice must be a finite number')
   .positive('unitPrice must be greater than 0')
+  .max(MAX_BATCH_UNIT_PRICE_NGN, `unitPrice must not exceed ${MAX_BATCH_UNIT_PRICE_NGN} NGN`)
   .refine((value) => ngnToKobo(value) > 0, {
     message: 'unitPrice must be at least 0.01 NGN (1 kobo)',
   });
@@ -25,7 +26,8 @@ export const createBatchSchema = z
     quantityAvailable: z
       .number()
       .int('quantityAvailable must be an integer')
-      .positive('quantityAvailable must be greater than 0'),
+      .positive('quantityAvailable must be greater than 0')
+      .max(MAX_POSTGRES_INTEGER, `quantityAvailable must not exceed ${MAX_POSTGRES_INTEGER}`),
     unitPrice: unitPriceSchema,
     harvestedAt: isoDateTimeSchema.optional(),
     expiresAt: isoDateTimeSchema.optional(),
@@ -52,6 +54,7 @@ export const updateBatchSchema = z
       .number()
       .int('quantityAvailable must be an integer')
       .nonnegative('quantityAvailable must be zero or greater')
+      .max(MAX_POSTGRES_INTEGER, `quantityAvailable must not exceed ${MAX_POSTGRES_INTEGER}`)
       .optional(),
   })
   .strict()

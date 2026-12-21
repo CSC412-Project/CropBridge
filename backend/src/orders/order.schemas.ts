@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_POSTGRES_INTEGER } from '../common/currency';
 import { akwaIbomLgaSchema } from '../common/lgas';
 
 const orderItemSchema = z
@@ -7,7 +8,8 @@ const orderItemSchema = z
     quantity: z
       .number()
       .int('quantity must be an integer')
-      .positive('quantity must be greater than 0'),
+      .positive('quantity must be greater than 0')
+      .max(MAX_POSTGRES_INTEGER, `quantity must not exceed ${MAX_POSTGRES_INTEGER}`),
   })
   .strict();
 

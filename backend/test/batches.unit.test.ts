@@ -10,6 +10,7 @@ import {
   toBatchResponse,
 } from '../src/batches/batches.util';
 import type { Batch } from '../src/db/schema';
+import { MAX_BATCH_UNIT_PRICE_NGN, MAX_POSTGRES_INTEGER } from '../src/common/currency';
 
 const PRODUCT_ID = '10000000-0000-4000-8000-000000000001';
 const BATCH_ID = '20000000-0000-4000-8000-000000000001';
@@ -75,6 +76,12 @@ describe('batch schemas', () => {
     expect(createBatchSchema.safeParse({ ...valid, unit: '   ' }).success).toBe(false);
     expect(createBatchSchema.safeParse({ ...valid, quantityAvailable: 0 }).success).toBe(false);
     expect(createBatchSchema.safeParse({ ...valid, quantityAvailable: 1.5 }).success).toBe(false);
+    expect(
+      createBatchSchema.safeParse({ ...valid, quantityAvailable: MAX_POSTGRES_INTEGER + 1 }).success,
+    ).toBe(false);
+    expect(
+      createBatchSchema.safeParse({ ...valid, unitPrice: MAX_BATCH_UNIT_PRICE_NGN + 0.01 }).success,
+    ).toBe(false);
     expect(createBatchSchema.safeParse({ ...valid, unitPrice: 0 }).success).toBe(false);
     expect(createBatchSchema.safeParse({ ...valid, unitPrice: -10 }).success).toBe(false);
     expect(createBatchSchema.safeParse({ ...valid, unitPrice: 0.001 }).success).toBe(false);

@@ -80,6 +80,11 @@ export function computeHoursLeft(expiresAt: Date, now: Date = new Date()): numbe
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
+/** Exact (unrounded) hours used for expiry and discount boundary decisions. */
+function computeRawHoursLeft(expiresAt: Date, now: Date): number {
+  return (expiresAt.getTime() - now.getTime()) / MILLISECONDS_PER_HOUR;
+}
+
 export function getFreshnessStatus(
   hoursLeft: number,
   thresholds: Pick<FreshnessThresholds, 'expiringSoonHours'> = resolveFreshnessThresholds(),
@@ -123,8 +128,9 @@ export function computeBatchFreshness(
   thresholdOverrides: Partial<FreshnessThresholds> = {},
 ): BatchFreshness {
   const thresholds = resolveFreshnessThresholds(thresholdOverrides);
+  const rawHoursLeft = computeRawHoursLeft(input.expiresAt, now);
   const hoursLeft = computeHoursLeft(input.expiresAt, now);
-  const freshnessStatus = getFreshnessStatus(hoursLeft, thresholds);
+  const freshnessStatus = getFreshnessStatus(rawHoursLeft, thresholds);
   const discountPercent = computeDiscountPercent(freshnessStatus, thresholds);
   const effectiveUnitPriceKobo = computeEffectiveUnitPriceKobo(
     input.unitPriceKobo,
@@ -140,6 +146,6 @@ export function computeBatchFreshness(
     unitPrice: koboToNgn(input.unitPriceKobo),
     effectiveUnitPrice: koboToNgn(effectiveUnitPriceKobo),
     currency: CURRENCY,
-    isBuyable: input.quantityAvailable > 0 && hoursLeft > 0,
+    isBuyable: input.quantityAvailable > 0 && rawHoursLeft > 0,
   };
 }
