@@ -27,6 +27,36 @@ NestJS REST API running on **Bun `1.5.0`**, backed by **PostgreSQL + Drizzle ORM
 - **Raw body handling:** `main.ts` boots Nest with `bodyParser: false`; the app parses JSON
   for all non-auth routes while forwarding `/api/v1/auth/*` raw streams to Better Auth.
 
+## Database Seed (`CB-06`)
+
+Run migrations first, then seed (idempotent — safe to re-run without duplicating users, accounts,
+products, or batches):
+
+```bash
+bun run db:migrate
+bun run db:seed
+```
+
+The seed creates 5 demo users with working Better Auth email+password credentials, 10 crops
+(6 Akwa Ibom heritage foods: Afang, Atama, Editan, Cocoyam, Waterleaf, Ukwa), and 6 batches:
+`FRESH` Waterleaf (Uyo, 72h), `EXPIRING_SOON` Afang (Uyo, 18h), `EXPIRED` Plantain (Ikot Ekpene),
+a traced Cocoyam wholesale chain (farmer batch in Ikot Ekpene -> distributor child batch in Eket
+with the exact same `harvestedAt`/`expiresAt` and `sourceBatchId`), and fresh distributor Ukwa
+(Itu, 60h). Batch expiry times are computed relative to the seed run time.
+
+### Demo Login Accounts
+
+All demo accounts use the password **`CropBridge123!`**. Sign in via
+`POST /api/v1/auth/sign-in/email` with JSON `{ "email": "...", "password": "..." }`.
+
+| Role          | Name              | Email                                | LGA         | Password         |
+| :------------ | :---------------- | :----------------------------------- | :---------- | :--------------- |
+| `FARMER`      | Emem Bassey       | `farmer.uyo@cropbridge.test`         | Uyo         | `CropBridge123!` |
+| `FARMER`      | Aniekan Udo       | `farmer.ikot-ekpene@cropbridge.test` | Ikot Ekpene | `CropBridge123!` |
+| `DISTRIBUTOR` | Idongesit Effiong | `distributor.eket@cropbridge.test`   | Eket        | `CropBridge123!` |
+| `DISTRIBUTOR` | Ekaette Akpan     | `distributor.itu@cropbridge.test`    | Itu         | `CropBridge123!` |
+| `CUSTOMER`    | Blessing Okon     | `customer.abak@cropbridge.test`      | Abak        | `CropBridge123!` |
+
 ## Production Run Modes
 
 - **Single executable (verified in `CB-02`):** `bun run build` runs `bun compile` and produces
@@ -57,7 +87,3 @@ cp .env.example .env
 - `bun run db:generate` — Generate Drizzle migration files
 - `bun run db:migrate` — Apply migrations to PostgreSQL
 - `bun run db:seed` — Seed demo users, Akwa Ibom crops, and sample batches (added in `CB-06`)
-
-## Demo Login Accounts
-
-_(Populated automatically during `CB-06` — add the seeded Farmer, Distributor, and Customer test emails/passwords here.)_

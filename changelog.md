@@ -29,6 +29,32 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-06 — Idempotent Database Seed Script (`src/db/seed.ts`) (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added an idempotent `src/db/seed.ts` runner (wired to existing `bun run db:seed`) that seeds 5 demo users across five Akwa Ibom LGAs with working Better Auth email+password accounts, 10 crops with heritage awareness content (6 heritage foods), and 6 batches covering `FRESH`/`EXPIRING_SOON`/`EXPIRED` plus one traced farmer→distributor Cocoyam chain preserving exact `harvestedAt`/`expiresAt`. Deterministic user/product/batch IDs and upserts keep repeated runs duplicate-free, and demo credentials are documented in `backend/README.md`.
+- **Files Created / Modified:**
+  - `backend/src/db/seed.ts` (new)
+  - `backend/test/seed.test.ts` (new)
+  - `backend/README.md`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (76 pass, 0 fail, 546 expect() calls across 12 files)
+  - `bun lint`: PASS (`No problems in 42 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 48 unchanged` after formatting pass)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - Live PostgreSQL 18.3 verification (temporary `/tmp/opencode` instance, migrated with `bun run db:migrate`, then stopped/removed): `bun run db:seed` ran twice with stable counts (`users=5`, `accounts=5`, `products=10`, `batches=6`; second run created 0 accounts); roles 2 `FARMER` / 2 `DISTRIBUTOR` / 1 `CUSTOMER`; 6/10 products heritage; batch offsets confirmed 72h fresh Waterleaf, 18h expiring-soon Afang, -6h expired Plantain, 100h traced Cocoyam parent and child with identical `harvested_at`/`expires_at` and child LGA `Eket`; Better Auth `auth.api.signInEmail` succeeded for all 5 seeded demo accounts with expected roles/LGAs.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - All demo accounts share password `CropBridge123!`; emails: `farmer.uyo@cropbridge.test`, `farmer.ikot-ekpene@cropbridge.test`, `distributor.eket@cropbridge.test`, `distributor.itu@cropbridge.test`, `customer.abak@cropbridge.test`.
+  - Seed accounts are inserted with Better Auth-compatible `providerId: 'credential'`, `accountId: userId`, and password hashes from `better-auth/crypto` (`hashPassword`), so normal Better Auth email/password sign-in works.
+  - Batch expiry/harvest timestamps are rebuilt relative to each seed run's `now`, so reruns keep fresh/expiring/expired demo coverage while preserving the traced chain's exact timestamp equality.
+  - `src/db/seed.ts` loads `backend/.env` from `import.meta.dir` when run as a CLI and closes the shared DB pool afterward; importing it in tests does not connect or require env.
+  - `CB-07` still awaits `CB-08` (freshness helper); next eligible feature is **`CB-08`**.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-05 — Better Auth Integration (`/api/v1/auth/*`) & Role Guards (`completed`)
 
 - **Agent / Tool:** OpenCode agent
