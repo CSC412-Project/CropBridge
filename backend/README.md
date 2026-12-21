@@ -57,6 +57,21 @@ All demo accounts use the password **`CropBridge123!`**. Sign in via
 | `DISTRIBUTOR` | Ekaette Akpan     | `distributor.itu@cropbridge.test`    | Itu         | `CropBridge123!` |
 | `CUSTOMER`    | Blessing Okon     | `customer.abak@cropbridge.test`      | Abak        | `CropBridge123!` |
 
+## Products & Heritage Awareness (`CB-07`)
+
+- **`GET /api/v1/products`** — Raw JSON array of products. Optional query filters:
+  `?heritage=true|false`, `?category=` (case-insensitive exact match), and `?search=`
+  (case-insensitive match across name, local name, and category).
+- **`GET /api/v1/products/:id`** — Returns full product awareness content (`localName`,
+  `story`, `prepGuide`, `storageTips`, and `isHeritage`) plus `retailStock`: currently
+  buyable, non-expired `DISTRIBUTOR` batches for that product, ordered FEFO (`expiresAt`
+  ascending) with compute-on-read freshness fields and NGN prices. Optional
+  `?lga=` filters stock to one of the 31 Akwa Ibom LGAs; farmer-owned, expired, and
+  sold-out batches are excluded.
+- Invalid UUIDs, LGA values, or filter values return raw JSON `400` validation errors;
+  unknown product IDs return raw JSON `404`. Swagger metadata is available at
+  `/api/v1/docs`.
+
 ## Production Run Modes
 
 - **Single executable (verified in `CB-02`):** `bun run build` runs `bun compile` and produces

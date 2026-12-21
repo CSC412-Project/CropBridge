@@ -7,6 +7,7 @@ import { RawJsonExceptionFilter } from './common/errors/raw-json-exception.filte
 import { ZodValidationPipe } from './common/validation/zod-validation.pipe';
 import { HealthController } from './health/health.controller';
 import { MetaController } from './meta/meta.controller';
+import { ProductsModule } from './products/products.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { MetaController } from './meta/meta.controller';
       envFilePath: resolve(import.meta.dir, '..', '.env'),
     }),
     AuthModule,
+    ProductsModule,
   ],
   controllers: [HealthController, MetaController],
   providers: [

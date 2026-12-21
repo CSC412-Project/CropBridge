@@ -29,6 +29,37 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-07 — Products & Heritage Awareness Module (`/api/v1/products`) (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added `ProductsModule` with `GET /api/v1/products` (validated `?heritage=`, `?category=`, `?search=` filters) and `GET /api/v1/products/:id` (full heritage `story`/`prepGuide`/`storageTips`/`localName` plus `retailStock` of currently buyable, non-expired `DISTRIBUTOR` batches sorted FEFO with optional `?lga=` filter and compute-on-read freshness/NGN pricing). All responses are raw JSON with Zod `400` validation errors, raw JSON `404` for unknown products, and Swagger documentation.
+- **Files Created / Modified:**
+  - `backend/src/products/product.schemas.ts` (new)
+  - `backend/src/products/products.util.ts` (new)
+  - `backend/src/products/products.service.ts` (new)
+  - `backend/src/products/products.controller.ts` (new)
+  - `backend/src/products/products.module.ts` (new)
+  - `backend/src/app.module.ts` (registered `ProductsModule`)
+  - `backend/test/products.unit.test.ts` (new)
+  - `backend/test/products.integration.test.ts` (new)
+  - `backend/README.md`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (109 pass, 0 fail, 687 expect() calls across 15 files)
+  - `bun lint`: PASS (`No problems in 51 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 57 unchanged` after formatting pass)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - Live PostgreSQL 18 verification (temporary `/tmp/opencode` instance, migrated + seeded, then stopped/removed): `GET /api/v1/products` returned 10 raw products; `?heritage=true` returned 6; `?category=leafy%20vegetables` returned 6; `?search=AFANG` returned Afang; Afang detail returned distributor batches sorted FEFO (`Eket` expiring-soon effective NGN 2000 then `Itu` 30h effective NGN 2400), excluded farmer-owned/expired/zero-stock batches, and `?lga=Eket`/`?lga=Uyo` filtered correctly (Uyo had 0 because only farmer stock existed there); Cocoyam detail returned its traced `FRESH` Eket distributor batch (`NGN 4500`, `sourceBatchId` set); invalid LGA/UUID returned raw JSON `400`, unknown product ID returned raw JSON `404`, and Swagger listed both product paths with the 31-LGA enum.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Product detail retail stock response key is `retailStock`; each batch includes `ownerName`, batch timestamps/location/quantity, and freshness fields (`hoursLeft`, `freshnessStatus`, `discountPercent`, `unitPriceKobo`, `effectiveUnitPriceKobo`, `unitPrice`, `effectiveUnitPrice`, `currency`, `isBuyable`).
+  - `GET /api/v1/products/:id` validates `:id` as UUID (`400` if malformed); non-distributor, expired, and `quantityAvailable = 0` batches are excluded at SQL level; optional `?lga=` is validated against the 31 Akwa Ibom LGAs.
+  - `escapeLikePattern` escapes `%`, `_`, and `\` so `?search=`/`?category=` match literally.
+  - Next eligible feature is **`CB-09`** (Batches CRUD & Farmer/Owner Management; depends on completed `CB-04`, `CB-05`, `CB-08`).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-08 — Freshness & Auto-Markdown Utility (`batches/freshness.util.ts`) (`completed`)
 
 - **Agent / Tool:** OpenCode agent

@@ -21,10 +21,10 @@ Only use these exact four state values:
 
 | State | Count |
 | :--- | :---: |
-| `completed` | 6 |
+| `completed` | 7 |
 | `working` | 0 |
 | `blocked` | 0 |
-| `not started` | 10 |
+| `not started` | 9 |
 | **Total** | **16** |
 
 *(Update the counts above whenever you change a feature status.)*
@@ -53,7 +53,7 @@ Only use these exact four state values:
 
 | ID | Feature | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `CB-07` | **Products & Heritage Awareness Module (`/api/v1/products`)** | `CB-05`, `CB-08` | `not started` | Implement `ProductsModule`: `GET /api/v1/products` (filters: `?heritage=true`, `?category=`, `?search=`) and `GET /api/v1/products/:id` (returns full heritage `story`, `prepGuide`, `storageTips`, `localName`, AND currently buyable non-expired `DISTRIBUTOR` retail stock matching optional `?lga=` so awareness pages link directly to buyable items). Raw JSON responses + Swagger docs + tests. | Cross-links "olden days" foods directly to buyable distributor stock (runs after `CB-08` so it reuses the shared freshness helper). |
+| `CB-07` | **Products & Heritage Awareness Module (`/api/v1/products`)** | `CB-05`, `CB-08` | `completed` | Implement `ProductsModule`: `GET /api/v1/products` (filters: `?heritage=true`, `?category=`, `?search=`) and `GET /api/v1/products/:id` (returns full heritage `story`, `prepGuide`, `storageTips`, `localName`, AND currently buyable non-expired `DISTRIBUTOR` retail stock matching optional `?lga=` so awareness pages link directly to buyable items). Raw JSON responses + Swagger docs + tests. | Implemented `src/products/` (`ProductsModule`, controller, service, Zod schemas, mapping utilities). List filters validate heritage boolean, trimmed category, and case-insensitive literal search across name/localName/category. Detail returns full heritage content plus `retailStock` (FEFO `expiresAt ASC`) joined to `DISTRIBUTOR` users, excluding farmer-owned, expired, and zero-stock batches, with optional validated 31-LGA filter, compute-on-read freshness/NGN prices from `CB-08`, raw JSON 400/404 errors, and full Swagger metadata. Live-verified against temporary PostgreSQL 18 after migrate/seed plus extra expired/sold-out/farmer/other-LGA batches; `bun test` 109 pass / 0 fail, `bun lint` and `bun fmt` clean. |
 
 ### Phase 3: Perishable Inventory & Freshness Engine
 
