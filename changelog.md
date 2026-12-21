@@ -29,6 +29,36 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-11 — Wholesale Order Creation (Farmer -> Distributor) (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added `OrdersModule` (registered in `AppModule`) with `POST /api/v1/orders/wholesale` (`DISTRIBUTOR` only). Accepts `{ sellerId, deliveryLga, paymentMethod?, items: [{ batchId, quantity }] }`, validates 31 Akwa Ibom LGAs and unique positive-quantity items, then runs one PostgreSQL transaction that verifies the seller is a `FARMER`, locks the requested batches with `SELECT ... FOR UPDATE` (deterministic id order), enforces batch ownership and compute-on-read freshness/stock via a pure `quoteWholesaleOrder` helper (20% near-expiry markdown applied to `unit_price_at_purchase_kobo`), decrements stock atomically, and inserts `orders` (`WHOLESALE`, `PENDING`, `NGN`) plus `order_items`. Error mapping is raw JSON: `400` mixed-seller/non-FARMER seller/validation, `404` missing seller/batch, `409` expired or insufficient stock. Full Swagger metadata added.
+- **Files Created / Modified:**
+  - `backend/src/orders/order.schemas.ts` (new)
+  - `backend/src/orders/orders.util.ts` (new)
+  - `backend/src/orders/orders.service.ts` (new)
+  - `backend/src/orders/orders.controller.ts` (new)
+  - `backend/src/orders/orders.module.ts` (new)
+  - `backend/src/app.module.ts`
+  - `backend/test/orders.unit.test.ts` (new)
+  - `backend/test/orders.integration.test.ts` (new)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (158 pass, 0 fail, 965 expect() calls across 21 files)
+  - `bun lint`: PASS (`No problems in 67 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 73 unchanged`)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+  - Live PostgreSQL 18.3 verification (temporary `/tmp` instance, migrated + seeded, then stopped/removed): `POST /orders/wholesale` returned `201` raw JSON `PENDING`/`WHOLESALE`/`NGN` order with fresh Waterleaf line at 1200 NGN (0% discount) and expiring-soon Afang line at 2000 NGN (20% markdown), totals `1400000` kobo / `14000` NGN, and decremented batch stock 40->35 and 25->21 (DB rows matched); mixed-seller `400`, expired `409`, insufficient `409`, non-FARMER seller `400`, unknown seller/batch `404`, invalid LGA/duplicate/empty items `400`, FARMER/CUSTOMER buyer `403`, anonymous `401`; concurrent last-unit race by two distributors yielded exactly one `201` and one `409` with final batch stock `0`; failed mixed-seller order left other stock untouched.
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Request body field is `sellerId` (Better Auth string id) + `items` array; `paymentMethod` is optional (omitted stores `null` for deferred wholesale payment). Wholesale totals/items are returned in both kobo and NGN with `lineTotalKobo`/`lineTotal` per item.
+  - `quoteWholesaleOrder` in `src/orders/orders.util.ts` is pure and takes injectable `{ now, thresholds }`; CB-12/CB-13 can reuse `toOrderResponse`/`toOrderItemResponse` mapping helpers and `OrderQuoteError` codes.
+  - Order status transitions, cancellation stock restoration, child batch spawning (`CONFIRMED -> DELIVERED`) and retail ordering are NOT implemented yet — those belong to `CB-12`/`CB-13`.
+  - Next eligible feature is **`CB-12`** (depends on `CB-11` — now completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-10 — Marketplace Discovery & FEFO Sorting (`completed`)
 
 - **Agent / Tool:** OpenCode agent

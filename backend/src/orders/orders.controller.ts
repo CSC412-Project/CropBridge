@@ -1,0 +1,156 @@
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { PublicUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { AuthGuard } from '../auth/guards/auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { AKWA_IBOM_LGAS } from '../common/lgas';
+import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
+import { createWholesaleOrderSchema, type CreateWholesaleOrderInput } from './order.schemas';
+import { OrdersService } from './orders.service';
+import type { OrderResponse } from './orders.util';
+
+const orderItemSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    batchId: { type: 'string', format: 'uuid' },
+    quantity: { type: 'integer', example: 5 },
+    unitPriceAtPurchaseKobo: { type: 'integer', example: 200_000 },
+    unitPriceAtPurchase: { type: 'number', example: 2000 },
+    discountPercentApplied: { type: 'integer', example: 20 },
+    lineTotalKobo: { type: 'integer', example: 1_000_000 },
+    lineTotal: { type: 'number', example: 10_000 },
+  },
+  required: [
+    'id',
+    'batchId',
+    'quantity',
+    'unitPriceAtPurchaseKobo',
+    'unitPriceAtPurchase',
+    'discountPercentApplied',
+    'lineTotalKobo',
+    'lineTotal',
+  ],
+};
+
+const orderSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    orderType: { type: 'string', enum: ['WHOLESALE', 'RETAIL'], example: 'WHOLESALE' },
+    buyerId: { type: 'string', example: 'seed-user-distributor-eket' },
+    sellerId: { type: 'string', example: 'seed-user-farmer-uyo' },
+    status: {
+      type: 'string',
+      enum: ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED'],
+      example: 'PENDING',
+    },
+    paymentMethod: {
+      type: 'string',
+      enum: ['PAY_ON_DELIVERY', 'MOCK_PAID'],
+      nullable: true,
+      example: null,
+    },
+    currency: { type: 'string', enum: ['NGN'], example: 'NGN' },
+    totalAmountKobo: { type: 'integer', example: 1_000_000 },
+    totalAmount: { type: 'number', example: 10_000 },
+    deliveryLga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Eket' },
+    createdAt: { type: 'string', format: 'date-time' },
+    updatedAt: { type: 'string', format: 'date-time' },
+    items: { type: 'array', items: orderItemSchema },
+  },
+  required: [
+    'id',
+    'orderType',
+    'buyerId',
+    'sellerId',
+    'status',
+    'paymentMethod',
+    'currency',
+    'totalAmountKobo',
+    'totalAmount',
+    'deliveryLga',
+    'createdAt',
+    'updatedAt',
+    'items',
+  ],
+};
+
+const createWholesaleOrderBodySchema = {
+  type: 'object',
+  properties: {
+    sellerId: {
+      type: 'string',
+      description: 'Farmer (FARMER role) user id that owns every ordered batch',
+      example: 'seed-user-farmer-uyo',
+    },
+    deliveryLga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Eket' },
+    paymentMethod: {
+      type: 'string',
+      enum: ['PAY_ON_DELIVERY', 'MOCK_PAID'],
+      description: 'Optional for wholesale orders; omitted means deferred payment',
+    },
+    items: {
+      type: 'array',
+      minItems: 1,
+      maxItems: 50,
+      items: {
+        type: 'object',
+        properties: {
+          batchId: { type: 'string', format: 'uuid' },
+          quantity: { type: 'integer', minimum: 1, example: 5 },
+        },
+        required: ['batchId', 'quantity'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['sellerId', 'deliveryLga', 'items'],
+  additionalProperties: false,
+};
+
+@ApiTags('orders')
+@Controller('orders')
+export class OrdersController {
+  constructor(private readonly ordersService: OrdersService) {}
+
+  @Post('wholesale')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('DISTRIBUTOR')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'Create a wholesale order from one FARMER seller (DISTRIBUTOR only) with atomic FOR UPDATE stock locking',
+  })
+  @ApiBody({ schema: createWholesaleOrderBodySchema })
+  @ApiCreatedResponse({
+    description: 'Raw JSON PENDING wholesale order with items, near-expiry markdown and NGN totals',
+    schema: orderSchema,
+  })
+  @ApiBadRequestResponse({
+    description: 'Raw JSON validation error, non-FARMER seller, or mixed-seller items',
+  })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Requires DISTRIBUTOR role' })
+  @ApiNotFoundResponse({ description: 'Seller or batch not found' })
+  @ApiConflictResponse({ description: 'Expired batch or insufficient stock' })
+  createWholesale(
+    @CurrentUser() currentUser: PublicUser,
+    @Body(new ZodValidationPipe(createWholesaleOrderSchema)) body: CreateWholesaleOrderInput,
+  ): Promise<OrderResponse> {
+    return this.ordersService.createWholesale(currentUser.id, body);
+  }
+}

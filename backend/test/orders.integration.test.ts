@@ -1,0 +1,333 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import {
+  ConflictException,
+  Module,
+  NotFoundException,
+  type INestApplication,
+} from '@nestjs/common';
+import { APP_FILTER, APP_PIPE, NestFactory } from '@nestjs/core';
+import { configureApp } from '../src/app.setup';
+import { AuthService } from '../src/auth/auth.service';
+import type { PublicUser } from '../src/auth/auth.types';
+import { AuthGuard } from '../src/auth/guards/auth.guard';
+import { RolesGuard } from '../src/auth/guards/roles.guard';
+import { RawJsonExceptionFilter } from '../src/common/errors/raw-json-exception.filter';
+import { ZodValidationPipe } from '../src/common/validation/zod-validation.pipe';
+import type { CreateWholesaleOrderInput } from '../src/orders/order.schemas';
+import { OrdersController } from '../src/orders/orders.controller';
+import { OrdersService } from '../src/orders/orders.service';
+import type { OrderResponse } from '../src/orders/orders.util';
+
+const SELLER_ID = 'seed-user-farmer-uyo';
+const MISSING_SELLER_ID = 'seed-user-missing';
+const BUYER_ID = 'seed-user-distributor-eket';
+const BATCH_ID = '20000000-0000-4000-8000-000000000001';
+const SECOND_BATCH_ID = '20000000-0000-4000-8000-000000000002';
+const EXPIRED_BATCH_ID = '20000000-0000-4000-8000-000000000003';
+const MISSING_BATCH_ID = '20000000-0000-4000-8000-000000000999';
+const ORDER_ID = '30000000-0000-4000-8000-000000000001';
+
+function makeUser(role: PublicUser['role'], id = `user-${role.toLowerCase()}`): PublicUser {
+  return {
+    id,
+    name: 'Idongesit Effiong',
+    email: `${role.toLowerCase()}@cropbridge.test`,
+    emailVerified: false,
+    image: null,
+    role,
+    lga: 'Eket',
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+}
+
+const ORDER_FIXTURE: OrderResponse = {
+  id: ORDER_ID,
+  orderType: 'WHOLESALE',
+  buyerId: BUYER_ID,
+  sellerId: SELLER_ID,
+  status: 'PENDING',
+  paymentMethod: null,
+  currency: 'NGN',
+  totalAmountKobo: 1_240_000,
+  totalAmount: 12_400,
+  deliveryLga: 'Eket',
+  createdAt: new Date('2026-12-21T00:00:00.000Z'),
+  updatedAt: new Date('2026-12-21T00:00:00.000Z'),
+  items: [
+    {
+      id: '40000000-0000-4000-8000-000000000001',
+      batchId: BATCH_ID,
+      quantity: 2,
+      unitPriceAtPurchaseKobo: 250_000,
+      unitPriceAtPurchase: 2500,
+      discountPercentApplied: 0,
+      lineTotalKobo: 500_000,
+      lineTotal: 5000,
+    },
+    {
+      id: '40000000-0000-4000-8000-000000000002',
+      batchId: SECOND_BATCH_ID,
+      quantity: 3,
+      unitPriceAtPurchaseKobo: 80_000,
+      unitPriceAtPurchase: 800,
+      discountPercentApplied: 20,
+      lineTotalKobo: 240_000,
+      lineTotal: 2400,
+    },
+  ],
+};
+
+let activeUser: PublicUser | null = makeUser('DISTRIBUTOR', BUYER_ID);
+let lastCreate: { buyerId: string; input: CreateWholesaleOrderInput } | undefined;
+
+const fakeOrdersService = {
+  async createWholesale(buyerId: string, input: CreateWholesaleOrderInput): Promise<OrderResponse> {
+    lastCreate = { buyerId, input };
+    if (input.sellerId === MISSING_SELLER_ID) {
+      throw new NotFoundException('Seller not found');
+    }
+    if (input.items.some((item) => item.batchId === MISSING_BATCH_ID)) {
+      throw new NotFoundException(`Batch ${MISSING_BATCH_ID} not found`);
+    }
+    if (input.items.some((item) => item.batchId === EXPIRED_BATCH_ID)) {
+      throw new ConflictException(`Batch ${EXPIRED_BATCH_ID} has expired`);
+    }
+    return { ...ORDER_FIXTURE, buyerId };
+  },
+};
+
+const fakeAuthService = {
+  async getSession() {
+    if (!activeUser) {
+      return null;
+    }
+    return {
+      user: activeUser,
+      session: {
+        id: 'session-1',
+        userId: activeUser.id,
+        expiresAt: new Date('2027-01-01T00:00:00.000Z'),
+      },
+    };
+  },
+  async handleNodeRequest(): Promise<void> {
+    throw new Error('not used in orders integration test');
+  },
+};
+
+@Module({
+  controllers: [OrdersController],
+  providers: [
+    { provide: OrdersService, useValue: fakeOrdersService },
+    { provide: AuthService, useValue: fakeAuthService },
+    AuthGuard,
+    RolesGuard,
+    { provide: APP_PIPE, useValue: new ZodValidationPipe() },
+    { provide: APP_FILTER, useClass: RawJsonExceptionFilter },
+  ],
+})
+class OrdersTestModule {}
+
+function wholesaleBody(overrides: Record<string, unknown> = {}): string {
+  return JSON.stringify({
+    sellerId: SELLER_ID,
+    deliveryLga: 'Eket',
+    items: [
+      { batchId: BATCH_ID, quantity: 2 },
+      { batchId: SECOND_BATCH_ID, quantity: 3 },
+    ],
+    ...overrides,
+  });
+}
+
+describe('Orders HTTP API', () => {
+  let app: INestApplication;
+  let baseUrl: string;
+
+  beforeAll(async () => {
+    app = await NestFactory.create(OrdersTestModule, { bodyParser: false, logger: false });
+    configureApp(app);
+    await app.listen(0, '127.0.0.1');
+    baseUrl = await app.getUrl();
+  });
+
+  beforeEach(() => {
+    activeUser = makeUser('DISTRIBUTOR', BUYER_ID);
+    lastCreate = undefined;
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  function authHeaders(): Record<string, string> {
+    return { 'content-type': 'application/json', cookie: 'session=distributor' };
+  }
+
+  test('POST /api/v1/orders/wholesale creates a raw JSON PENDING order', async () => {
+    const response = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({ paymentMethod: 'PAY_ON_DELIVERY' }),
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    const body = (await response.json()) as OrderResponse & { data?: unknown };
+    expect(body.orderType).toBe('WHOLESALE');
+    expect(body.status).toBe('PENDING');
+    expect(body.buyerId).toBe(BUYER_ID);
+    expect(body.currency).toBe('NGN');
+    expect(body.totalAmount).toBe(12_400);
+    expect(body.items).toHaveLength(2);
+    expect(body.items[1].discountPercentApplied).toBe(20);
+    expect(body.data).toBeUndefined();
+    expect(lastCreate).toEqual({
+      buyerId: BUYER_ID,
+      input: {
+        sellerId: SELLER_ID,
+        deliveryLga: 'Eket',
+        paymentMethod: 'PAY_ON_DELIVERY',
+        items: [
+          { batchId: BATCH_ID, quantity: 2 },
+          { batchId: SECOND_BATCH_ID, quantity: 3 },
+        ],
+      },
+    });
+  });
+
+  test('POST /api/v1/orders/wholesale enforces DISTRIBUTOR role and authentication', async () => {
+    const payload = wholesaleBody();
+
+    activeUser = makeUser('FARMER');
+    const farmer = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: payload,
+    });
+    expect(farmer.status).toBe(403);
+    expect(((await farmer.json()) as Record<string, unknown>).error).toBe('Forbidden');
+
+    activeUser = makeUser('CUSTOMER');
+    const customer = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: payload,
+    });
+    expect(customer.status).toBe(403);
+
+    activeUser = null;
+    const anonymous = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: payload,
+    });
+    expect(anonymous.status).toBe(401);
+    expect(((await anonymous.json()) as Record<string, unknown>).error).toBe('Unauthorized');
+    expect(lastCreate).toBeUndefined();
+  });
+
+  test('POST /api/v1/orders/wholesale rejects invalid payloads with raw JSON 400', async () => {
+    const invalidLga = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({ deliveryLga: 'Lagos' }),
+    });
+    expect(invalidLga.status).toBe(400);
+    const lgaBody = (await invalidLga.json()) as {
+      statusCode: number;
+      error: string;
+      issues?: Array<{ path: string }>;
+    };
+    expect(lgaBody.statusCode).toBe(400);
+    expect(lgaBody.error).toBe('Bad Request');
+    expect(lgaBody.issues?.[0].path).toBe('deliveryLga');
+
+    const emptyItems = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({ items: [] }),
+    });
+    expect(emptyItems.status).toBe(400);
+    const emptyBody = (await emptyItems.json()) as { issues?: Array<{ path: string }> };
+    expect(emptyBody.issues?.[0].path).toBe('items');
+
+    const duplicateBatch = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({
+        items: [
+          { batchId: BATCH_ID, quantity: 1 },
+          { batchId: BATCH_ID, quantity: 2 },
+        ],
+      }),
+    });
+    expect(duplicateBatch.status).toBe(400);
+
+    const zeroQuantity = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({ items: [{ batchId: BATCH_ID, quantity: 0 }] }),
+    });
+    expect(zeroQuantity.status).toBe(400);
+    const quantityBody = (await zeroQuantity.json()) as { issues?: Array<{ path: string }> };
+    expect(quantityBody.issues?.[0].path).toContain('quantity');
+
+    const extraField = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({ orderType: 'RETAIL' }),
+    });
+    expect(extraField.status).toBe(400);
+
+    expect(lastCreate).toBeUndefined();
+  });
+
+  test('POST /api/v1/orders/wholesale returns raw JSON 404 for unknown seller or batch', async () => {
+    const missingSeller = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({ sellerId: MISSING_SELLER_ID }),
+    });
+    expect(missingSeller.status).toBe(404);
+    const sellerBody = (await missingSeller.json()) as Record<string, unknown>;
+    expect(sellerBody.message).toBe('Seller not found');
+    expect(sellerBody.data).toBeUndefined();
+
+    const missingBatch = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({ items: [{ batchId: MISSING_BATCH_ID, quantity: 1 }] }),
+    });
+    expect(missingBatch.status).toBe(404);
+    const batchBody = (await missingBatch.json()) as Record<string, unknown>;
+    expect(batchBody.message).toContain('not found');
+  });
+
+  test('POST /api/v1/orders/wholesale returns raw JSON 409 for expired stock', async () => {
+    const response = await fetch(`${baseUrl}/api/v1/orders/wholesale`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: wholesaleBody({ items: [{ batchId: EXPIRED_BATCH_ID, quantity: 1 }] }),
+    });
+    expect(response.status).toBe(409);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body.statusCode).toBe(409);
+    expect(body.error).toBe('Conflict');
+    expect(body.message).toContain('has expired');
+  });
+
+  test('Swagger docs document the wholesale order route and LGA enum', async () => {
+    const response = await fetch(`${baseUrl}/api/v1/docs-json`);
+    expect(response.status).toBe(200);
+    const document = (await response.json()) as {
+      paths: Record<string, Record<string, unknown>>;
+    };
+    expect(document.paths['/api/v1/orders/wholesale']?.post).toBeDefined();
+    const serialized = JSON.stringify(document);
+    expect(serialized).toContain('Urue-Offong/Oruko');
+    expect(serialized).toContain('PAY_ON_DELIVERY');
+    expect(serialized).toContain('totalAmountKobo');
+  });
+});

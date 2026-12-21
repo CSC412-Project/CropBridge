@@ -8,6 +8,7 @@ import { RawJsonExceptionFilter } from './common/errors/raw-json-exception.filte
 import { ZodValidationPipe } from './common/validation/zod-validation.pipe';
 import { HealthController } from './health/health.controller';
 import { MetaController } from './meta/meta.controller';
+import { OrdersModule } from './orders/orders.module';
 import { ProductsModule } from './products/products.module';
 
 @Module({
@@ -18,6 +19,7 @@ import { ProductsModule } from './products/products.module';
     }),
     AuthModule,
     BatchesModule,
+    OrdersModule,
     ProductsModule,
   ],
   controllers: [HealthController, MetaController],
