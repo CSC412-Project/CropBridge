@@ -5,6 +5,7 @@ import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 import { closeDatabase, getPool } from './db';
 import { checkSmokeDependencies } from './smoke-deps';
+import 'dotenv/config';
 
 const DEFAULT_PORT = 3000;
 
