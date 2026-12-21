@@ -29,6 +29,29 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-21] CB-08 — Freshness & Auto-Markdown Utility (`batches/freshness.util.ts`) (`completed`)
+
+- **Agent / Tool:** OpenCode agent
+- **Bun Version:** `1.5.0` (verified, no upgrade needed)
+- **Summary:** Added a pure, zero-IO freshness and auto-markdown utility under `src/batches/freshness.util.ts` that computes `hoursLeft` (rounded to 1 decimal), `freshnessStatus` (`FRESH` > threshold, `EXPIRING_SOON` `0 < hours <= threshold`, `EXPIRED` `<= 0`), `discountPercent` (applied only while `EXPIRING_SOON`), `effectiveUnitPriceKobo`/`effectiveUnitPrice` (NGN), `unitPrice` (NGN), `currency: 'NGN'`, and `isBuyable` (`quantityAvailable > 0 && hoursLeft > 0`). Thresholds default from validated env config and accept explicit overrides.
+- **Files Created / Modified:**
+  - `backend/src/batches/freshness.util.ts` (new)
+  - `backend/test/freshness.test.ts` (new)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (97 pass, 0 fail, 618 expect() calls across 13 files)
+  - `bun lint`: PASS (`No problems in 44 files`)
+  - `bun fmt`: PASS (`Formatted 0 files, 50 unchanged` after formatting pass)
+  - `bun run typecheck`: PASS (`tsc --noEmit -p tsconfig.json`)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `computeBatchFreshness(input, now?, thresholdOverrides?)` returns `{ hoursLeft, freshnessStatus, discountPercent, unitPriceKobo, effectiveUnitPriceKobo, unitPrice, effectiveUnitPrice, currency, isBuyable }`; use it as the single source of truth in `BatchesModule`, `ProductsModule`, and `OrdersModule`.
+  - Exact boundary behavior: `hoursLeft = 48.0` is `EXPIRING_SOON` (20% discount), `48.1` is `FRESH`; `0` and negative values are `EXPIRED` with 0% discount and `isBuyable: false`.
+  - `resolveFreshnessThresholds(overrides)` reads `EXPIRING_SOON_HOURS`/`EXPIRING_DISCOUNT_PERCENT` via `parseDomainConfig()` only when an override is omitted, and validates override values.
+  - Next eligible feature is **`CB-07`** (depends on `CB-05` and now-completed `CB-08`).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2026-12-21] CB-06 — Idempotent Database Seed Script (`src/db/seed.ts`) (`completed`)
 
 - **Agent / Tool:** OpenCode agent

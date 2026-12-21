@@ -21,10 +21,10 @@ Only use these exact four state values:
 
 | State | Count |
 | :--- | :---: |
-| `completed` | 5 |
+| `completed` | 6 |
 | `working` | 0 |
 | `blocked` | 0 |
-| `not started` | 11 |
+| `not started` | 10 |
 | **Total** | **16** |
 
 *(Update the counts above whenever you change a feature status.)*
@@ -59,7 +59,7 @@ Only use these exact four state values:
 
 | ID | Feature | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `CB-08` | **Freshness & Auto-Markdown Utility (`batches/freshness.util.ts`)** | `CB-03` | `not started` | Pure, zero-IO domain utility computing on read (no cron/Redis): `hoursLeft`, `freshnessStatus` (`FRESH` >48h, `EXPIRING_SOON` 0<h<=48h, `EXPIRED` <=0h), `discountPercent` (20% when `EXPIRING_SOON`, 0% otherwise), `effectiveUnitPriceKobo`, `effectiveUnitPrice` (NGN), `unitPrice` (NGN), `currency: 'NGN'`, `isBuyable`. Thresholds injectable/configurable via env. Comprehensive `bun test` boundary tests (`48.1h`, `48.0h`, `12h`, `0h`, `-5h`, `qty=0`). | Core perishable rule — single source of truth used by `BatchesModule`, `ProductsModule`, and `OrdersModule`. |
+| `CB-08` | **Freshness & Auto-Markdown Utility (`batches/freshness.util.ts`)** | `CB-03` | `completed` | Pure, zero-IO domain utility computing on read (no cron/Redis): `hoursLeft`, `freshnessStatus` (`FRESH` >48h, `EXPIRING_SOON` 0<h<=48h, `EXPIRED` <=0h), `discountPercent` (20% when `EXPIRING_SOON`, 0% otherwise), `effectiveUnitPriceKobo`, `effectiveUnitPrice` (NGN), `unitPrice` (NGN), `currency: 'NGN'`, `isBuyable`. Thresholds injectable/configurable via env. Comprehensive `bun test` boundary tests (`48.1h`, `48.0h`, `12h`, `0h`, `-5h`, `qty=0`). | Implemented pure utilities in `src/batches/freshness.util.ts` (`computeHoursLeft`, `getFreshnessStatus`, `computeDiscountPercent`, `computeEffectiveUnitPriceKobo`, `computeBatchFreshness`, `resolveFreshnessThresholds`) using env thresholds via `parseDomainConfig()` with injectable overrides. `hoursLeft` rounded to 1 decimal; `effectiveUnitPriceKobo` rounded integer kobo; `isBuyable = quantityAvailable > 0 && hoursLeft > 0`. Boundary tests in `test/freshness.test.ts`. |
 | `CB-09` | **Batches CRUD & Farmer/Owner Management (`/api/v1/batches`)** | `CB-04`, `CB-05`, `CB-08` | `not started` | Implement `POST /api/v1/batches` (`FARMER` only; Zod validates Akwa Ibom `lga`, `unitPrice` NGN > 0 converted to kobo, `quantityAvailable` > 0, `expiresAt` > `harvestedAt` & not in past; optional `expiresAt` defaults from `product.defaultShelfLifeHours`), `GET /api/v1/batches/mine` (owner sees `FRESH`, `EXPIRING_SOON`, AND `EXPIRED` history), `PATCH /api/v1/batches/:id` (owner only; update price/qty only — **never mutate `harvestedAt` or `expiresAt`**), and `GET /api/v1/batches/:id` (includes computed freshness + `sourceBatchId`). Tests pass. | Immutable shelf life after harvest creation. |
 | `CB-10` | **Marketplace Discovery & FEFO Sorting** | `CB-09` | `not started` | Implement `GET /api/v1/batches/wholesale` (`DISTRIBUTOR` only — active, non-expired, `qty > 0` batches owned by `FARMER`s) and `GET /api/v1/batches/retail` (public / `CUSTOMER` — active, non-expired, `qty > 0` batches owned by `DISTRIBUTOR`s). Both support `?productId=`, `?lga=` (validated Akwa Ibom LGA), `?expiringSoon=true`, `?heritage=true` and sort strictly **FEFO (`expires_at ASC`)**. Zero expired/sold-out leakage verified by tests. | Check route ordering in NestJS so `/wholesale`, `/retail`, `/mine` register before `/:id`. |
 
