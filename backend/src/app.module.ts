@@ -7,10 +7,12 @@ import { AuthModule } from './auth/auth.module';
 import { BatchesModule } from './batches/batches.module';
 import { RawJsonExceptionFilter } from './common/errors/raw-json-exception.filter';
 import { ZodValidationPipe } from './common/validation/zod-validation.pipe';
+import { DatabaseModule } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { MetaController } from './meta/meta.controller';
 import { OrdersModule } from './orders/orders.module';
 import { ProductsModule } from './products/products.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -18,7 +20,9 @@ import { ProductsModule } from './products/products.module';
       isGlobal: true,
       envFilePath: resolve(import.meta.dir, '..', '.env'),
     }),
+    DatabaseModule,
     AuthModule,
+    UsersModule,
     AlertsModule,
     BatchesModule,
     OrdersModule,

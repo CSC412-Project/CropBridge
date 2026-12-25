@@ -5,15 +5,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, eq, gt, type SQL } from 'drizzle-orm';
 import { ngnToKobo } from '../common/currency';
-import { getDb } from '../db';
-import { batches, products, user } from '../db/schema';
+import { ProductsRepository } from '../products/products.repository';
 import type {
   CreateBatchInput,
   ListMarketplaceBatchesQuery,
   UpdateBatchInput,
 } from './batch.schemas';
+import { BatchesRepository } from './batches.repository';
 import {
   buildTraceabilityResponse,
   mapBatchResponses,
@@ -31,14 +30,14 @@ import { resolveFreshnessThresholds } from './freshness.util';
 
 @Injectable()
 export class BatchesService {
+  constructor(
+    private readonly batchesRepository: BatchesRepository = new BatchesRepository(),
+    private readonly productsRepository: ProductsRepository = new ProductsRepository(),
+  ) {}
+
   /** Create a farmer-owned batch, defaulting expiry from the product shelf life. */
   async create(ownerId: string, input: CreateBatchInput): Promise<BatchResponse> {
-    const db = getDb();
-    const [product] = await db
-      .select()
-      .from(products)
-      .where(eq(products.id, input.productId))
-      .limit(1);
+    const product = await this.productsRepository.findById(input.productId);
 
     if (!product) {
       throw new NotFoundException('Product not found');
@@ -58,22 +57,19 @@ export class BatchesService {
       );
     }
 
-    const [created] = await db
-      .insert(batches)
-      .values({
-        productId: input.productId,
-        ownerId,
-        sourceBatchId: null,
-        lga: input.lga,
-        unit: input.unit,
-        quantityAvailable: input.quantityAvailable,
-        unitPriceKobo: ngnToKobo(input.unitPrice),
-        harvestedAt: timeline.harvestedAt,
-        expiresAt: timeline.expiresAt,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning();
+    const created = await this.batchesRepository.insert({
+      productId: input.productId,
+      ownerId,
+      sourceBatchId: null,
+      lga: input.lga,
+      unit: input.unit,
+      quantityAvailable: input.quantityAvailable,
+      unitPriceKobo: ngnToKobo(input.unitPrice),
+      harvestedAt: timeline.harvestedAt,
+      expiresAt: timeline.expiresAt,
+      createdAt: now,
+      updatedAt: now,
+    });
 
     if (!created) {
       throw new Error('Failed to create batch');
@@ -84,13 +80,7 @@ export class BatchesService {
 
   /** List all batches owned by the current user, including expired history. */
   async listMine(ownerId: string): Promise<BatchResponse[]> {
-    const db = getDb();
-    const rows = await db
-      .select()
-      .from(batches)
-      .where(eq(batches.ownerId, ownerId))
-      .orderBy(asc(batches.expiresAt), asc(batches.createdAt));
-
+    const rows = await this.batchesRepository.findByOwnerId(ownerId);
     return mapBatchResponses(rows);
   }
 
@@ -113,32 +103,17 @@ export class BatchesService {
     ownerRole: 'FARMER' | 'DISTRIBUTOR',
     query: ListMarketplaceBatchesQuery,
   ): Promise<MarketplaceBatchResponse[]> {
-    const db = getDb();
     const now = new Date();
     const thresholds = resolveFreshnessThresholds();
-    const conditions: SQL[] = [
-      eq(user.role, ownerRole),
-      gt(batches.quantityAvailable, 0),
-      gt(batches.expiresAt, now),
-    ];
-
-    if (query.productId !== undefined) {
-      conditions.push(eq(batches.productId, query.productId));
-    }
-    if (query.lga !== undefined) {
-      conditions.push(eq(batches.lga, query.lga));
-    }
-    if (query.heritage !== undefined) {
-      conditions.push(eq(products.isHeritage, query.heritage));
-    }
-
-    const rows = await db
-      .select({ batch: batches, ownerName: user.name, product: products })
-      .from(batches)
-      .innerJoin(user, eq(batches.ownerId, user.id))
-      .innerJoin(products, eq(batches.productId, products.id))
-      .where(and(...conditions))
-      .orderBy(asc(batches.expiresAt), asc(batches.createdAt), asc(batches.id));
+    const rows = await this.batchesRepository.listMarketplace(
+      ownerRole,
+      {
+        productId: query.productId,
+        lga: query.lga,
+        heritage: query.heritage,
+      },
+      now,
+    );
 
     const listings = rows.map((row) => toMarketplaceBatchResponse(row, { now, thresholds }));
     if (query.expiringSoon === undefined) {
@@ -159,7 +134,6 @@ export class BatchesService {
    * Guards against cycles and runaway chains defensively.
    */
   async getTraceability(id: string): Promise<TraceabilityResponse> {
-    const db = getDb();
     const rows: TraceabilityRow[] = [];
     const visited = new Set<string>();
     let currentId: string | null = id;
@@ -175,19 +149,7 @@ export class BatchesService {
       }
       visited.add(currentId);
 
-      const [row] = await db
-        .select({
-          batch: batches,
-          ownerName: user.name,
-          ownerRole: user.role,
-          productName: products.name,
-          productLocalName: products.localName,
-        })
-        .from(batches)
-        .innerJoin(user, eq(batches.ownerId, user.id))
-        .innerJoin(products, eq(batches.productId, products.id))
-        .where(eq(batches.id, currentId))
-        .limit(1);
+      const row = await this.batchesRepository.findTraceabilityRowById(currentId);
 
       if (!row) {
         if (rows.length === 0) {
@@ -215,8 +177,7 @@ export class BatchesService {
 
   /** Fetch one batch with computed freshness fields and traceability source id. */
   async getById(id: string): Promise<BatchResponse> {
-    const db = getDb();
-    const [batch] = await db.select().from(batches).where(eq(batches.id, id)).limit(1);
+    const batch = await this.batchesRepository.findById(id);
 
     if (!batch) {
       throw new NotFoundException('Batch not found');
@@ -227,8 +188,7 @@ export class BatchesService {
 
   /** Update price and/or quantity on an owned batch. Shelf-life timestamps stay immutable. */
   async update(id: string, ownerId: string, input: UpdateBatchInput): Promise<BatchResponse> {
-    const db = getDb();
-    const [existing] = await db.select().from(batches).where(eq(batches.id, id)).limit(1);
+    const existing = await this.batchesRepository.findById(id);
 
     if (!existing) {
       throw new NotFoundException('Batch not found');
@@ -250,7 +210,7 @@ export class BatchesService {
       updates.quantityAvailable = input.quantityAvailable;
     }
 
-    const [updated] = await db.update(batches).set(updates).where(eq(batches.id, id)).returning();
+    const updated = await this.batchesRepository.updateById(id, updates);
 
     if (!updated) {
       throw new NotFoundException('Batch not found');

@@ -29,6 +29,29 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2026-12-25] Backend Separation-of-Concerns Refactor
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Refactored the backend into explicit controller, API-docs, validation-schema, service, repository, pure-utility, and infrastructure layers without changing `/api/v1/*` behavior or raw JSON contracts.
+- **Files Created / Modified:**
+  - `backend/src/db/database.service.ts`, `backend/src/db/database.module.ts` (injectable lazy data-access provider)
+  - `backend/src/{products,batches,orders,alerts,users}/*.repository.ts` (new persistence layer; removed direct Drizzle usage from services)
+  - `backend/src/{products,batches,orders,alerts,users}/*.docs.ts` (Swagger schemas moved out of controllers)
+  - `backend/src/users/users.module.ts` (users separated from global `AuthModule`)
+  - `backend/src/common/http/`, `backend/src/common/docs/`, `backend/src/auth/auth.middleware.ts`, `backend/src/auth/auth.paths.ts` (split CORS, JSON parser, Swagger, and Better Auth middleware concerns; `app.setup.ts` now composes them and re-exports helpers)
+  - `backend/README.md`, `changelog.md`
+- **Verification:**
+  - `bun --version`: `1.5.0`
+  - `bun test`: PASS (226 pass, 0 fail, 2,485 expect calls)
+  - `bun lint`: PASS (No problems in 100 files)
+  - `bun fmt`: PASS (Formatted `batches.repository.ts`)
+  - `bun run typecheck`: PASS (No type errors in 70 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Public module/service/util/schema imports were preserved for compatibility; `app.setup.ts` keeps re-exports used by scripts/tests.
+  - Repositories are the only classes that access `DatabaseService`/Drizzle; services orchestrate transactions through `OrdersRepository.withTransaction`.
+  - No database-backed live integration was rerun; existing HTTP/unit suites cover unchanged contracts.
+
 ## [2026-12-21] CB-16 retry — Clean Database Reset & Production Startup (`completed`)
 
 - **Agent / Tool:** Codex

@@ -1,11 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, gt, ilike, or, type SQL } from 'drizzle-orm';
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
-import { getDb } from '../db';
-import { batches, products, user } from '../db/schema';
 import type { ListProductsQuery, ProductDetailQuery } from './product.schemas';
+import { ProductsRepository } from './products.repository';
 import {
-  escapeLikePattern,
   toProductResponse,
   toRetailBatchResponse,
   type ProductDetailResponse,
@@ -14,35 +11,11 @@ import {
 
 @Injectable()
 export class ProductsService {
+  constructor(private readonly productsRepository: ProductsRepository = new ProductsRepository()) {}
+
   /** List products with optional heritage, category, and text search filters. */
   async list(query: ListProductsQuery): Promise<ProductResponse[]> {
-    const db = getDb();
-    const conditions: SQL[] = [];
-
-    if (query.heritage !== undefined) {
-      conditions.push(eq(products.isHeritage, query.heritage));
-    }
-    if (query.category !== undefined) {
-      conditions.push(ilike(products.category, escapeLikePattern(query.category)));
-    }
-    if (query.search !== undefined) {
-      const pattern = `%${escapeLikePattern(query.search)}%`;
-      const searchCondition = or(
-        ilike(products.name, pattern),
-        ilike(products.localName, pattern),
-        ilike(products.category, pattern),
-      );
-      if (searchCondition) {
-        conditions.push(searchCondition);
-      }
-    }
-
-    const rows = await db
-      .select()
-      .from(products)
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(asc(products.name));
-
+    const rows = await this.productsRepository.findAll(query);
     return rows.map(toProductResponse);
   }
 
@@ -51,34 +24,14 @@ export class ProductsService {
    * non-expired DISTRIBUTOR retail stock in FEFO order.
    */
   async getById(id: string, query: ProductDetailQuery): Promise<ProductDetailResponse> {
-    const db = getDb();
-    const [product] = await db.select().from(products).where(eq(products.id, id)).limit(1);
+    const product = await this.productsRepository.findById(id);
 
     if (!product) {
       throw new NotFoundException('Product not found');
     }
 
     const now = new Date();
-    const retailConditions: SQL[] = [
-      eq(batches.productId, id),
-      eq(user.role, 'DISTRIBUTOR'),
-      gt(batches.quantityAvailable, 0),
-      gt(batches.expiresAt, now),
-    ];
-    if (query.lga !== undefined) {
-      retailConditions.push(eq(batches.lga, query.lga));
-    }
-
-    const retailRows = await db
-      .select({
-        batch: batches,
-        ownerName: user.name,
-      })
-      .from(batches)
-      .innerJoin(user, eq(batches.ownerId, user.id))
-      .where(and(...retailConditions))
-      .orderBy(asc(batches.expiresAt), asc(batches.createdAt));
-
+    const retailRows = await this.productsRepository.findBuyableRetailStock(id, query.lga, now);
     const thresholds = resolveFreshnessThresholds();
     const retailStock = retailRows.map((row) => toRetailBatchResponse(row, { now, thresholds }));
 

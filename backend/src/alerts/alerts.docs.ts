@@ -1,0 +1,58 @@
+import { AKWA_IBOM_LGAS } from '../common/lgas';
+
+const alertBatchSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    productId: { type: 'string', format: 'uuid' },
+    productName: { type: 'string', example: 'Afang' },
+    productLocalName: { type: 'string', nullable: true, example: 'Afang' },
+    ownerId: { type: 'string', example: 'seed-user-farmer-uyo' },
+    lga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Uyo' },
+    unit: { type: 'string', example: 'bundle' },
+    quantityAvailable: { type: 'integer', example: 25 },
+    harvestedAt: { type: 'string', format: 'date-time' },
+    expiresAt: { type: 'string', format: 'date-time' },
+    hoursLeft: { type: 'number', example: 12.5 },
+    freshnessStatus: { type: 'string', enum: ['FRESH', 'EXPIRING_SOON', 'EXPIRED'] },
+    discountPercent: { type: 'number', example: 20 },
+    unitPriceKobo: { type: 'integer', example: 250000 },
+    effectiveUnitPriceKobo: { type: 'integer', example: 200000 },
+    unitPrice: { type: 'number', example: 2500 },
+    effectiveUnitPrice: { type: 'number', example: 2000 },
+    currency: { type: 'string', enum: ['NGN'], example: 'NGN' },
+    isBuyable: { type: 'boolean', example: true },
+  },
+  required: [
+    'id',
+    'productId',
+    'productName',
+    'productLocalName',
+    'ownerId',
+    'lga',
+    'unit',
+    'quantityAvailable',
+    'harvestedAt',
+    'expiresAt',
+    'hoursLeft',
+    'freshnessStatus',
+    'discountPercent',
+    'unitPriceKobo',
+    'effectiveUnitPriceKobo',
+    'unitPrice',
+    'effectiveUnitPrice',
+    'currency',
+    'isBuyable',
+  ],
+};
+
+export const expiringAlertsSchema = {
+  type: 'object',
+  properties: {
+    expiringSoonCount: { type: 'integer', example: 1 },
+    expiredCount: { type: 'integer', example: 1 },
+    expiringSoon: { type: 'array', items: alertBatchSchema },
+    expired: { type: 'array', items: alertBatchSchema },
+  },
+  required: ['expiringSoonCount', 'expiredCount', 'expiringSoon', 'expired'],
+};

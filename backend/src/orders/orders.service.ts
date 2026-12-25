@@ -7,25 +7,15 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
 import { CURRENCY } from '../common/currency';
-import { getDb } from '../db';
-import {
-  batches,
-  orderItems,
-  orders,
-  user,
-  type OrderStatus,
-  type OrderType,
-  type PaymentMethod,
-  type UserRole,
-} from '../db/schema';
+import type { OrderStatus, OrderType, PaymentMethod, UserRole } from '../db/schema';
 import type {
   CreateRetailOrderInput,
   CreateWholesaleOrderInput,
   ListOrdersQuery,
 } from './order.schemas';
+import { OrdersRepository } from './orders.repository';
 import {
   buildWholesaleChildBatch,
   groupOrderItemsByOrderId,
@@ -79,6 +69,8 @@ interface CreateOrderParams {
 
 @Injectable()
 export class OrdersService {
+  constructor(private readonly ordersRepository: OrdersRepository = new OrdersRepository()) {}
+
   /**
    * Create a wholesale order (DISTRIBUTOR -> single FARMER seller) inside one
    * PostgreSQL transaction with `SELECT ... FOR UPDATE` batch locks.
@@ -125,14 +117,8 @@ export class OrdersService {
    * inserts the order plus item snapshots.
    */
   private async createOrder(params: CreateOrderParams): Promise<OrderResponse> {
-    const db = getDb();
-
-    return db.transaction(async (tx) => {
-      const [seller] = await tx
-        .select({ id: user.id, role: user.role })
-        .from(user)
-        .where(eq(user.id, params.sellerId))
-        .limit(1);
+    return this.ordersRepository.withTransaction(async (tx) => {
+      const seller = await tx.findUserById(params.sellerId);
 
       if (!seller) {
         throw new NotFoundException('Seller not found');
@@ -145,13 +131,7 @@ export class OrdersService {
       }
 
       const batchIds = params.items.map((item) => item.batchId);
-      const lockedBatches = await tx
-        .select()
-        .from(batches)
-        .where(inArray(batches.id, batchIds))
-        .orderBy(asc(batches.id))
-        .for('update');
-
+      const lockedBatches = await tx.lockBatchesByIds(batchIds);
       const now = new Date();
       const thresholds = resolveFreshnessThresholds();
 
@@ -170,51 +150,38 @@ export class OrdersService {
 
       const lockedById = new Map(lockedBatches.map((batch) => [batch.id, batch]));
       for (const line of quote.lines) {
-        const locked = lockedById.get(line.batchId);
-        if (!locked) {
+        if (!lockedById.has(line.batchId)) {
           throw new Error('Locked batch missing during stock decrement');
         }
-        await tx
-          .update(batches)
-          .set({
-            quantityAvailable: locked.quantityAvailable - line.quantity,
-            updatedAt: now,
-          })
-          .where(eq(batches.id, line.batchId));
+        await tx.decrementBatchQuantity(line.batchId, line.quantity, now);
       }
 
-      const [order] = await tx
-        .insert(orders)
-        .values({
-          orderType: params.orderType,
-          buyerId: params.buyerId,
-          sellerId: params.sellerId,
-          status: 'PENDING',
-          paymentMethod: params.paymentMethod,
-          currency: CURRENCY,
-          totalAmountKobo: quote.totalAmountKobo,
-          deliveryLga: params.deliveryLga,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .returning();
+      const order = await tx.insertOrder({
+        orderType: params.orderType,
+        buyerId: params.buyerId,
+        sellerId: params.sellerId,
+        status: 'PENDING',
+        paymentMethod: params.paymentMethod,
+        currency: CURRENCY,
+        totalAmountKobo: quote.totalAmountKobo,
+        deliveryLga: params.deliveryLga,
+        createdAt: now,
+        updatedAt: now,
+      });
 
       if (!order) {
         throw new Error('Failed to create order');
       }
 
-      const insertedItems = await tx
-        .insert(orderItems)
-        .values(
-          quote.lines.map((line) => ({
-            orderId: order.id,
-            batchId: line.batchId,
-            quantity: line.quantity,
-            unitPriceAtPurchaseKobo: line.unitPriceAtPurchaseKobo,
-            discountPercentApplied: line.discountPercentApplied,
-          })),
-        )
-        .returning();
+      const insertedItems = await tx.insertOrderItems(
+        quote.lines.map((line) => ({
+          orderId: order.id,
+          batchId: line.batchId,
+          quantity: line.quantity,
+          unitPriceAtPurchaseKobo: line.unitPriceAtPurchaseKobo,
+          discountPercentApplied: line.discountPercentApplied,
+        })),
+      );
 
       return toOrderResponse(order, insertedItems);
     });
@@ -226,33 +193,15 @@ export class OrdersService {
    * its item snapshots and NGN totals.
    */
   async listOrders(actorId: string, query: ListOrdersQuery = {}): Promise<OrderResponse[]> {
-    const db = getDb();
-    const rows = await db
-      .select()
-      .from(orders)
-      .where(
-        and(
-          or(eq(orders.buyerId, actorId), eq(orders.sellerId, actorId)),
-          query.orderType === undefined ? undefined : eq(orders.orderType, query.orderType),
-          query.status === undefined ? undefined : eq(orders.status, query.status),
-        ),
-      )
-      .orderBy(desc(orders.createdAt), desc(orders.id));
+    const rows = await this.ordersRepository.findOrdersForUser(actorId, query);
 
     if (rows.length === 0) {
       return [];
     }
 
-    const items = await db
-      .select()
-      .from(orderItems)
-      .where(
-        inArray(
-          orderItems.orderId,
-          rows.map((order) => order.id),
-        ),
-      )
-      .orderBy(asc(orderItems.id));
+    const items = await this.ordersRepository.findOrderItemsByOrderIds(
+      rows.map((order) => order.id),
+    );
     const itemsByOrderId = groupOrderItemsByOrderId(items);
 
     return rows.map((order) => toOrderResponse(order, itemsByOrderId.get(order.id) ?? []));
@@ -263,8 +212,7 @@ export class OrdersService {
    * the order may read it; unrelated authenticated users get `403`.
    */
   async getOrder(orderId: string, actorId: string): Promise<OrderResponse> {
-    const db = getDb();
-    const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+    const order = await this.ordersRepository.findOrderById(orderId);
 
     if (!order) {
       throw new NotFoundException('Order not found');
@@ -273,12 +221,7 @@ export class OrdersService {
       throw new ForbiddenException('Only the order buyer or seller may view this order');
     }
 
-    const items = await db
-      .select()
-      .from(orderItems)
-      .where(eq(orderItems.orderId, order.id))
-      .orderBy(asc(orderItems.id));
-
+    const items = await this.ordersRepository.findOrderItemsByOrderId(order.id);
     return toOrderResponse(order, items);
   }
 
@@ -294,20 +237,14 @@ export class OrdersService {
     actorId: string,
     targetStatus: OrderStatus,
   ): Promise<OrderResponse> {
-    const db = getDb();
-
-    return db.transaction(async (tx) => {
-      const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update');
+    return this.ordersRepository.withTransaction(async (tx) => {
+      const order = await tx.lockOrderById(orderId);
 
       if (!order) {
         throw new NotFoundException('Order not found');
       }
 
-      const [actor] = await tx
-        .select({ id: user.id, role: user.role, lga: user.lga })
-        .from(user)
-        .where(eq(user.id, actorId))
-        .limit(1);
+      const actor = await tx.findUserById(actorId);
 
       if (!actor) {
         throw new UnauthorizedException('Authenticated user not found');
@@ -328,18 +265,15 @@ export class OrdersService {
         throw error;
       }
 
-      const items = await tx
-        .select()
-        .from(orderItems)
-        .where(eq(orderItems.orderId, order.id))
-        .orderBy(asc(orderItems.id));
+      const items = await tx.findOrderItemsByOrderId(order.id);
       const now = new Date();
 
-      const [updatedOrder] = await tx
-        .update(orders)
-        .set({ status: transition.nextStatus, updatedAt: now })
-        .where(and(eq(orders.id, order.id), eq(orders.status, order.status)))
-        .returning();
+      const updatedOrder = await tx.updateOrderStatusIfCurrent({
+        orderId: order.id,
+        currentStatus: order.status,
+        nextStatus: transition.nextStatus,
+        updatedAt: now,
+      });
 
       if (!updatedOrder) {
         throw new ConflictException('Order status changed concurrently');
@@ -350,26 +284,13 @@ export class OrdersService {
           throw new ConflictException('Only wholesale deliveries spawn child batches');
         }
 
-        const [distributor] = await tx
-          .select({ id: user.id, role: user.role, lga: user.lga })
-          .from(user)
-          .where(eq(user.id, order.buyerId))
-          .limit(1);
+        const distributor = await tx.findUserById(order.buyerId);
 
         if (!distributor || distributor.role !== 'DISTRIBUTOR') {
           throw new ConflictException('Wholesale buyer is not a DISTRIBUTOR');
         }
 
-        const sourceBatches = await tx
-          .select()
-          .from(batches)
-          .where(
-            inArray(
-              batches.id,
-              items.map((item) => item.batchId),
-            ),
-          )
-          .orderBy(asc(batches.id));
+        const sourceBatches = await tx.findBatchesByIds(items.map((item) => item.batchId));
         const sourceById = new Map(sourceBatches.map((batch) => [batch.id, batch]));
 
         const childBatches = items.map((item) => {
@@ -385,18 +306,10 @@ export class OrdersService {
           );
         });
 
-        if (childBatches.length > 0) {
-          await tx.insert(batches).values(childBatches);
-        }
+        await tx.insertBatches(childBatches);
       } else if (transition.sideEffect === 'RESTORE_STOCK') {
         for (const item of items) {
-          await tx
-            .update(batches)
-            .set({
-              quantityAvailable: sql`${batches.quantityAvailable} + ${item.quantity}`,
-              updatedAt: now,
-            })
-            .where(eq(batches.id, item.batchId));
+          await tx.restoreBatchQuantity(item.batchId, item.quantity, now);
         }
       }
 

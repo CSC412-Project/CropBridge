@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { akwaIbomLgaSchema } from '../common/lgas';
 import type { Database } from '../db';
 import * as schema from '../db/schema';
+import { BETTER_AUTH_BASE_PATH } from './auth.paths';
 
-/** Better Auth is mounted under the global `/api/v1` API prefix. */
-export const BETTER_AUTH_BASE_PATH = '/api/v1/auth';
+export { BETTER_AUTH_BASE_PATH };
 
 export const USER_ROLES = ['FARMER', 'DISTRIBUTOR', 'CUSTOMER'] as const;
 

@@ -12,6 +12,23 @@ NestJS REST API running on **Bun `1.5.0`**, backed by **PostgreSQL + Drizzle ORM
 - **Locations:** Strictly the 31 LGAs of Akwa Ibom State (`GET /api/v1/meta/lgas` returns `{ currency: "NGN", lgas: [...] }`)
 - **Errors:** Raw JSON `{ statusCode, error, message, issues? }` via global filter; request validation uses Zod (`ZodValidationPipe`)
 
+## Architecture & Separation of Concerns
+
+The backend is organized into explicit layers so HTTP, business logic, validation, and persistence stay independent:
+
+| Layer                             | Location                                                                                        | Responsibility                                                                                                                |
+| :-------------------------------- | :---------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Controllers**                   | `src/<domain>/*.controller.ts`                                                                  | Route definitions, auth/role guards, request pipes, and delegation to services. Controllers contain no SQL or business rules. |
+| **API contracts / docs**          | `src/<domain>/*.docs.ts`                                                                        | Swagger/OpenAPI request and response schema definitions, kept out of controllers.                                             |
+| **Validation schemas**            | `src/<domain>/*.schemas.ts`                                                                     | Zod input validation and type inference only.                                                                                 |
+| **Services**                      | `src/<domain>/*.service.ts`                                                                     | Business rules, access checks, transaction orchestration, and HTTP error mapping. Services never build SQL queries.           |
+| **Repositories**                  | `src/<domain>/*.repository.ts`                                                                  | All Drizzle/PostgreSQL reads, writes, joins, locks, and transaction scoping.                                                  |
+| **Pure domain utilities**         | `src/<domain>/*.util.ts`, `freshness.util.ts`                                                   | Zero-IO pricing/freshness/FEFO/traceability rules and row-to-JSON mappers.                                                    |
+| **Data access infrastructure**    | `src/db/database.service.ts`, `database.module.ts`                                              | Global lazy `DatabaseService` injected into repositories; connection lifecycle remains in `src/db/index.ts`.                  |
+| **Cross-cutting HTTP/auth setup** | `src/common/http/`, `src/common/docs/`, `src/auth/auth.middleware.ts`, `src/auth/auth.paths.ts` | CORS config, raw JSON body parsing, Swagger setup, and Better Auth mount are composed in `src/app.setup.ts`.                  |
+
+Feature modules (`ProductsModule`, `BatchesModule`, `OrdersModule`, `AlertsModule`, `UsersModule`, `AuthModule`) register only their own controllers, services, and repositories. `AuthModule` exports guards/auth service globally without owning user-profile endpoints.
+
 ## Auth & User Profiles (`CB-05`)
 
 - **Better Auth:** Mounted at `/api/v1/auth/*` (email + password enabled). Sign-up requests

@@ -1,15 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
 import { toPublicUser, type PublicUser } from '../auth/auth.types';
-import { getDb } from '../db';
-import { user } from '../db/schema';
 import type { UpdateMeInput } from './user.schemas';
+import { UsersRepository } from './users.repository';
 
 @Injectable()
 export class UsersService {
+  constructor(private readonly usersRepository: UsersRepository = new UsersRepository()) {}
+
   /** Update the authenticated user's editable profile fields (name/lga). */
   async updateMe(userId: string, input: UpdateMeInput): Promise<PublicUser> {
-    const db = getDb();
     const updates: { name?: string; lga?: string; updatedAt: Date } = {
       updatedAt: new Date(),
     };
@@ -20,7 +19,7 @@ export class UsersService {
       updates.lga = input.lga;
     }
 
-    const [updated] = await db.update(user).set(updates).where(eq(user.id, userId)).returning();
+    const updated = await this.usersRepository.updateProfile(userId, updates);
 
     if (!updated) {
       throw new NotFoundException('User not found');
