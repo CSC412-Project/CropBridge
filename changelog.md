@@ -29,6 +29,54 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2027-01-01] CB-18 — Append-Only `audit_logs` Table & Shared `AuditService` (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Applied the pending audit-log migration after PostgreSQL became reachable and completed the full verification pass for CB-18.
+- **Files Created / Modified:**
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:migrate`: PASS (migrations applied successfully)
+  - `bun test`: PASS (230 pass, 0 fail, 2,508 expect calls across 30 files)
+  - `bun lint`: PASS (No problems in 104 files)
+  - `bun fmt`: PASS (0 files changed; 114 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-18 is complete; the next eligible feature is CB-19.
+
+## [2027-01-01] CB-18 — Append-Only `audit_logs` Table & Shared `AuditService` (`blocked`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Added the append-only `audit_logs` table and migration, global `AuditService.log(...)`, and automatic audit records for batch creation, batch updates, and order status transitions. Added schema and service unit coverage for actor, metadata, and system-event payload integrity.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/audit-logs.ts`
+  - `backend/src/db/schema/index.ts`
+  - `backend/src/audit/audit.service.ts`
+  - `backend/src/audit/audit.module.ts`
+  - `backend/src/app.module.ts`
+  - `backend/src/batches/batches.service.ts`
+  - `backend/src/batches/batches.controller.ts`
+  - `backend/src/orders/orders.service.ts`
+  - `backend/drizzle/0003_third_blue_shield.sql`
+  - `backend/drizzle/meta/0003_snapshot.json`
+  - `backend/drizzle/meta/_journal.json`
+  - `backend/test/audit.unit.test.ts`
+  - `backend/test/db-schema.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (230 pass, 0 fail, 2,508 expect calls across 30 files; final run after formatting)
+  - `bun lint`: PASS (No problems in 104 files)
+  - `bun fmt`: PASS (Formatted 4 files; final run exit 0)
+  - `bun run db:generate`: PASS (generated `0003_third_blue_shield.sql`)
+  - `bun run db:migrate`: BLOCKED (configured PostgreSQL at `127.0.0.1:5432` unavailable; sandbox denied disposable PostgreSQL socket creation)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - The migration is generated but not applied in this environment. Re-run `cd backend && bun run db:migrate` when PostgreSQL is reachable, then move `CB-18` to `completed` after confirming the audit table exists.
+
 ## [2027-01-01] CB-17 — `ADMIN` Role Expansion & Self-Signup Protection (`completed`)
 
 - **Agent / Tool:** Codex

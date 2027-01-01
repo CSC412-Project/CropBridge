@@ -4,6 +4,7 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import { closeDatabase, createDatabase, resolveDatabaseUrl } from '../src/db';
 import {
   account,
+  auditLogs,
   batches,
   orderItems,
   orders,
@@ -23,21 +24,45 @@ function hasTimezone(column: object): boolean {
 }
 
 describe('Drizzle schema tables', () => {
-  test('defines all 8 Better Auth and domain tables', () => {
-    const names = [user, session, account, verification, products, batches, orders, orderItems].map(
-      (table) => getTableConfig(table).name,
-    );
+  test('defines all 9 Better Auth, audit and domain tables', () => {
+    const names = [
+      user,
+      session,
+      account,
+      verification,
+      auditLogs,
+      products,
+      batches,
+      orders,
+      orderItems,
+    ].map((table) => getTableConfig(table).name);
 
     expect(names).toEqual([
       'user',
       'session',
       'account',
       'verification',
+      'audit_logs',
       'products',
       'batches',
       'orders',
       'order_items',
     ]);
+  });
+
+  test('audit logs are append-only records with nullable actor and JSON metadata', () => {
+    const columns = getTableColumns(auditLogs);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.actorId.notNull).toBe(false);
+    expect(columns.actorRole.notNull).toBe(false);
+    expect(columns.action.notNull).toBe(true);
+    expect(columns.entityType.notNull).toBe(true);
+    expect(columns.entityId.notNull).toBe(true);
+    expect(columns.metadata.columnType).toBe('PgJsonb');
+    expect(columns.metadata.notNull).toBe(true);
+    expect(columns.createdAt.notNull).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
+    expect(getTableConfig(auditLogs).foreignKeys).toHaveLength(1);
   });
 
   test('user table has Better Auth string ID plus role and lga extensions', () => {

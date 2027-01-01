@@ -26,6 +26,8 @@ import {
   type TraceabilityResponse,
   type TraceabilityRow,
 } from './batches.util';
+import { AuditService } from '../audit/audit.service';
+import type { UserRole } from '../db/schema';
 import { resolveFreshnessThresholds } from './freshness.util';
 
 @Injectable()
@@ -33,10 +35,15 @@ export class BatchesService {
   constructor(
     private readonly batchesRepository: BatchesRepository = new BatchesRepository(),
     private readonly productsRepository: ProductsRepository = new ProductsRepository(),
+    private readonly auditService: AuditService = new AuditService(),
   ) {}
 
   /** Create a farmer-owned batch, defaulting expiry from the product shelf life. */
-  async create(ownerId: string, input: CreateBatchInput): Promise<BatchResponse> {
+  async create(
+    ownerId: string,
+    input: CreateBatchInput,
+    actorRole: UserRole = 'FARMER',
+  ): Promise<BatchResponse> {
     const product = await this.productsRepository.findById(input.productId);
 
     if (!product) {
@@ -74,6 +81,19 @@ export class BatchesService {
     if (!created) {
       throw new Error('Failed to create batch');
     }
+
+    await this.auditService.log({
+      actorId: ownerId,
+      actorRole,
+      action: 'BATCH_CREATED',
+      entityType: 'batch',
+      entityId: created.id,
+      metadata: {
+        productId: created.productId,
+        quantityAvailable: created.quantityAvailable,
+        unitPriceKobo: created.unitPriceKobo,
+      },
+    });
 
     return toBatchResponse(created, { now });
   }
@@ -187,7 +207,12 @@ export class BatchesService {
   }
 
   /** Update price and/or quantity on an owned batch. Shelf-life timestamps stay immutable. */
-  async update(id: string, ownerId: string, input: UpdateBatchInput): Promise<BatchResponse> {
+  async update(
+    id: string,
+    ownerId: string,
+    input: UpdateBatchInput,
+    actorRole: UserRole = 'FARMER',
+  ): Promise<BatchResponse> {
     const existing = await this.batchesRepository.findById(id);
 
     if (!existing) {
@@ -215,6 +240,19 @@ export class BatchesService {
     if (!updated) {
       throw new NotFoundException('Batch not found');
     }
+
+    await this.auditService.log({
+      actorId: ownerId,
+      actorRole,
+      action: 'BATCH_UPDATED',
+      entityType: 'batch',
+      entityId: updated.id,
+      metadata: {
+        changedFields: Object.keys(input),
+        quantityAvailable: updated.quantityAvailable,
+        unitPriceKobo: updated.unitPriceKobo,
+      },
+    });
 
     return toBatchResponse(updated, { now });
   }

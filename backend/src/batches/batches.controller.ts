@@ -65,7 +65,7 @@ export class BatchesController {
     @CurrentUser() currentUser: PublicUser,
     @Body(new ZodValidationPipe(createBatchSchema)) body: CreateBatchInput,
   ): Promise<BatchResponse> {
-    return this.batchesService.create(currentUser.id, body);
+    return this.batchesService.create(currentUser.id, body, currentUser.role);
   }
 
   @Get('mine')
@@ -191,7 +191,7 @@ export class BatchesController {
     @CurrentUser() currentUser: PublicUser,
     @Body(new ZodValidationPipe(updateBatchSchema)) body: UpdateBatchInput,
   ): Promise<BatchResponse> {
-    return this.batchesService.update(params.id, currentUser.id, body);
+    return this.batchesService.update(params.id, currentUser.id, body, currentUser.role);
   }
 
   @Get(':id/traceability')

@@ -8,6 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
+import { AuditService } from '../audit/audit.service';
 import { CURRENCY } from '../common/currency';
 import type { OrderStatus, OrderType, PaymentMethod, UserRole } from '../db/schema';
 import type {
@@ -69,7 +70,10 @@ interface CreateOrderParams {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly ordersRepository: OrdersRepository = new OrdersRepository()) {}
+  constructor(
+    private readonly ordersRepository: OrdersRepository = new OrdersRepository(),
+    private readonly auditService: AuditService = new AuditService(),
+  ) {}
 
   /**
    * Create a wholesale order (DISTRIBUTOR -> single FARMER seller) inside one
@@ -237,7 +241,8 @@ export class OrdersService {
     actorId: string,
     targetStatus: OrderStatus,
   ): Promise<OrderResponse> {
-    return this.ordersRepository.withTransaction(async (tx) => {
+    let actorRole: UserRole | undefined;
+    const result = await this.ordersRepository.withTransaction(async (tx) => {
       const order = await tx.lockOrderById(orderId);
 
       if (!order) {
@@ -249,6 +254,7 @@ export class OrdersService {
       if (!actor) {
         throw new UnauthorizedException('Authenticated user not found');
       }
+      actorRole = actor.role;
 
       let transition: ReturnType<typeof resolveOrderStatusTransition>;
       try {
@@ -315,5 +321,16 @@ export class OrdersService {
 
       return toOrderResponse(updatedOrder, items);
     });
+
+    await this.auditService.log({
+      actorId,
+      actorRole,
+      action: 'ORDER_STATUS_CHANGED',
+      entityType: 'order',
+      entityId: orderId,
+      metadata: { status: result.status },
+    });
+
+    return result;
   }
 }
