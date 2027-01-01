@@ -16,6 +16,9 @@ export const user = pgTable('user', {
   role: userRoleEnum('role').notNull().default('CUSTOMER'),
   lga: text('lga').notNull(),
   isSuspended: boolean('is_suspended').notNull().default(false),
+  verificationStatus: text('verification_status').default('PENDING' as const), // 'PENDING' | 'VERIFIED' | 'REJECTED'
+  verificationNotes: text('verification_notes'),
+  suspensionReason: text('suspension_reason'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

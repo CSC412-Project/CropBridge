@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  boolean,
   check,
   index,
   integer,
@@ -37,6 +38,8 @@ export const batches = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    isFlagged: boolean('is_flagged').default(false),
+    flagReason: text('flag_reason'),
   },
   (table) => [
     check('batches_quantity_available_non_negative', sql`${table.quantityAvailable} >= 0`),

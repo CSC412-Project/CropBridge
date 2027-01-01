@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AlertsModule } from './alerts/alerts.module';
 import { AuditModule } from './audit/audit.module';
+import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { BatchesModule } from './batches/batches.module';
 import { RawJsonExceptionFilter } from './common/errors/raw-json-exception.filter';
@@ -25,6 +26,7 @@ import { UsersModule } from './users/users.module';
     }),
     DatabaseModule,
     AuditModule,
+    AdminModule,
     AuthModule,
     UsersModule,
     AlertsModule,
