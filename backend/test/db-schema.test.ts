@@ -51,7 +51,9 @@ describe('Drizzle schema tables', () => {
     expect(columns.role.hasDefault).toBe(true);
     expect(columns.role.columnType).toBe('PgEnumColumn');
     expect(columns.lga.notNull).toBe(true);
-    expect(userRoleEnum.enumValues).toEqual(['FARMER', 'DISTRIBUTOR', 'CUSTOMER']);
+    expect(columns.isSuspended.notNull).toBe(true);
+    expect(columns.isSuspended.hasDefault).toBe(true);
+    expect(userRoleEnum.enumValues).toEqual(['FARMER', 'DISTRIBUTOR', 'CUSTOMER', 'ADMIN']);
   });
 
   test('Better Auth auxiliary tables use string IDs and timestamptz columns', () => {

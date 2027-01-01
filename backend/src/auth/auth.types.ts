@@ -13,6 +13,7 @@ export interface PublicUser {
   image: string | null;
   role: UserRole;
   lga: AkwaIbomLga;
+  isSuspended?: boolean;
   createdAt: Date | string;
   updatedAt: Date | string;
 }
@@ -42,6 +43,7 @@ export interface UserMapperInput {
   image?: string | null;
   role: unknown;
   lga: unknown;
+  isSuspended?: unknown;
   createdAt?: Date | string;
   updatedAt?: Date | string;
 }
@@ -56,6 +58,7 @@ export function toPublicUser(raw: UserMapperInput): PublicUser {
     image: raw.image ?? null,
     role: userRoleSchema.parse(raw.role),
     lga: akwaIbomLgaSchema.parse(raw.lga),
+    isSuspended: Boolean(raw.isSuspended),
     createdAt: raw.createdAt ?? new Date(0),
     updatedAt: raw.updatedAt ?? raw.createdAt ?? new Date(0),
   };

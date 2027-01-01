@@ -6,6 +6,7 @@ import {
   resolveBetterAuthUrl,
   resolveTrustedOrigins,
   USER_ROLES,
+  publicSignupRoleSchema,
   userRoleSchema,
 } from '../src/auth/auth.config';
 import { akwaIbomLgaSchema } from '../src/common/lgas';
@@ -38,12 +39,13 @@ describe('Better Auth configuration', () => {
     );
   });
 
-  test('role schema accepts only the three CropBridge roles', () => {
-    expect(USER_ROLES).toEqual(['FARMER', 'DISTRIBUTOR', 'CUSTOMER']);
+  test('role schema includes ADMIN while public signup excludes it', () => {
+    expect(USER_ROLES).toEqual(['FARMER', 'DISTRIBUTOR', 'CUSTOMER', 'ADMIN']);
     for (const role of USER_ROLES) {
       expect(userRoleSchema.safeParse(role).success).toBe(true);
     }
-    for (const invalid of ['ADMIN', 'farmer', '', null]) {
+    expect(publicSignupRoleSchema.safeParse('ADMIN').success).toBe(false);
+    for (const invalid of ['farmer', '', null]) {
       expect(userRoleSchema.safeParse(invalid).success).toBe(false);
     }
   });
@@ -67,8 +69,9 @@ describe('Better Auth configuration', () => {
       expect(additionalFields?.role?.defaultValue).toBe('CUSTOMER');
       expect(additionalFields?.lga?.type).toBe('string');
       expect(additionalFields?.lga?.required).toBe(true);
-      expect(additionalFields?.role?.validator?.input).toBe(userRoleSchema);
+      expect(additionalFields?.role?.validator?.input).toBe(publicSignupRoleSchema);
       expect(additionalFields?.lga?.validator?.input).toBe(akwaIbomLgaSchema);
+      expect(additionalFields?.isSuspended?.defaultValue).toBe(false);
     } finally {
       await connection.pool.end();
     }

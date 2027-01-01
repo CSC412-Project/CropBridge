@@ -15,6 +15,13 @@
       "when": 1797870000000,
       "tag": "0001_allow_zero_price_order_items",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798828874178,
+      "tag": "0002_chunky_madame_masque",
+      "breakpoints": true
     }
   ]
 }

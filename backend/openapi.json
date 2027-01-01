@@ -107,8 +107,12 @@
                     },
                     "role": {
                       "type": "string",
-                      "enum": ["FARMER", "DISTRIBUTOR", "CUSTOMER"],
+                      "enum": ["FARMER", "DISTRIBUTOR", "CUSTOMER", "ADMIN"],
                       "example": "FARMER"
+                    },
+                    "isSuspended": {
+                      "type": "boolean",
+                      "example": false
                     },
                     "lga": {
                       "type": "string",
@@ -261,8 +265,12 @@
                     },
                     "role": {
                       "type": "string",
-                      "enum": ["FARMER", "DISTRIBUTOR", "CUSTOMER"],
+                      "enum": ["FARMER", "DISTRIBUTOR", "CUSTOMER", "ADMIN"],
                       "example": "FARMER"
+                    },
+                    "isSuspended": {
+                      "type": "boolean",
+                      "example": false
                     },
                     "lga": {
                       "type": "string",
@@ -2261,6 +2269,405 @@
         "tags": ["batches"]
       }
     },
+    "/api/v1/products": {
+      "get": {
+        "operationId": "ProductsController_list",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Case-insensitive search across name, local name, and category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Exact (case-insensitive) product category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "heritage",
+            "required": false,
+            "in": "query",
+            "description": "When true, return only Akwa Ibom heritage foods",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw JSON array of products",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "Afang"
+                      },
+                      "localName": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Afang"
+                      },
+                      "category": {
+                        "type": "string",
+                        "example": "Leafy Vegetables"
+                      },
+                      "imageUrl": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "/images/products/afang.jpg"
+                      },
+                      "isHeritage": {
+                        "type": "boolean",
+                        "example": true
+                      },
+                      "story": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "prepGuide": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "storageTips": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "defaultShelfLifeHours": {
+                        "type": "integer",
+                        "example": 48
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "category",
+                      "isHeritage",
+                      "defaultShelfLifeHours",
+                      "createdAt",
+                      "updatedAt"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Raw JSON validation error"
+          }
+        },
+        "summary": "List crops and traditional foods with optional awareness filters",
+        "tags": ["products"]
+      }
+    },
+    "/api/v1/products/{id}": {
+      "get": {
+        "operationId": "ProductsController_getById",
+        "parameters": [
+          {
+            "name": "lga",
+            "required": false,
+            "in": "query",
+            "description": "Filter linked retail stock to one Akwa Ibom LGA",
+            "schema": {
+              "enum": [
+                "Abak",
+                "Eastern Obolo",
+                "Eket",
+                "Esit Eket",
+                "Essien Udim",
+                "Etim Ekpo",
+                "Etinan",
+                "Ibeno",
+                "Ibesikpo Asutan",
+                "Ibiono Ibom",
+                "Ika",
+                "Ikono",
+                "Ikot Abasi",
+                "Ikot Ekpene",
+                "Ini",
+                "Itu",
+                "Mbo",
+                "Mkpat Enin",
+                "Nsit Atai",
+                "Nsit Ibom",
+                "Nsit Ubium",
+                "Obot Akara",
+                "Okobo",
+                "Onna",
+                "Oron",
+                "Oruk Anam",
+                "Udung Uko",
+                "Ukanafun",
+                "Uruan",
+                "Urue-Offong/Oruko",
+                "Uyo"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw JSON product with heritage content and FEFO retail stock",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string",
+                      "example": "Afang"
+                    },
+                    "localName": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "Afang"
+                    },
+                    "category": {
+                      "type": "string",
+                      "example": "Leafy Vegetables"
+                    },
+                    "imageUrl": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "/images/products/afang.jpg"
+                    },
+                    "isHeritage": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "story": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "prepGuide": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "storageTips": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "defaultShelfLifeHours": {
+                      "type": "integer",
+                      "example": 48
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "retailStock": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "ownerId": {
+                            "type": "string"
+                          },
+                          "ownerName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "sourceBatchId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Eket"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "example": "bundle"
+                          },
+                          "quantityAvailable": {
+                            "type": "integer",
+                            "example": 20
+                          },
+                          "harvestedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "hoursLeft": {
+                            "type": "number",
+                            "example": 42.5
+                          },
+                          "freshnessStatus": {
+                            "type": "string",
+                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                          },
+                          "discountPercent": {
+                            "type": "number",
+                            "example": 20
+                          },
+                          "unitPriceKobo": {
+                            "type": "integer",
+                            "example": 250000
+                          },
+                          "effectiveUnitPriceKobo": {
+                            "type": "integer",
+                            "example": 200000
+                          },
+                          "unitPrice": {
+                            "type": "number",
+                            "example": 2500
+                          },
+                          "effectiveUnitPrice": {
+                            "type": "number",
+                            "example": 2000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "isBuyable": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "productId",
+                          "ownerId",
+                          "ownerName",
+                          "lga",
+                          "unit",
+                          "quantityAvailable",
+                          "harvestedAt",
+                          "expiresAt",
+                          "hoursLeft",
+                          "freshnessStatus",
+                          "discountPercent",
+                          "unitPrice",
+                          "effectiveUnitPrice",
+                          "currency",
+                          "isBuyable"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "category",
+                    "isHeritage",
+                    "defaultShelfLifeHours",
+                    "createdAt",
+                    "updatedAt",
+                    "retailStock"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Raw JSON validation error"
+          },
+          "404": {
+            "description": "Product not found"
+          }
+        },
+        "summary": "Get a product with heritage content and currently buyable distributor retail stock",
+        "tags": ["products"]
+      }
+    },
     "/api/v1/orders/wholesale": {
       "post": {
         "operationId": "OrdersController_createWholesale",
@@ -3440,405 +3847,6 @@
         ],
         "summary": "Transition a WHOLESALE (FARMER seller / DISTRIBUTOR buyer) or RETAIL (DISTRIBUTOR seller / CUSTOMER buyer) order; wholesale delivery spawns traced child batches and every cancel restores stock once",
         "tags": ["orders"]
-      }
-    },
-    "/api/v1/products": {
-      "get": {
-        "operationId": "ProductsController_list",
-        "parameters": [
-          {
-            "name": "search",
-            "required": false,
-            "in": "query",
-            "description": "Case-insensitive search across name, local name, and category",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "category",
-            "required": false,
-            "in": "query",
-            "description": "Exact (case-insensitive) product category",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "heritage",
-            "required": false,
-            "in": "query",
-            "description": "When true, return only Akwa Ibom heritage foods",
-            "schema": {
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Raw JSON array of products",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "name": {
-                        "type": "string",
-                        "example": "Afang"
-                      },
-                      "localName": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "Afang"
-                      },
-                      "category": {
-                        "type": "string",
-                        "example": "Leafy Vegetables"
-                      },
-                      "imageUrl": {
-                        "type": "string",
-                        "nullable": true,
-                        "example": "/images/products/afang.jpg"
-                      },
-                      "isHeritage": {
-                        "type": "boolean",
-                        "example": true
-                      },
-                      "story": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "prepGuide": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "storageTips": {
-                        "type": "string",
-                        "nullable": true
-                      },
-                      "defaultShelfLifeHours": {
-                        "type": "integer",
-                        "example": 48
-                      },
-                      "createdAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      },
-                      "updatedAt": {
-                        "type": "string",
-                        "format": "date-time"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "name",
-                      "category",
-                      "isHeritage",
-                      "defaultShelfLifeHours",
-                      "createdAt",
-                      "updatedAt"
-                    ]
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Raw JSON validation error"
-          }
-        },
-        "summary": "List crops and traditional foods with optional awareness filters",
-        "tags": ["products"]
-      }
-    },
-    "/api/v1/products/{id}": {
-      "get": {
-        "operationId": "ProductsController_getById",
-        "parameters": [
-          {
-            "name": "lga",
-            "required": false,
-            "in": "query",
-            "description": "Filter linked retail stock to one Akwa Ibom LGA",
-            "schema": {
-              "enum": [
-                "Abak",
-                "Eastern Obolo",
-                "Eket",
-                "Esit Eket",
-                "Essien Udim",
-                "Etim Ekpo",
-                "Etinan",
-                "Ibeno",
-                "Ibesikpo Asutan",
-                "Ibiono Ibom",
-                "Ika",
-                "Ikono",
-                "Ikot Abasi",
-                "Ikot Ekpene",
-                "Ini",
-                "Itu",
-                "Mbo",
-                "Mkpat Enin",
-                "Nsit Atai",
-                "Nsit Ibom",
-                "Nsit Ubium",
-                "Obot Akara",
-                "Okobo",
-                "Onna",
-                "Oron",
-                "Oruk Anam",
-                "Udung Uko",
-                "Ukanafun",
-                "Uruan",
-                "Urue-Offong/Oruko",
-                "Uyo"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Raw JSON product with heritage content and FEFO retail stock",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "name": {
-                      "type": "string",
-                      "example": "Afang"
-                    },
-                    "localName": {
-                      "type": "string",
-                      "nullable": true,
-                      "example": "Afang"
-                    },
-                    "category": {
-                      "type": "string",
-                      "example": "Leafy Vegetables"
-                    },
-                    "imageUrl": {
-                      "type": "string",
-                      "nullable": true,
-                      "example": "/images/products/afang.jpg"
-                    },
-                    "isHeritage": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "story": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "prepGuide": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "storageTips": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "defaultShelfLifeHours": {
-                      "type": "integer",
-                      "example": 48
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "updatedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "retailStock": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "productId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "ownerId": {
-                            "type": "string"
-                          },
-                          "ownerName": {
-                            "type": "string",
-                            "example": "Idongesit Effiong"
-                          },
-                          "sourceBatchId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "nullable": true
-                          },
-                          "lga": {
-                            "type": "string",
-                            "enum": [
-                              "Abak",
-                              "Eastern Obolo",
-                              "Eket",
-                              "Esit Eket",
-                              "Essien Udim",
-                              "Etim Ekpo",
-                              "Etinan",
-                              "Ibeno",
-                              "Ibesikpo Asutan",
-                              "Ibiono Ibom",
-                              "Ika",
-                              "Ikono",
-                              "Ikot Abasi",
-                              "Ikot Ekpene",
-                              "Ini",
-                              "Itu",
-                              "Mbo",
-                              "Mkpat Enin",
-                              "Nsit Atai",
-                              "Nsit Ibom",
-                              "Nsit Ubium",
-                              "Obot Akara",
-                              "Okobo",
-                              "Onna",
-                              "Oron",
-                              "Oruk Anam",
-                              "Udung Uko",
-                              "Ukanafun",
-                              "Uruan",
-                              "Urue-Offong/Oruko",
-                              "Uyo"
-                            ],
-                            "example": "Eket"
-                          },
-                          "unit": {
-                            "type": "string",
-                            "example": "bundle"
-                          },
-                          "quantityAvailable": {
-                            "type": "integer",
-                            "example": 20
-                          },
-                          "harvestedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "expiresAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "hoursLeft": {
-                            "type": "number",
-                            "example": 42.5
-                          },
-                          "freshnessStatus": {
-                            "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
-                          },
-                          "discountPercent": {
-                            "type": "number",
-                            "example": 20
-                          },
-                          "unitPriceKobo": {
-                            "type": "integer",
-                            "example": 250000
-                          },
-                          "effectiveUnitPriceKobo": {
-                            "type": "integer",
-                            "example": 200000
-                          },
-                          "unitPrice": {
-                            "type": "number",
-                            "example": 2500
-                          },
-                          "effectiveUnitPrice": {
-                            "type": "number",
-                            "example": 2000
-                          },
-                          "currency": {
-                            "type": "string",
-                            "enum": ["NGN"],
-                            "example": "NGN"
-                          },
-                          "isBuyable": {
-                            "type": "boolean",
-                            "example": true
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          },
-                          "updatedAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "productId",
-                          "ownerId",
-                          "ownerName",
-                          "lga",
-                          "unit",
-                          "quantityAvailable",
-                          "harvestedAt",
-                          "expiresAt",
-                          "hoursLeft",
-                          "freshnessStatus",
-                          "discountPercent",
-                          "unitPrice",
-                          "effectiveUnitPrice",
-                          "currency",
-                          "isBuyable"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "category",
-                    "isHeritage",
-                    "defaultShelfLifeHours",
-                    "createdAt",
-                    "updatedAt",
-                    "retailStock"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Raw JSON validation error"
-          },
-          "404": {
-            "description": "Product not found"
-          }
-        },
-        "summary": "Get a product with heritage content and currently buyable distributor retail stock",
-        "tags": ["products"]
       }
     }
   },

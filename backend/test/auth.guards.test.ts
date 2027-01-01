@@ -97,6 +97,19 @@ describe('AuthGuard', () => {
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(called).toBe(false);
   });
+
+  test('rejects a suspended authenticated user with 403', async () => {
+    const fakeAuthService = {
+      getSession: async () => ({
+        user: { ...makeUser('CUSTOMER'), isSuspended: true },
+        session: {},
+      }),
+    } as unknown as AuthService;
+    const guard = new AuthGuard(fakeAuthService);
+    const { context } = makeContext();
+
+    await expect(guard.canActivate(context)).rejects.toBeInstanceOf(ForbiddenException);
+  });
 });
 
 class RoleProtectedController {

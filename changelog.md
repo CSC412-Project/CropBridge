@@ -29,6 +29,36 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2027-01-01] CB-17 — `ADMIN` Role Expansion & Self-Signup Protection (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Added `ADMIN` to the canonical role enum and Better Auth user model, with a persisted `is_suspended` flag. Public signup accepts only `FARMER`, `DISTRIBUTOR`, or `CUSTOMER`, while `AuthGuard` rejects suspended sessions with HTTP 403.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/auth.ts`
+  - `backend/src/auth/auth.config.ts`
+  - `backend/src/auth/auth.types.ts`
+  - `backend/src/auth/guards/auth.guard.ts`
+  - `backend/src/users/users.docs.ts`
+  - `backend/drizzle/0002_chunky_madame_masque.sql`
+  - `backend/drizzle/meta/0002_snapshot.json`
+  - `backend/drizzle/meta/_journal.json`
+  - `backend/openapi.json`
+  - `backend/test/auth.config.test.ts`
+  - `backend/test/auth.guards.test.ts`
+  - `backend/test/db-schema.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (227 pass, 0 fail, 2,494 expect calls across 29 files)
+  - `bun lint`: PASS (No problems in 100 files)
+  - `bun fmt`: PASS (0 files changed on final run; 109 unchanged)
+  - `bun run db:migrate`: PASS against a disposable PostgreSQL cluster on port 55437
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `publicSignupRoleSchema` deliberately excludes `ADMIN`; seed scripts or a database administrator must assign `ADMIN`.
+  - The configured PostgreSQL service at `/var/run/postgresql:5432` was unavailable, so migration verification used and discarded an isolated `/tmp` PostgreSQL cluster.
+
 ## [2026-12-25] Backend Separation-of-Concerns Refactor
 
 - **Agent / Tool:** OpenCode

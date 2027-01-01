@@ -8,11 +8,13 @@ import { BETTER_AUTH_BASE_PATH } from './auth.paths';
 
 export { BETTER_AUTH_BASE_PATH };
 
-export const USER_ROLES = ['FARMER', 'DISTRIBUTOR', 'CUSTOMER'] as const;
+export const USER_ROLES = ['FARMER', 'DISTRIBUTOR', 'CUSTOMER', 'ADMIN'] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const userRoleSchema = z.enum(USER_ROLES);
+/** Roles that may be requested through public email/password signup. */
+export const publicSignupRoleSchema = z.enum(['FARMER', 'DISTRIBUTOR', 'CUSTOMER']);
 
 export type BetterAuthEnvironment = Record<string, string | undefined>;
 
@@ -70,7 +72,7 @@ export function createBetterAuth(db: Database, env: BetterAuthEnvironment = proc
           required: false,
           defaultValue: 'CUSTOMER',
           validator: {
-            input: userRoleSchema,
+            input: publicSignupRoleSchema,
           },
         },
         lga: {
@@ -79,6 +81,12 @@ export function createBetterAuth(db: Database, env: BetterAuthEnvironment = proc
           validator: {
             input: akwaIbomLgaSchema,
           },
+        },
+        isSuspended: {
+          type: 'boolean',
+          required: false,
+          defaultValue: false,
+          validator: { input: z.boolean() },
         },
       },
     },
