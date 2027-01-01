@@ -29,6 +29,13 @@
       "when": 1798829298513,
       "tag": "0003_third_blue_shield",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798829869058,
+      "tag": "0004_aspiring_shadow_king",
+      "breakpoints": true
     }
   ]
 }

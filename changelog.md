@@ -29,6 +29,56 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2027-01-01] CB-19 — Farmer Onboarding Profile & Listing Gate (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** PostgreSQL became reachable, so the generated farmer-profile migration was applied successfully and CB-19 completed its final verification pass.
+- **Files Created / Modified:**
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:migrate`: PASS (migrations applied successfully)
+  - `bun test`: PASS (236 pass, 0 fail, 2,674 expect calls across 31 files)
+  - `bun lint`: PASS (No problems in 112 files)
+  - `bun fmt`: PASS (0 files changed; 123 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-19 is complete; the next eligible feature is CB-20.
+
+## [2027-01-01] CB-19 — Farmer Onboarding Profile & Listing Gate (`blocked`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Added the farmer onboarding profile schema, repository, service, FARMER-only profile endpoints, audit logging, and the batch-creation gate requiring completed onboarding and (by default) verified status. Generated the `farmer_profiles` migration, updated the OpenAPI contract, and added focused schema, service, gate, and DB-schema coverage.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/farmer-profiles.ts`
+  - `backend/src/db/schema/index.ts`
+  - `backend/src/farmers/`
+  - `backend/src/app.module.ts`
+  - `backend/src/batches/batches.module.ts`
+  - `backend/src/batches/batches.service.ts`
+  - `backend/.env.example`
+  - `backend/drizzle/0004_aspiring_shadow_king.sql`
+  - `backend/drizzle/meta/0004_snapshot.json`
+  - `backend/drizzle/meta/_journal.json`
+  - `backend/openapi.json`
+  - `backend/test/farmer-profiles.unit.test.ts`
+  - `backend/test/db-schema.test.ts`
+  - `backend/test/openapi.contract.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated migration)
+  - `bun run db:migrate`: BLOCKED (`127.0.0.1:5432` unavailable; `pg_isready` reported no response)
+  - `bun test`: PASS (236 pass, 0 fail, 2,674 expect calls across 31 files)
+  - `bun lint`: PASS (No problems in 112 files)
+  - `bun fmt`: PASS (0 files changed; 123 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Apply the generated migration when PostgreSQL is reachable, then move CB-19 to `completed` after rerunning the mandatory gates.
+  - `POST /api/v1/batches` now rejects farmers without a completed profile or `VERIFIED` status when `REQUIRE_FARMER_VERIFICATION` is unset/true.
+
 ## [2027-01-01] CB-18 — Append-Only `audit_logs` Table & Shared `AuditService` (`completed`)
 
 - **Agent / Tool:** Codex

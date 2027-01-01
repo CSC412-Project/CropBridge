@@ -6,6 +6,7 @@ import {
   account,
   auditLogs,
   batches,
+  farmerProfiles,
   orderItems,
   orders,
   paymentMethodEnum,
@@ -24,7 +25,7 @@ function hasTimezone(column: object): boolean {
 }
 
 describe('Drizzle schema tables', () => {
-  test('defines all 9 Better Auth, audit and domain tables', () => {
+  test('defines all 10 Better Auth, audit and domain tables', () => {
     const names = [
       user,
       session,
@@ -35,6 +36,7 @@ describe('Drizzle schema tables', () => {
       batches,
       orders,
       orderItems,
+      farmerProfiles,
     ].map((table) => getTableConfig(table).name);
 
     expect(names).toEqual([
@@ -47,7 +49,19 @@ describe('Drizzle schema tables', () => {
       'batches',
       'orders',
       'order_items',
+      'farmer_profiles',
     ]);
+  });
+
+  test('farmer profiles track onboarding and verification with typed storage fields', () => {
+    const columns = getTableColumns(farmerProfiles);
+    expect(columns.userId.primary).toBe(true);
+    expect(columns.farmName.notNull).toBe(true);
+    expect(columns.storageAvailable.columnType).toBe('PgEnumColumn');
+    expect(columns.primaryCrops.columnType).toBe('PgJsonb');
+    expect(columns.verificationStatus.hasDefault).toBe(true);
+    expect(columns.onboardingCompleted.hasDefault).toBe(true);
+    expect(getTableConfig(farmerProfiles).foreignKeys).toHaveLength(2);
   });
 
   test('audit logs are append-only records with nullable actor and JSON metadata', () => {

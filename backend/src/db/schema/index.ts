@@ -3,3 +3,4 @@ export * from './audit-logs';
 export * from './batches';
 export * from './orders';
 export * from './products';
+export * from './farmer-profiles';

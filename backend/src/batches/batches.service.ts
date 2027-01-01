@@ -29,6 +29,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { UserRole } from '../db/schema';
 import { resolveFreshnessThresholds } from './freshness.util';
+import { FarmerProfilesService } from '../farmers/farmer-profiles.service';
 
 @Injectable()
 export class BatchesService {
@@ -36,6 +37,7 @@ export class BatchesService {
     private readonly batchesRepository: BatchesRepository = new BatchesRepository(),
     private readonly productsRepository: ProductsRepository = new ProductsRepository(),
     private readonly auditService: AuditService = new AuditService(),
+    private readonly farmerProfilesService: FarmerProfilesService = new FarmerProfilesService(),
   ) {}
 
   /** Create a farmer-owned batch, defaulting expiry from the product shelf life. */
@@ -44,6 +46,7 @@ export class BatchesService {
     input: CreateBatchInput,
     actorRole: UserRole = 'FARMER',
   ): Promise<BatchResponse> {
+    await this.farmerProfilesService.assertCanList(ownerId);
     const product = await this.productsRepository.findById(input.productId);
 
     if (!product) {
