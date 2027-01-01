@@ -66,6 +66,12 @@ const EXPECTED_OPERATIONS: Record<string, string[]> = {
   '/api/v1/orders/{id}': ['get'],
   '/api/v1/orders/{id}/status': ['patch'],
   '/api/v1/alerts/expiring': ['get'],
+  '/api/v1/admin/verifications': ['get'],
+  '/api/v1/admin/farmers/{userId}/verify': ['patch'],
+  '/api/v1/admin/distributors/{userId}/verify': ['patch'],
+  '/api/v1/admin/users/{userId}/suspend': ['patch'],
+  '/api/v1/admin/batches/{id}/flag': ['patch'],
+  '/api/v1/admin/audit-logs': ['get'],
 };
 
 const PUBLIC_OPERATIONS = new Set([

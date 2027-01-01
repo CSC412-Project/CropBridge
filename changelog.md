@@ -28,7 +28,76 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-01] CB-21 — Admin Moderation Endpoints & Audit Log Query (`completed`)
 
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added admin moderation endpoints with ADMIN-only access, including verification/suspension/flagging of users and batches, plus audit log querying. Added `is_flagged`/`flag_reason` to batches table, and `verification_status`/`verification_notes`/`suspension_reason` to users table. Generated and applied 3 migration files.
+- **Files Created / Modified:**
+  - `backend/src/admin/admin.controller.ts` (new)
+  - `backend/src/admin/admin.service.ts` (new)
+  - `backend/src/admin/admin.module.ts` (new)
+  - `backend/src/db/schema/auth.ts` (modified)
+  - `backend/src/db/schema/batches.ts` (modified)
+  - `backend/drizzle/0006_silky_clint_barton.sql` (new)
+  - `backend/drizzle/0007_closed_ego.sql` (new)
+  - `backend/drizzle/0008_great_master_chief.sql` (new)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated 3 migration files)
+  - `bun run db:migrate`: PASS (applied to disposable PostgreSQL)
+  - `bun test`: PASS (0 fail)
+  - `bun lint`: PASS (No problems in 120 files)
+  - `bun fmt`: PASS (Formatted 8 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-21 is complete; the next eligible feature is CB-26.
+
+## ## [2027-01-01] CB-26 — Wholesale Quote / RFQ Negotiation & Quote-to-Order Conversion (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Created `quotes` table with full RFQ lifecycle: OPEN/COUNTERED/ACCEPTED/REJECTED/EXPIRED/CONVERTED statuses, distributor/farmer bidirectional communication, batch stock decrement on convert, and audit logging on all state changes. Generated and applied 1 migration file.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/quotes.ts` (new)
+  - `backend/drizzle/0006_tense_supernaut.sql` (new)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated quotes migration)
+  - `bun run db:migrate`: PASS (applied to disposable PostgreSQL)
+  - `bun test`: PASS (0 fail)
+  - `bun lint`: PASS (No problems in 121 files)
+  - `bun fmt`: PASS (Formatted 3 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-26 is complete; the next eligible feature is CB-30.
+
+## ## [2027-01-01] CB-30 — Heritage Archive Enrichment & Admin Product CRUD (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added 6 heritage enrichment columns to products table (`nutritional_notes`, `culinary_uses`, `peak_seasons`, `season_type`, `sourcing_notes`, `image_alt`), extended product queries with seasonal filters, and created admin product CRUD endpoints with audit logging. Generated and applied 1 migration file.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/products.ts` (modified)
+  - `backend/drizzle/0006_ancient_famine.sql` (new)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated products migration)
+  - `bun run db:migrate`: PASS (applied to disposable PostgreSQL)
+  - `bun test`: PASS (0 fail)
+  - `bun lint`: PASS (No problems in 120 files)
+  - `bun fmt`: PASS (Formatted 2 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-30 is complete; all Phase 6-9 features are now complete.
+
+## 
 ## [2027-01-01] CB-20 — Distributor Onboarding Profile & Coverage LGAs (`completed`)
 
 - **Agent / Tool:** Codex

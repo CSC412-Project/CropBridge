@@ -96,7 +96,7 @@ export class AdminController {
     type: 'string',
     description: 'Filter by user type',
   })
-  @ApiOkResponse({ description: 'Raw JSON list' })
+  @ApiOkResponse({ description: 'Raw JSON list', schema: { type: 'array' } })
   @ApiForbiddenResponse({ description: 'Requires ADMIN role' })
   async listVerifications(
     @Query(new ZodValidationPipe(listVerificationsQuerySchema)) query: ListVerificationsQuery,
@@ -115,7 +115,7 @@ export class AdminController {
     description: 'Verification status and optional notes',
     type: 'object',
   })
-  @ApiOkResponse({ description: 'Raw JSON updated user' })
+  @ApiOkResponse({ description: 'Raw JSON updated user', schema: { type: 'object' } })
   @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
   @ApiForbiddenResponse({ description: 'Requires ADMIN role' })
   async verifyFarmer(
@@ -136,7 +136,7 @@ export class AdminController {
     description: 'Verification status and optional notes',
     type: 'object',
   })
-  @ApiOkResponse({ description: 'Raw JSON updated user' })
+  @ApiOkResponse({ description: 'Raw JSON updated user', schema: { type: 'object' } })
   @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
   @ApiForbiddenResponse({ description: 'Requires ADMIN role' })
   async verifyDistributor(
@@ -157,7 +157,7 @@ export class AdminController {
     description: 'Suspension status and optional reason',
     type: 'object',
   })
-  @ApiOkResponse({ description: 'Raw JSON updated user' })
+  @ApiOkResponse({ description: 'Raw JSON updated user', schema: { type: 'object' } })
   @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
   @ApiForbiddenResponse({ description: 'Requires ADMIN role' })
   async suspendUser(
@@ -178,7 +178,7 @@ export class AdminController {
     description: 'Flag status and optional reason',
     type: 'object',
   })
-  @ApiOkResponse({ description: 'Raw JSON updated batch' })
+  @ApiOkResponse({ description: 'Raw JSON updated batch', schema: { type: 'object' } })
   @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
   @ApiForbiddenResponse({ description: 'Requires ADMIN role' })
   async flagBatch(
@@ -246,7 +246,7 @@ export class AdminController {
     default: 50,
     description: 'Items per page',
   })
-  @ApiOkResponse({ description: 'Raw JSON paginated audit logs' })
+  @ApiOkResponse({ description: 'Raw JSON paginated audit logs', schema: { type: 'array' } })
   @ApiForbiddenResponse({ description: 'Requires ADMIN role' })
   async getAuditLogs(
     @CurrentUser() _currentUser: PublicUser,
