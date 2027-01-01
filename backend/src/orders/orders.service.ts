@@ -10,6 +10,7 @@ import {
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
 import { AuditService } from '../audit/audit.service';
 import { CURRENCY } from '../common/currency';
+import { DistributorProfilesService } from '../distributors/distributor-profiles.service';
 import type { OrderStatus, OrderType, PaymentMethod, UserRole } from '../db/schema';
 import type {
   CreateRetailOrderInput,
@@ -73,6 +74,7 @@ export class OrdersService {
   constructor(
     private readonly ordersRepository: OrdersRepository = new OrdersRepository(),
     private readonly auditService: AuditService = new AuditService(),
+    private readonly distributorProfilesService: DistributorProfilesService = new DistributorProfilesService(),
   ) {}
 
   /**
@@ -80,6 +82,7 @@ export class OrdersService {
    * PostgreSQL transaction with `SELECT ... FOR UPDATE` batch locks.
    */
   async createWholesale(buyerId: string, input: CreateWholesaleOrderInput): Promise<OrderResponse> {
+    await this.distributorProfilesService.assertCanWholesale(buyerId);
     return this.createOrder({
       orderType: 'WHOLESALE',
       buyerId,

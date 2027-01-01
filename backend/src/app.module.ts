@@ -11,6 +11,7 @@ import { ZodValidationPipe } from './common/validation/zod-validation.pipe';
 import { DatabaseModule } from './db/database.module';
 import { HealthController } from './health/health.controller';
 import { FarmersModule } from './farmers/farmers.module';
+import { DistributorsModule } from './distributors/distributors.module';
 import { MetaController } from './meta/meta.controller';
 import { OrdersModule } from './orders/orders.module';
 import { ProductsModule } from './products/products.module';
@@ -31,6 +32,7 @@ import { UsersModule } from './users/users.module';
     OrdersModule,
     ProductsModule,
     FarmersModule,
+    DistributorsModule,
   ],
   controllers: [HealthController, MetaController],
   providers: [

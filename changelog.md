@@ -29,6 +29,37 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 
 ## Entries
 
+## [2027-01-01] CB-20 — Distributor Onboarding Profile & Coverage LGAs (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Added distributor onboarding profiles with strict Akwa Ibom coverage-LGA validation, distributor-only profile endpoints, audit logging, and a configurable onboarding/verification gate for wholesale orders. Generated and applied the `distributor_profiles` migration and refreshed the OpenAPI contract.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/distributor-profiles.ts`
+  - `backend/src/distributors/`
+  - `backend/src/orders/orders.service.ts`
+  - `backend/src/orders/orders.module.ts`
+  - `backend/src/app.module.ts`
+  - `backend/src/db/schema/index.ts`
+  - `backend/src/db/schema/distributor-profiles.ts`
+  - `backend/drizzle/0005_chemical_penance.sql`
+  - `backend/drizzle/meta/0005_snapshot.json`
+  - `backend/openapi.json`
+  - `backend/.env.example`
+  - `backend/test/distributor-profiles.unit.test.ts`
+  - `backend/test/openapi.contract.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated `0005_chemical_penance.sql`)
+  - `bun run db:migrate`: PASS (applied to disposable PostgreSQL cluster)
+  - `bun test`: PASS (240 pass, 0 fail, 2,830 expect calls across 32 files)
+  - `bun lint`: PASS (No problems in 120 files)
+  - `bun fmt`: PASS (0 files changed; 132 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-20 is complete; the next eligible feature is CB-21.
+
 ## [2027-01-01] CB-19 — Farmer Onboarding Profile & Listing Gate (`completed`)
 
 - **Agent / Tool:** Codex
