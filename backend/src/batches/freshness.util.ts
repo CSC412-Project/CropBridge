@@ -5,6 +5,10 @@ const MILLISECONDS_PER_HOUR = 3_600_000;
 
 export type FreshnessStatus = 'FRESH' | 'EXPIRING_SOON' | 'EXPIRED';
 
+export type SpoilageRisk = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'EXPIRED';
+
+export type DispatchPriority = 'NORMAL' | 'PRIORITY' | 'URGENT' | 'DO_NOT_DISPATCH';
+
 export interface FreshnessThresholds {
   /** Hours remaining at or below which a batch is considered expiring soon. */
   expiringSoonHours: number;
@@ -16,6 +20,8 @@ export interface BatchFreshnessInput {
   unitPriceKobo: number;
   expiresAt: Date;
   quantityAvailable: number;
+  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED';
+  actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null;
 }
 
 export interface BatchFreshness {
@@ -28,6 +34,9 @@ export interface BatchFreshness {
   effectiveUnitPrice: number;
   currency: CurrencyCode;
   isBuyable: boolean;
+  freshnessScore: number;
+  spoilageRisk: SpoilageRisk;
+  dispatchPriority: DispatchPriority;
 }
 
 function assertValidThresholds(thresholds: FreshnessThresholds): void {
@@ -118,6 +127,117 @@ export function computeEffectiveUnitPriceKobo(
   return Math.round((unitPriceKobo * (100 - discountPercent)) / 100);
 }
 
+function computeFreshnessScore(
+  hoursLeft: number,
+  freshnessStatus: FreshnessStatus,
+  thresholds: FreshnessThresholds,
+  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED',
+  actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null,
+): number {
+  if (freshnessStatus === 'EXPIRED') {
+    return 0;
+  }
+
+  let baseScore: number;
+
+  if (freshnessStatus === 'EXPIRING_SOON') {
+    // Score decreases from 100 at the threshold to 50 at 0 hours
+    const t = Math.max(0, hoursLeft / thresholds.expiringSoonHours);
+    baseScore = Math.round(100 * (1 - t) + 50 * t);
+  } else {
+    // FRESH: score decreases smoothly from 100 as hours remaining decreases
+    // A batch with >75% of shelf life remaining scores 100,
+    // while one with <25% remaining scores proportionally lower.
+    const defaultLife = thresholds.expiringSoonHours * 2; // approximate default shelf life
+    const t = Math.max(0, Math.min(1, 1 - hoursLeft / defaultLife));
+    baseScore = Math.round(100 * (1 - t));
+  }
+
+  // Apply storage penalty if actualStorage is warmer than storageNeeds
+  const storagePenalty = computeStoragePenalty(storageNeeds, actualStorage);
+  const score = Math.max(0, Math.min(100, baseScore - storagePenalty));
+
+  return score;
+}
+
+function computeStoragePenalty(
+  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED',
+  actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null,
+): number {
+  if (!actualStorage) {
+    return 0;
+  }
+
+  // Warmers are worse: AMBIENT > COOL_ROOM > CHILLED
+  const warmthRank: Record<'AMBIENT' | 'COOL_ROOM' | 'CHILLED', number> = {
+    AMBIENT: 3,
+    COOL_ROOM: 2,
+    CHILLED: 1,
+  };
+
+  const neededRank = warmthRank[storageNeeds];
+  const actualRank = warmthRank[actualStorage];
+
+  if (actualRank > neededRank) {
+    // actual storage is warmer than needed - apply penalty
+    return (actualRank - neededRank) * 15;
+  }
+
+  return 0;
+}
+
+function computeSpoilageRisk(
+  hoursLeft: number,
+  freshnessStatus: FreshnessStatus,
+  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED',
+  actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null,
+): SpoilageRisk {
+  if (freshnessStatus === 'EXPIRED') {
+    return 'EXPIRED';
+  }
+
+  if (freshnessStatus === 'EXPIRING_SOON') {
+    if (hoursLeft <= 0) {
+      return 'CRITICAL';
+    }
+    if (hoursLeft <= 12) {
+      return 'HIGH';
+    }
+    if (hoursLeft <= 24) {
+      return 'MEDIUM';
+    }
+    return 'LOW';
+  }
+
+  // FRESH status
+  if (hoursLeft <= 24) {
+    return 'HIGH';
+  }
+  if (hoursLeft <= 48) {
+    return 'MEDIUM';
+  }
+  if (actualStorage && computeStoragePenalty(storageNeeds, actualStorage) > 0) {
+    return 'MEDIUM';
+  }
+  return 'LOW';
+}
+
+function computeDispatchPriority(
+  spoilageRisk: SpoilageRisk,
+  freshnessStatus: FreshnessStatus,
+): DispatchPriority {
+  if (freshnessStatus === 'EXPIRED' || spoilageRisk === 'CRITICAL') {
+    return 'DO_NOT_DISPATCH';
+  }
+  if (spoilageRisk === 'HIGH') {
+    return 'URGENT';
+  }
+  if (spoilageRisk === 'MEDIUM') {
+    return 'PRIORITY';
+  }
+  return 'NORMAL';
+}
+
 /**
  * Compute all derived freshness, markdown, and NGN price fields for a batch on
  * read. Pure and zero-IO: no cron jobs or database writes required.
@@ -137,6 +257,23 @@ export function computeBatchFreshness(
     discountPercent,
   );
 
+  const freshnessScore = computeFreshnessScore(
+    hoursLeft,
+    freshnessStatus,
+    thresholds,
+    input.storageNeeds,
+    input.actualStorage,
+  );
+
+  const spoilageRisk = computeSpoilageRisk(
+    hoursLeft,
+    freshnessStatus,
+    input.storageNeeds,
+    input.actualStorage,
+  );
+
+  const dispatchPriority = computeDispatchPriority(spoilageRisk, freshnessStatus);
+
   return {
     hoursLeft,
     freshnessStatus,
@@ -147,5 +284,8 @@ export function computeBatchFreshness(
     effectiveUnitPrice: koboToNgn(effectiveUnitPriceKobo),
     currency: CURRENCY,
     isBuyable: input.quantityAvailable > 0 && rawHoursLeft > 0,
+    freshnessScore,
+    spoilageRisk,
+    dispatchPriority,
   };
 }

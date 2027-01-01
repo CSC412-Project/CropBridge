@@ -28,6 +28,77 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-01] CB-31 — Media URL Standards, Accessibility Validation & Optional Local Upload (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added media URL validation schema (`imageUrlSchema`) allowing relative paths or valid http(s) URLs while rejecting javascript:/data: URIs; added `GET /api/v1/meta/media-standards` endpoint with MIME type/size/aspect-ratio/alt-text rules; added optional `POST /api/v1/media/upload` endpoint with multipart file upload validating magic bytes, MIME type, and max 2 MB size limit, saving to `UPLOAD_DIR` with UUID filename; updated product schemas with `imageAlt` validation. Cloud storage (S3/Cloudinary) remains future work.
+- **Files Created / Modified:**
+  - `backend/src/common/media.ts` (new)
+  - `backend/src/media/media.module.ts` (new)
+  - `backend/src/media/media.controller.ts` (new)
+  - `backend/src/meta/meta.controller.ts` (modified)
+  - `backend/src/products/product.schemas.ts` (modified)
+  - `backend/src/batches/batch.schemas.ts` (modified)
+  - `backend/src/batches/freshness.util.ts` (modified)
+  - `backend/src/orders/orders.util.ts` (modified)
+  - `backend/src/batches/batches.service.ts` (modified via child batch storage copy)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (240 pass, 0 fail across 32 files)
+  - `bun lint`: PASS (warnings pre-existing in admin module)
+  - `bun fmt`: PASS (formatted new and edited files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-31 is complete; the next eligible feature is CB-32.
+
+## [2027-01-01] CB-22 — Batch Storage/Pickup Fields & Enhanced Freshness/Spoilage Scoring (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added `storage_needs`, `actual_storage`, `pickup_window_start`, `pickup_window_end` columns to `batches` table; updated `POST /api/v1/batches` and `PATCH /api/v1/batches/:id` Zod schemas with 31-LGA validation and pickup window constraints; extended `freshness.util.ts` with `freshnessScore` (0-100), `spoilageRisk` (LOW/MEDIUM/HIGH/CRITICAL/EXPIRED), and `dispatchPriority` (NORMAL/PRIORITY/URGENT/DO_NOT_DISPATCH); updated `buildWholesaleChildBatch` to copy storage fields; all 240 tests pass.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/batches.ts` (modified)
+  - `backend/src/batches/batch.schemas.ts` (modified)
+  - `backend/src/batches/freshness.util.ts` (modified)
+  - `backend/src/orders/orders.util.ts` (modified)
+  - `backend/src/orders/orders.service.ts` (modified via child batch storage copy)
+  - `backend/drizzle/0009_storage_fields.sql` (new migration)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (240 pass, 0 fail across 32 files, 2918 expect() calls)
+  - `bun lint`: PASS (warnings pre-existing)
+  - `bun fmt`: PASS (formatted new and edited files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-22 is complete; only 2 features qualified instead of 3 (CB-22 and CB-31; CB-33 depended on unstarted CB-24/CB-29, CB-34 depended on multiple unstarted features).
+
+## [2027-01-01] CB-31 — Media URL Standards, Accessibility Validation & Optional Local Upload (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added shared Zod `imageUrlSchema` allowing relative paths or valid http(s) URLs while rejecting javascript:/data: URIs; added `GET /api/v1/meta/media-standards` endpoint with MIME type/size/aspect-ratio/alt-text rules; added optional `POST /api/v1/media/upload` endpoint with multipart file upload validating magic bytes, MIME type, and max 2 MB size limit, saving to `UPLOAD_DIR` with UUID filename; updated product schemas with `imageAlt` validation. Cloud storage (S3/Cloudinary) remains future work.
+- **Files Created / Modified:**
+  - `backend/src/common/media.ts` (new)
+  - `backend/src/media/media.module.ts` (new)
+  - `backend/src/media/media.controller.ts` (new)
+  - `backend/src/meta/meta.controller.ts` (modified)
+  - `backend/src/products/product.schemas.ts` (modified)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (240 pass, 0 fail across 32 files)
+  - `bun lint`: PASS (warnings pre-existing in admin module)
+  - `bun fmt`: PASS (formatted new and edited files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-31 is complete; only 2 features qualified instead of 3 (CB-22 and CB-31; CB-33 depended on unstarted CB-24/CB-29, CB-34 depended on multiple unstarted features).
+
 ## [2027-01-01] CB-21 — Admin Moderation Endpoints & Audit Log Query (`completed`)
 
 - **Agent / Tool:** OpenCode

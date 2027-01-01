@@ -317,6 +317,10 @@ export interface ChildBatchSource {
   unit: string;
   harvestedAt: Date;
   expiresAt: Date;
+  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED';
+  actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null;
+  pickupWindowStart: Date | null;
+  pickupWindowEnd: Date | null;
 }
 
 export interface ChildBatchOrderItem {
@@ -334,7 +338,7 @@ export interface ChildBatchOwner {
  * Build a distributor-owned child batch row for a delivered wholesale order
  * item. Traceability is non-resetting: `sourceBatchId`, `harvestedAt` and
  * `expiresAt` are copied verbatim from the farmer's batch; only ownership, LGA,
- * quantity and purchase price change.
+ * quantity and purchase price change. Storage and pickup fields are also copied.
  */
 export function buildWholesaleChildBatch(
   item: ChildBatchOrderItem,
@@ -352,6 +356,10 @@ export function buildWholesaleChildBatch(
     unitPriceKobo: item.unitPriceAtPurchaseKobo,
     harvestedAt: new Date(sourceBatch.harvestedAt.getTime()),
     expiresAt: new Date(sourceBatch.expiresAt.getTime()),
+    storageNeeds: sourceBatch.storageNeeds,
+    actualStorage: sourceBatch.actualStorage,
+    pickupWindowStart: sourceBatch.pickupWindowStart,
+    pickupWindowEnd: sourceBatch.pickupWindowEnd,
     createdAt: now,
     updatedAt: now,
   };

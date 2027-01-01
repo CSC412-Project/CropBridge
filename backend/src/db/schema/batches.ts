@@ -40,6 +40,10 @@ export const batches = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
     isFlagged: boolean('is_flagged').default(false),
     flagReason: text('flag_reason'),
+    storageNeeds: text('storage_needs').default('AMBIENT'),
+    actualStorage: text('actual_storage'),
+    pickupWindowStart: timestamp('pickup_window_start', { withTimezone: true }),
+    pickupWindowEnd: timestamp('pickup_window_end', { withTimezone: true }),
   },
   (table) => [
     check('batches_quantity_available_non_negative', sql`${table.quantityAvailable} >= 0`),

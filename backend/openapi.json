@@ -71,6 +71,59 @@
         "tags": ["meta"]
       }
     },
+    "/api/v1/meta/media-standards": {
+      "get": {
+        "operationId": "MetaController_getMediaStandards",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Raw JSON with media standards: allowed MIME types, max upload size, aspect ratios, and alt-text rules",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "enum": ["NGN"],
+                      "example": "NGN"
+                    },
+                    "allowedMimeTypes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": ["image/jpeg", "image/png", "image/webp"]
+                    },
+                    "maxUploadSizeMb": {
+                      "type": "number",
+                      "example": 2
+                    },
+                    "recommendedAspectRatios": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      },
+                      "example": [1, 1.5, 2]
+                    },
+                    "altTextRules": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": ["Provide a concise description of the image content"]
+                    }
+                  },
+                  "required": ["currency"]
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get media upload standards and accessibility rules",
+        "tags": ["meta"]
+      }
+    },
     "/api/v1/admin/verifications": {
       "get": {
         "operationId": "AdminController_listVerifications",
@@ -4919,6 +4972,103 @@
         ],
         "summary": "Get the authenticated distributor onboarding profile",
         "tags": ["distributors"]
+      }
+    },
+    "/api/v1/media/upload": {
+      "post": {
+        "operationId": "MediaController_uploadFile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["file"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File uploaded successfully with public URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "filename": {
+                      "type": "string",
+                      "example": "a1b2c3d4-e5f6-7g8h-9i10-jk1l-mn1o-pq1rstuvwxyz.jpg"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "example": "/api/v1/media/a1b2c3d4-e5f6-7g8h-9i10-jk1l-mn1o-pq1rstuvwxyz.jpg"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "example": 123456
+                    },
+                    "mimeType": {
+                      "type": "string",
+                      "example": "image/jpeg"
+                    }
+                  },
+                  "required": ["filename", "url", "size", "mimeType"]
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload a media file (multipart/form-data)",
+        "tags": ["media"]
+      }
+    },
+    "/api/v1/media/validate": {
+      "get": {
+        "operationId": "MediaController_validateImageUrl",
+        "parameters": [
+          {
+            "name": "url",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw JSON indicating if the URL is valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "valid": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "url": {
+                      "type": "string",
+                      "example": "/images/crops/afang.jpg"
+                    }
+                  },
+                  "required": ["valid", "url"]
+                }
+              }
+            }
+          }
+        },
+        "summary": "Validate an image URL",
+        "tags": ["media"]
       }
     }
   },

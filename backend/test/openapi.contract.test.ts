@@ -47,6 +47,9 @@ interface OpenApiDocument {
 const EXPECTED_OPERATIONS: Record<string, string[]> = {
   '/api/v1/health': ['get'],
   '/api/v1/meta/lgas': ['get'],
+  '/api/v1/meta/media-standards': ['get'],
+  '/api/v1/media/upload': ['post'],
+  '/api/v1/media/validate': ['get'],
   '/api/v1/users/me': ['get', 'patch'],
   '/api/v1/products': ['get'],
   '/api/v1/products/{id}': ['get'],
@@ -82,6 +85,9 @@ const PUBLIC_OPERATIONS = new Set([
   'get /api/v1/batches/retail',
   'get /api/v1/batches/{id}',
   'get /api/v1/batches/{id}/traceability',
+  'get /api/v1/meta/media-standards',
+  'get /api/v1/media/validate',
+  'post /api/v1/media/upload',
 ]);
 
 function readExportedDocument(): OpenApiDocument {

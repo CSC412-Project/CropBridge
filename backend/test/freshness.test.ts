@@ -133,6 +133,9 @@ describe('computeBatchFreshness', () => {
       effectiveUnitPrice: 2500,
       currency: 'NGN',
       isBuyable: true,
+      freshnessScore: 75,
+      spoilageRisk: 'LOW',
+      dispatchPriority: 'NORMAL',
     });
   });
 
@@ -152,6 +155,9 @@ describe('computeBatchFreshness', () => {
       effectiveUnitPrice: 2000,
       currency: 'NGN',
       isBuyable: true,
+      freshnessScore: 88,
+      spoilageRisk: 'HIGH',
+      dispatchPriority: 'URGENT',
     });
   });
 
