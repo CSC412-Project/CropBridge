@@ -59,25 +59,34 @@ For a completely clean local database, run `bun run db:reset`. This **destructiv
 and seeds demo data. Check `DATABASE_URL` before running it; never point this command at a shared
 or production database.
 
-The seed creates 5 demo users with working Better Auth email+password credentials, 10 crops
-(6 Akwa Ibom heritage foods: Afang, Atama, Editan, Cocoyam, Waterleaf, Ukwa), and 6 batches:
-`FRESH` Waterleaf (Uyo, 72h), `EXPIRING_SOON` Afang (Uyo, 18h), `EXPIRED` Plantain (Ikot Ekpene),
-a traced Cocoyam wholesale chain (farmer batch in Ikot Ekpene -> distributor child batch in Eket
-with the exact same `harvestedAt`/`expiresAt` and `sourceBatchId`), and fresh distributor Ukwa
-(Itu, 60h). Batch expiry times are computed relative to the seed run time.
+The seed creates 8 demo users with working Better Auth email+password credentials (`1 ADMIN`,
+`2 VERIFIED` + `1 PENDING` `FARMER`, `2 VERIFIED` + `1 PENDING` `DISTRIBUTOR`, `1 CUSTOMER`),
+matching `farmer_profiles` and `distributor_profiles` (with `coverage_lgas`), 10 enriched crops
+(6 Akwa Ibom heritage foods: Afang, Atama, Editan, Cocoyam, Waterleaf, Ukwa) with nutritional notes,
+culinary uses, peak seasons, sourcing notes, `imageAlt`, and safe temperature ranges, 6 batches
+with `storageNeeds`/`actualStorage` and pickup windows (`FRESH` Waterleaf in Uyo, `EXPIRING_SOON`
+Afang in Uyo, `EXPIRED` Plantain in Ikot Ekpene, a traced Cocoyam wholesale chain from Ikot Ekpene
+to Eket preserving `harvestedAt`/`expiresAt`/`storageNeeds`, and fresh distributor Ukwa in Itu),
+2 seeded orders with `order_status_events` timelines (1 delivered wholesale, 1 confirmed retail),
+2 wholesale quotes (`OPEN` and `ACCEPTED`), 2 `batch_temperature_logs` (1 safe, 1 recent breach
+triggering the alert badge), and 4 starter `audit_logs`. Batch expiry times are computed relative
+to the seed run time.
 
 ### Demo Login Accounts
 
 All demo accounts use the password **`CropBridge123!`**. Sign in via
 `POST /api/v1/auth/sign-in/email` with JSON `{ "email": "...", "password": "..." }`.
 
-| Role          | Name              | Email                                | LGA         | Password         |
-| :------------ | :---------------- | :----------------------------------- | :---------- | :--------------- |
-| `FARMER`      | Emem Bassey       | `farmer.uyo@cropbridge.test`         | Uyo         | `CropBridge123!` |
-| `FARMER`      | Aniekan Udo       | `farmer.ikot-ekpene@cropbridge.test` | Ikot Ekpene | `CropBridge123!` |
-| `DISTRIBUTOR` | Idongesit Effiong | `distributor.eket@cropbridge.test`   | Eket        | `CropBridge123!` |
-| `DISTRIBUTOR` | Ekaette Akpan     | `distributor.itu@cropbridge.test`    | Itu         | `CropBridge123!` |
-| `CUSTOMER`    | Blessing Okon     | `customer.abak@cropbridge.test`      | Abak        | `CropBridge123!` |
+| Role          | Status     | Name              | Email                                | LGA         | Password         |
+| :------------ | :--------- | :---------------- | :----------------------------------- | :---------- | :--------------- |
+| `ADMIN`       | Active     | Nsikan Etuk       | `admin.uyo@cropbridge.test`          | Uyo         | `CropBridge123!` |
+| `FARMER`      | `VERIFIED` | Emem Bassey       | `farmer.uyo@cropbridge.test`         | Uyo         | `CropBridge123!` |
+| `FARMER`      | `VERIFIED` | Aniekan Udo       | `farmer.ikot-ekpene@cropbridge.test` | Ikot Ekpene | `CropBridge123!` |
+| `FARMER`      | `PENDING`  | Unyime Akpabio    | `farmer.etinan@cropbridge.test`      | Etinan      | `CropBridge123!` |
+| `DISTRIBUTOR` | `VERIFIED` | Idongesit Effiong | `distributor.eket@cropbridge.test`   | Eket        | `CropBridge123!` |
+| `DISTRIBUTOR` | `VERIFIED` | Ekaette Akpan     | `distributor.itu@cropbridge.test`    | Itu         | `CropBridge123!` |
+| `DISTRIBUTOR` | `PENDING`  | Eno Umoh          | `distributor.oron@cropbridge.test`   | Oron        | `CropBridge123!` |
+| `CUSTOMER`    | Active     | Blessing Okon     | `customer.abak@cropbridge.test`      | Abak        | `CropBridge123!` |
 
 ## Products & Heritage Awareness (`CB-07`)
 

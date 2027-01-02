@@ -28,6 +28,31 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-33 — Expanded Idempotent Seed Data (`src/db/seed.ts`) (`completed`)
+
+- **Agent / Tool:** Gemini Helium
+- **Bun Version:** `1.5.0`
+- **Summary:** Expanded `backend/src/db/seed.ts` while preserving idempotency and existing fixture IDs: added 1 `ADMIN` demo user, 1 `PENDING` farmer, and 1 `PENDING` distributor (8 users total); seeded `farmer_profiles` (2 `VERIFIED`, 1 `PENDING`) and `distributor_profiles` (2 `VERIFIED` with `coverage_lgas`, 1 `PENDING`); enriched all 10 products with `nutritional_notes`, `culinary_uses`, `peak_seasons`, `season_type` (`dry`/`rainy`/`year_round`), `sourcing_notes`, `image_alt`, and `safe_temp_min_c`/`safe_temp_max_c`; added `storage_needs`/`actual_storage` and pickup windows to all 6 batches; seeded 2 orders with 5 `order_status_events`, 2 wholesale quotes (`OPEN` and `ACCEPTED`), 2 `batch_temperature_logs` (including 1 recent breach on Afang), and 4 starter `audit_logs`. Also fixed `backend/scripts/db-reset.ts` to drop the `drizzle` schema alongside `public` so repeated `bun run db:reset` calls re-apply migrations cleanly.
+- **Files Created / Modified:**
+  - `backend/src/db/seed.ts` (modified — expanded idempotent seed definitions and upserts)
+  - `backend/scripts/db-reset.ts` (modified — drop `drizzle` schema before recreating `public`)
+  - `backend/test/seed.test.ts` (modified — updated unit assertions for expanded seed builders)
+  - `backend/README.md` (modified — updated seed summary and 8-account demo credentials table)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - Disposable PostgreSQL (`127.0.0.1:55444`) `bun run db:reset` #1 -> repeat `bun run db:seed` -> `bun run db:reset` #2: PASS (identical counts: `user=8`, `account=8`, `farmer_profiles=3`, `distributor_profiles=3`, `products=10`, `batches=6`, `orders=2`, `order_items=2`, `order_status_events=5`, `quotes=2`, `batch_temperature_logs=2`, `audit_logs=4`; repeat seed created `0` new login accounts)
+  - `bun fmt`: PASS (formatted 1 file `src/db/seed.ts`, 193 unchanged)
+  - `bun run typecheck`: PASS (`No type errors in 127 files`)
+  - `bun lint`: PASS (0 errors, 12 pre-existing warnings)
+  - `bun test`: PASS (329 pass, 0 fail, 6031 expect() calls across 44 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `backend/scripts/db-reset.ts` previously only dropped `public`, leaving `drizzle.__drizzle_migrations` behind; on a second `db:reset`, `drizzle-kit migrate` skipped all migrations. That bug is now fixed.
+  - `season_type` uses lowercase values (`'dry'`, `'rainy'`, `'year_round'`) matching `src/db/schema/products.ts` and `src/search/`.
+  - The final remaining feature in `progress.md` is `CB-34` (`E2E Regression Tests, OpenAPI Re-Export, Env & Defense Runbook`). All of its dependencies (`CB-25`, `CB-28`, `CB-31`, `CB-32`, `CB-33`) are now `completed`.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-02] CB-32 — Explicit DB Composite Indexes, Full-Text Search & Unified `GET /api/v1/search` (`completed`)
 
 - **Agent / Tool:** Gemini Helium
