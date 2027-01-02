@@ -27,6 +27,12 @@ export const products = pgTable(
     prepGuide: text('prep_guide'),
     storageTips: text('storage_tips'),
     defaultShelfLifeHours: integer('default_shelf_life_hours').notNull(),
+    nutritionalNotes: text('nutritional_notes'),
+    culinaryUses: text('culinary_uses'),
+    peakSeasons: integer('peak_seasons').array().default([]),
+    seasonType: text('season_type').default('year_round'), // 'dry' | 'rainy' | 'year_round'
+    sourcingNotes: text('sourcing_notes'),
+    imageAlt: text('image_alt'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

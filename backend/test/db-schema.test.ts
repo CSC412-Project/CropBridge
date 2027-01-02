@@ -4,7 +4,9 @@ import { getTableConfig } from 'drizzle-orm/pg-core';
 import { closeDatabase, createDatabase, resolveDatabaseUrl } from '../src/db';
 import {
   account,
+  auditLogs,
   batches,
+  farmerProfiles,
   orderItems,
   orders,
   paymentMethodEnum,
@@ -23,21 +25,58 @@ function hasTimezone(column: object): boolean {
 }
 
 describe('Drizzle schema tables', () => {
-  test('defines all 8 Better Auth and domain tables', () => {
-    const names = [user, session, account, verification, products, batches, orders, orderItems].map(
-      (table) => getTableConfig(table).name,
-    );
+  test('defines all 10 Better Auth, audit and domain tables', () => {
+    const names = [
+      user,
+      session,
+      account,
+      verification,
+      auditLogs,
+      products,
+      batches,
+      orders,
+      orderItems,
+      farmerProfiles,
+    ].map((table) => getTableConfig(table).name);
 
     expect(names).toEqual([
       'user',
       'session',
       'account',
       'verification',
+      'audit_logs',
       'products',
       'batches',
       'orders',
       'order_items',
+      'farmer_profiles',
     ]);
+  });
+
+  test('farmer profiles track onboarding and verification with typed storage fields', () => {
+    const columns = getTableColumns(farmerProfiles);
+    expect(columns.userId.primary).toBe(true);
+    expect(columns.farmName.notNull).toBe(true);
+    expect(columns.storageAvailable.columnType).toBe('PgEnumColumn');
+    expect(columns.primaryCrops.columnType).toBe('PgJsonb');
+    expect(columns.verificationStatus.hasDefault).toBe(true);
+    expect(columns.onboardingCompleted.hasDefault).toBe(true);
+    expect(getTableConfig(farmerProfiles).foreignKeys).toHaveLength(2);
+  });
+
+  test('audit logs are append-only records with nullable actor and JSON metadata', () => {
+    const columns = getTableColumns(auditLogs);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.actorId.notNull).toBe(false);
+    expect(columns.actorRole.notNull).toBe(false);
+    expect(columns.action.notNull).toBe(true);
+    expect(columns.entityType.notNull).toBe(true);
+    expect(columns.entityId.notNull).toBe(true);
+    expect(columns.metadata.columnType).toBe('PgJsonb');
+    expect(columns.metadata.notNull).toBe(true);
+    expect(columns.createdAt.notNull).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
+    expect(getTableConfig(auditLogs).foreignKeys).toHaveLength(1);
   });
 
   test('user table has Better Auth string ID plus role and lga extensions', () => {
@@ -51,7 +90,9 @@ describe('Drizzle schema tables', () => {
     expect(columns.role.hasDefault).toBe(true);
     expect(columns.role.columnType).toBe('PgEnumColumn');
     expect(columns.lga.notNull).toBe(true);
-    expect(userRoleEnum.enumValues).toEqual(['FARMER', 'DISTRIBUTOR', 'CUSTOMER']);
+    expect(columns.isSuspended.notNull).toBe(true);
+    expect(columns.isSuspended.hasDefault).toBe(true);
+    expect(userRoleEnum.enumValues).toEqual(['FARMER', 'DISTRIBUTOR', 'CUSTOMER', 'ADMIN']);
   });
 
   test('Better Auth auxiliary tables use string IDs and timestamptz columns', () => {

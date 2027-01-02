@@ -82,6 +82,8 @@ export function toRetailBatchResponse(
       unitPriceKobo: batch.unitPriceKobo,
       expiresAt: batch.expiresAt,
       quantityAvailable: batch.quantityAvailable,
+      storageNeeds: batch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
+      actualStorage: batch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
     },
     options.now,
     options.thresholds,

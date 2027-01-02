@@ -31,6 +31,10 @@ export const createBatchSchema = z
     unitPrice: unitPriceSchema,
     harvestedAt: isoDateTimeSchema.optional(),
     expiresAt: isoDateTimeSchema.optional(),
+    storageNeeds: z.enum(['AMBIENT', 'COOL_ROOM', 'CHILLED']).default('AMBIENT'),
+    actualStorage: z.enum(['AMBIENT', 'COOL_ROOM', 'CHILLED']).optional(),
+    pickupWindowStart: isoDateTimeSchema.optional(),
+    pickupWindowEnd: isoDateTimeSchema.optional(),
   })
   .strict()
   .refine(
@@ -41,6 +45,15 @@ export const createBatchSchema = z
     {
       message: 'expiresAt must be after harvestedAt',
       path: ['expiresAt'],
+    },
+  )
+  .refine(
+    (data) =>
+      data.pickupWindowEnd === undefined ||
+      (data.pickupWindowStart !== undefined && data.pickupWindowEnd > data.pickupWindowStart),
+    {
+      message: 'pickupWindowEnd must be after pickupWindowStart',
+      path: ['pickupWindowEnd'],
     },
   );
 
@@ -56,11 +69,24 @@ export const updateBatchSchema = z
       .nonnegative('quantityAvailable must be zero or greater')
       .max(MAX_POSTGRES_INTEGER, `quantityAvailable must not exceed ${MAX_POSTGRES_INTEGER}`)
       .optional(),
+    storageNeeds: z.enum(['AMBIENT', 'COOL_ROOM', 'CHILLED']).optional(),
+    actualStorage: z.enum(['AMBIENT', 'COOL_ROOM', 'CHILLED']).optional(),
+    pickupWindowStart: isoDateTimeSchema.optional(),
+    pickupWindowEnd: isoDateTimeSchema.optional(),
   })
   .strict()
-  .refine((data) => data.unitPrice !== undefined || data.quantityAvailable !== undefined, {
-    message: 'At least one of unitPrice or quantityAvailable must be provided',
-  });
+  .refine(
+    (data) =>
+      data.unitPrice !== undefined ||
+      data.quantityAvailable !== undefined ||
+      data.storageNeeds !== undefined ||
+      data.actualStorage !== undefined ||
+      data.pickupWindowStart !== undefined ||
+      data.pickupWindowEnd !== undefined,
+    {
+      message: 'At least one field must be provided',
+    },
+  );
 
 export type UpdateBatchInput = z.infer<typeof updateBatchSchema>;
 
@@ -93,6 +119,7 @@ export const listMarketplaceBatchesQuerySchema = z.object({
   lga: akwaIbomLgaSchema.optional(),
   expiringSoon: booleanQuerySchema.optional(),
   heritage: booleanQuerySchema.optional(),
+  destinationLga: akwaIbomLgaSchema.optional(),
 });
 
 export type ListMarketplaceBatchesQuery = z.infer<typeof listMarketplaceBatchesQuerySchema>;

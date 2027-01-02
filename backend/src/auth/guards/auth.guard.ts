@@ -1,4 +1,9 @@
-import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { CanActivate } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth.types';
 import { AuthService } from '../auth.service';
@@ -15,12 +20,19 @@ export class AuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
 
     if (request.user) {
+      if (request.user.isSuspended) {
+        throw new ForbiddenException('User account is suspended');
+      }
       return true;
     }
 
     const session = await this.authService.getSession(request.headers);
     if (!session?.user) {
       throw new UnauthorizedException('Authentication required');
+    }
+
+    if (session.user.isSuspended) {
+      throw new ForbiddenException('User account is suspended');
     }
 
     request.user = session.user;

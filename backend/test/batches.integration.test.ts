@@ -204,6 +204,7 @@ describe('Batches HTTP API', () => {
         unitPrice: 2500,
         harvestedAt: new Date('2026-12-20T00:00:00.000Z'),
         expiresAt: new Date('2026-12-22T00:00:00.000Z'),
+        storageNeeds: 'AMBIENT',
       },
     });
   });

@@ -1,7 +1,7 @@
 import { index, pgEnum, pgTable, text, timestamp, boolean } from 'drizzle-orm/pg-core';
 
 /** Roles supported by the CropBridge marketplace. */
-export const userRoleEnum = pgEnum('user_role', ['FARMER', 'DISTRIBUTOR', 'CUSTOMER']);
+export const userRoleEnum = pgEnum('user_role', ['FARMER', 'DISTRIBUTOR', 'CUSTOMER', 'ADMIN']);
 
 /**
  * Better Auth `user` table extended with CropBridge role and Akwa Ibom LGA.
@@ -15,6 +15,10 @@ export const user = pgTable('user', {
   image: text('image'),
   role: userRoleEnum('role').notNull().default('CUSTOMER'),
   lga: text('lga').notNull(),
+  isSuspended: boolean('is_suspended').notNull().default(false),
+  verificationStatus: text('verification_status').default('PENDING' as const), // 'PENDING' | 'VERIFIED' | 'REJECTED'
+  verificationNotes: text('verification_notes'),
+  suspensionReason: text('suspension_reason'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

@@ -3,6 +3,7 @@ import {
   resolveFreshnessThresholds,
   type BatchFreshness,
   type FreshnessThresholds,
+  type BatchFreshnessInput,
 } from '../batches/freshness.util';
 import type { Batch } from '../db/schema';
 
@@ -50,6 +51,8 @@ export function toExpiringAlertBatch(
       unitPriceKobo: row.batch.unitPriceKobo,
       expiresAt: row.batch.expiresAt,
       quantityAvailable: row.batch.quantityAvailable,
+      storageNeeds: row.batch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
+      actualStorage: row.batch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
     },
     options.now,
     options.thresholds,

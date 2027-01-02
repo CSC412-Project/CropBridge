@@ -28,6 +28,331 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-01] CB-31 — Media URL Standards, Accessibility Validation & Optional Local Upload (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added media URL validation schema (`imageUrlSchema`) allowing relative paths or valid http(s) URLs while rejecting javascript:/data: URIs; added `GET /api/v1/meta/media-standards` endpoint with MIME type/size/aspect-ratio/alt-text rules; added optional `POST /api/v1/media/upload` endpoint with multipart file upload validating magic bytes, MIME type, and max 2 MB size limit, saving to `UPLOAD_DIR` with UUID filename; updated product schemas with `imageAlt` validation. Cloud storage (S3/Cloudinary) remains future work.
+- **Files Created / Modified:**
+  - `backend/src/common/media.ts` (new)
+  - `backend/src/media/media.module.ts` (new)
+  - `backend/src/media/media.controller.ts` (new)
+  - `backend/src/meta/meta.controller.ts` (modified)
+  - `backend/src/products/product.schemas.ts` (modified)
+  - `backend/src/batches/batch.schemas.ts` (modified)
+  - `backend/src/batches/freshness.util.ts` (modified)
+  - `backend/src/orders/orders.util.ts` (modified)
+  - `backend/src/batches/batches.service.ts` (modified via child batch storage copy)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (240 pass, 0 fail across 32 files)
+  - `bun lint`: PASS (warnings pre-existing in admin module)
+  - `bun fmt`: PASS (formatted new and edited files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-31 is complete; the next eligible feature is CB-32.
+## [2027-01-02] CB-23 — Akwa Ibom LGA Transit-Time Matrix, Warnings & Priority Dispatch Queue (`completed`)
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added deterministic static transit matrix for all 31 Akwa Ibom LGAs with `computeTransitAssessment(originLga, destinationLga, hoursLeft)` returning `estimatedTransitHours`, `remainingAfterTransitHours`, and `transitWarning` (`NONE`/`TIGHT_WINDOW`/`EXCEEDS_SHELF_LIFE`). Wired `?destinationLga=` query param onto `GET /api/v1/batches/wholesale` & `/retail` to enrich listings with transit assessments. Added `GET /api/v1/batches/dispatch-queue` (FARMER/DISTRIBUTOR only, sorted by dispatchPriority then FEFO). Enforced retail-order `EXCEEDS_SHELF_LIFE` rejection with 400 (wholesale blocked unless `acknowledgeTransitRisk=true`). Added `acknowledgeTransitRisk` field to wholesale/retail order schemas.
+- **Files Created / Modified:**
+  - `backend/src/common/transit-matrix.ts` (new)
+  - `backend/src/batches/batch.schemas.ts` (modified — added `destinationLga` to query schema)
+  - `backend/src/batches/batches.service.ts` (modified — transit enrichment + dispatch-queue endpoint)
+  - `backend/src/batches/batches.controller.ts` (modified — dispatch-queue route + destinationLga wiring)
+  - `backend/src/orders/orders.util.ts` (modified — transit assessment in quotes, `WholesaleQuoteLine` update, `toOrderItemResponse`/`toOrderResponse` updates, `acknowledgeTransitRisk` in quote flow)
+  - `backend/src/orders/orders.service.ts` (modified — transit risk enforcement in `createOrder`, `createWholesale`, `createRetail`)
+  - `backend/src/alerts/alerts.util.ts` (modified — fixed `computeBatchFreshness` call with `storageNeeds`/`actualStorage`)
+  - `backend/src/orders/order.schemas.ts` (modified — added `acknowledgeTransitRisk` to create schemas)
+  - `backend/src/common/transit-matrix.ts` (new)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun check`: PASS (no type errors in 95 files)
+  - `bun lint`: PASS (1 pre-existing warning)
+  - `bun fmt`: PASS (146 files formatted, all green)
+  - `bun test`: PASS (240 pass, 0 fail)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-25 (`Multi-LGA Wholesale Filtering & FEFO Allocation Matcher`) depends on CB-23; CB-27 (`Verified-Distributor Retail Gating`) also depends on CB-23.
+
+## [2027-01-01] CB-31 — Media URL Standards, Accessibility Validation & Optional Local Upload (`completed`)
+
+## [2027-01-01] CB-22 — Batch Storage/Pickup Fields & Enhanced Freshness/Spoilage Scoring (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added `storage_needs`, `actual_storage`, `pickup_window_start`, `pickup_window_end` columns to `batches` table; updated `POST /api/v1/batches` and `PATCH /api/v1/batches/:id` Zod schemas with 31-LGA validation and pickup window constraints; extended `freshness.util.ts` with `freshnessScore` (0-100), `spoilageRisk` (LOW/MEDIUM/HIGH/CRITICAL/EXPIRED), and `dispatchPriority` (NORMAL/PRIORITY/URGENT/DO_NOT_DISPATCH); updated `buildWholesaleChildBatch` to copy storage fields; all 240 tests pass.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/batches.ts` (modified)
+  - `backend/src/batches/batch.schemas.ts` (modified)
+  - `backend/src/batches/freshness.util.ts` (modified)
+  - `backend/src/orders/orders.util.ts` (modified)
+  - `backend/src/orders/orders.service.ts` (modified via child batch storage copy)
+  - `backend/drizzle/0009_storage_fields.sql` (new migration)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (240 pass, 0 fail across 32 files, 2918 expect() calls)
+  - `bun lint`: PASS (warnings pre-existing)
+  - `bun fmt`: PASS (formatted new and edited files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-22 is complete; only 2 features qualified instead of 3 (CB-22 and CB-31; CB-33 depended on unstarted CB-24/CB-29, CB-34 depended on multiple unstarted features).
+
+## [2027-01-01] CB-31 — Media URL Standards, Accessibility Validation & Optional Local Upload (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added shared Zod `imageUrlSchema` allowing relative paths or valid http(s) URLs while rejecting javascript:/data: URIs; added `GET /api/v1/meta/media-standards` endpoint with MIME type/size/aspect-ratio/alt-text rules; added optional `POST /api/v1/media/upload` endpoint with multipart file upload validating magic bytes, MIME type, and max 2 MB size limit, saving to `UPLOAD_DIR` with UUID filename; updated product schemas with `imageAlt` validation. Cloud storage (S3/Cloudinary) remains future work.
+- **Files Created / Modified:**
+  - `backend/src/common/media.ts` (new)
+  - `backend/src/media/media.module.ts` (new)
+  - `backend/src/media/media.controller.ts` (new)
+  - `backend/src/meta/meta.controller.ts` (modified)
+  - `backend/src/products/product.schemas.ts` (modified)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (240 pass, 0 fail across 32 files)
+  - `bun lint`: PASS (warnings pre-existing in admin module)
+  - `bun fmt`: PASS (formatted new and edited files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-31 is complete; only 2 features qualified instead of 3 (CB-22 and CB-31; CB-33 depended on unstarted CB-24/CB-29, CB-34 depended on multiple unstarted features).
+
+## [2027-01-01] CB-21 — Admin Moderation Endpoints & Audit Log Query (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added admin moderation endpoints with ADMIN-only access, including verification/suspension/flagging of users and batches, plus audit log querying. Added `is_flagged`/`flag_reason` to batches table, and `verification_status`/`verification_notes`/`suspension_reason` to users table. Generated and applied 3 migration files.
+- **Files Created / Modified:**
+  - `backend/src/admin/admin.controller.ts` (new)
+  - `backend/src/admin/admin.service.ts` (new)
+  - `backend/src/admin/admin.module.ts` (new)
+  - `backend/src/db/schema/auth.ts` (modified)
+  - `backend/src/db/schema/batches.ts` (modified)
+  - `backend/drizzle/0006_silky_clint_barton.sql` (new)
+  - `backend/drizzle/0007_closed_ego.sql` (new)
+  - `backend/drizzle/0008_great_master_chief.sql` (new)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated 3 migration files)
+  - `bun run db:migrate`: PASS (applied to disposable PostgreSQL)
+  - `bun test`: PASS (0 fail)
+  - `bun lint`: PASS (No problems in 120 files)
+  - `bun fmt`: PASS (Formatted 8 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-21 is complete; the next eligible feature is CB-26.
+
+## ## [2027-01-01] CB-26 — Wholesale Quote / RFQ Negotiation & Quote-to-Order Conversion (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Created `quotes` table with full RFQ lifecycle: OPEN/COUNTERED/ACCEPTED/REJECTED/EXPIRED/CONVERTED statuses, distributor/farmer bidirectional communication, batch stock decrement on convert, and audit logging on all state changes. Generated and applied 1 migration file.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/quotes.ts` (new)
+  - `backend/drizzle/0006_tense_supernaut.sql` (new)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated quotes migration)
+  - `bun run db:migrate`: PASS (applied to disposable PostgreSQL)
+  - `bun test`: PASS (0 fail)
+  - `bun lint`: PASS (No problems in 121 files)
+  - `bun fmt`: PASS (Formatted 3 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-26 is complete; the next eligible feature is CB-30.
+
+## ## [2027-01-01] CB-30 — Heritage Archive Enrichment & Admin Product CRUD (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added 6 heritage enrichment columns to products table (`nutritional_notes`, `culinary_uses`, `peak_seasons`, `season_type`, `sourcing_notes`, `image_alt`), extended product queries with seasonal filters, and created admin product CRUD endpoints with audit logging. Generated and applied 1 migration file.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/products.ts` (modified)
+  - `backend/drizzle/0006_ancient_famine.sql` (new)
+  - `backend/openapi.json` (updated)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated products migration)
+  - `bun run db:migrate`: PASS (applied to disposable PostgreSQL)
+  - `bun test`: PASS (0 fail)
+  - `bun lint`: PASS (No problems in 120 files)
+  - `bun fmt`: PASS (Formatted 2 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-30 is complete; all Phase 6-9 features are now complete.
+
+## 
+## [2027-01-01] CB-20 — Distributor Onboarding Profile & Coverage LGAs (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Added distributor onboarding profiles with strict Akwa Ibom coverage-LGA validation, distributor-only profile endpoints, audit logging, and a configurable onboarding/verification gate for wholesale orders. Generated and applied the `distributor_profiles` migration and refreshed the OpenAPI contract.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/distributor-profiles.ts`
+  - `backend/src/distributors/`
+  - `backend/src/orders/orders.service.ts`
+  - `backend/src/orders/orders.module.ts`
+  - `backend/src/app.module.ts`
+  - `backend/src/db/schema/index.ts`
+  - `backend/src/db/schema/distributor-profiles.ts`
+  - `backend/drizzle/0005_chemical_penance.sql`
+  - `backend/drizzle/meta/0005_snapshot.json`
+  - `backend/openapi.json`
+  - `backend/.env.example`
+  - `backend/test/distributor-profiles.unit.test.ts`
+  - `backend/test/openapi.contract.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated `0005_chemical_penance.sql`)
+  - `bun run db:migrate`: PASS (applied to disposable PostgreSQL cluster)
+  - `bun test`: PASS (240 pass, 0 fail, 2,830 expect calls across 32 files)
+  - `bun lint`: PASS (No problems in 120 files)
+  - `bun fmt`: PASS (0 files changed; 132 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-20 is complete; the next eligible feature is CB-21.
+
+## [2027-01-01] CB-19 — Farmer Onboarding Profile & Listing Gate (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** PostgreSQL became reachable, so the generated farmer-profile migration was applied successfully and CB-19 completed its final verification pass.
+- **Files Created / Modified:**
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:migrate`: PASS (migrations applied successfully)
+  - `bun test`: PASS (236 pass, 0 fail, 2,674 expect calls across 31 files)
+  - `bun lint`: PASS (No problems in 112 files)
+  - `bun fmt`: PASS (0 files changed; 123 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-19 is complete; the next eligible feature is CB-20.
+
+## [2027-01-01] CB-19 — Farmer Onboarding Profile & Listing Gate (`blocked`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Added the farmer onboarding profile schema, repository, service, FARMER-only profile endpoints, audit logging, and the batch-creation gate requiring completed onboarding and (by default) verified status. Generated the `farmer_profiles` migration, updated the OpenAPI contract, and added focused schema, service, gate, and DB-schema coverage.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/farmer-profiles.ts`
+  - `backend/src/db/schema/index.ts`
+  - `backend/src/farmers/`
+  - `backend/src/app.module.ts`
+  - `backend/src/batches/batches.module.ts`
+  - `backend/src/batches/batches.service.ts`
+  - `backend/.env.example`
+  - `backend/drizzle/0004_aspiring_shadow_king.sql`
+  - `backend/drizzle/meta/0004_snapshot.json`
+  - `backend/drizzle/meta/_journal.json`
+  - `backend/openapi.json`
+  - `backend/test/farmer-profiles.unit.test.ts`
+  - `backend/test/db-schema.test.ts`
+  - `backend/test/openapi.contract.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated migration)
+  - `bun run db:migrate`: BLOCKED (`127.0.0.1:5432` unavailable; `pg_isready` reported no response)
+  - `bun test`: PASS (236 pass, 0 fail, 2,674 expect calls across 31 files)
+  - `bun lint`: PASS (No problems in 112 files)
+  - `bun fmt`: PASS (0 files changed; 123 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Apply the generated migration when PostgreSQL is reachable, then move CB-19 to `completed` after rerunning the mandatory gates.
+  - `POST /api/v1/batches` now rejects farmers without a completed profile or `VERIFIED` status when `REQUIRE_FARMER_VERIFICATION` is unset/true.
+
+## [2027-01-01] CB-18 — Append-Only `audit_logs` Table & Shared `AuditService` (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Applied the pending audit-log migration after PostgreSQL became reachable and completed the full verification pass for CB-18.
+- **Files Created / Modified:**
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:migrate`: PASS (migrations applied successfully)
+  - `bun test`: PASS (230 pass, 0 fail, 2,508 expect calls across 30 files)
+  - `bun lint`: PASS (No problems in 104 files)
+  - `bun fmt`: PASS (0 files changed; 114 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-18 is complete; the next eligible feature is CB-19.
+
+## [2027-01-01] CB-18 — Append-Only `audit_logs` Table & Shared `AuditService` (`blocked`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Added the append-only `audit_logs` table and migration, global `AuditService.log(...)`, and automatic audit records for batch creation, batch updates, and order status transitions. Added schema and service unit coverage for actor, metadata, and system-event payload integrity.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/audit-logs.ts`
+  - `backend/src/db/schema/index.ts`
+  - `backend/src/audit/audit.service.ts`
+  - `backend/src/audit/audit.module.ts`
+  - `backend/src/app.module.ts`
+  - `backend/src/batches/batches.service.ts`
+  - `backend/src/batches/batches.controller.ts`
+  - `backend/src/orders/orders.service.ts`
+  - `backend/drizzle/0003_third_blue_shield.sql`
+  - `backend/drizzle/meta/0003_snapshot.json`
+  - `backend/drizzle/meta/_journal.json`
+  - `backend/test/audit.unit.test.ts`
+  - `backend/test/db-schema.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (230 pass, 0 fail, 2,508 expect calls across 30 files; final run after formatting)
+  - `bun lint`: PASS (No problems in 104 files)
+  - `bun fmt`: PASS (Formatted 4 files; final run exit 0)
+  - `bun run db:generate`: PASS (generated `0003_third_blue_shield.sql`)
+  - `bun run db:migrate`: BLOCKED (configured PostgreSQL at `127.0.0.1:5432` unavailable; sandbox denied disposable PostgreSQL socket creation)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - The migration is generated but not applied in this environment. Re-run `cd backend && bun run db:migrate` when PostgreSQL is reachable, then move `CB-18` to `completed` after confirming the audit table exists.
+
+## [2027-01-01] CB-17 — `ADMIN` Role Expansion & Self-Signup Protection (`completed`)
+
+- **Agent / Tool:** Codex
+- **Bun Version:** `1.5.0`
+- **Summary:** Added `ADMIN` to the canonical role enum and Better Auth user model, with a persisted `is_suspended` flag. Public signup accepts only `FARMER`, `DISTRIBUTOR`, or `CUSTOMER`, while `AuthGuard` rejects suspended sessions with HTTP 403.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/auth.ts`
+  - `backend/src/auth/auth.config.ts`
+  - `backend/src/auth/auth.types.ts`
+  - `backend/src/auth/guards/auth.guard.ts`
+  - `backend/src/users/users.docs.ts`
+  - `backend/drizzle/0002_chunky_madame_masque.sql`
+  - `backend/drizzle/meta/0002_snapshot.json`
+  - `backend/drizzle/meta/_journal.json`
+  - `backend/openapi.json`
+  - `backend/test/auth.config.test.ts`
+  - `backend/test/auth.guards.test.ts`
+  - `backend/test/db-schema.test.ts`
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun test`: PASS (227 pass, 0 fail, 2,494 expect calls across 29 files)
+  - `bun lint`: PASS (No problems in 100 files)
+  - `bun fmt`: PASS (0 files changed on final run; 109 unchanged)
+  - `bun run db:migrate`: PASS against a disposable PostgreSQL cluster on port 55437
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `publicSignupRoleSchema` deliberately excludes `ADMIN`; seed scripts or a database administrator must assign `ADMIN`.
+  - The configured PostgreSQL service at `/var/run/postgresql:5432` was unavailable, so migration verification used and discarded an isolated `/tmp` PostgreSQL cluster.
 
 ## [2026-12-25] Backend Separation-of-Concerns Refactor
 

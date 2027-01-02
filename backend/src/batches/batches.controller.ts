@@ -18,6 +18,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { computeTransitAssessment, type TransitAssessment } from '../common/transit-matrix';
 import { AKWA_IBOM_LGAS } from '../common/lgas';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
 import {
@@ -65,7 +66,7 @@ export class BatchesController {
     @CurrentUser() currentUser: PublicUser,
     @Body(new ZodValidationPipe(createBatchSchema)) body: CreateBatchInput,
   ): Promise<BatchResponse> {
-    return this.batchesService.create(currentUser.id, body);
+    return this.batchesService.create(currentUser.id, body, currentUser.role);
   }
 
   @Get('mine')
@@ -158,6 +159,12 @@ export class BatchesController {
     type: Boolean,
     description: 'Filter by the product isHeritage flag',
   })
+  @ApiQuery({
+    name: 'destinationLga',
+    required: false,
+    enum: [...AKWA_IBOM_LGAS],
+    description: 'Filter to one Akwa Ibom LGA for transit assessment',
+  })
   @ApiOkResponse({
     description: 'Raw JSON array of buyable retail batches sorted FEFO (expiresAt ASC)',
     schema: { type: 'array', items: marketplaceBatchSchema },
@@ -168,6 +175,40 @@ export class BatchesController {
     query: ListMarketplaceBatchesQuery,
   ): Promise<MarketplaceBatchResponse[]> {
     return this.batchesService.listRetail(query);
+  }
+
+  @Get('dispatch-queue')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('FARMER', 'DISTRIBUTOR')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'List own batches for dispatch sorted by priority then FEFO (FARMER / DISTRIBUTOR only)',
+  })
+  @ApiOkResponse({
+    description:
+      'Raw JSON array of batches sorted by dispatchPriority then expiresAt ASC, each with optional transitAssessment',
+    schema: { type: 'array', items: marketplaceBatchSchema },
+  })
+  @ApiQuery({
+    name: 'destinationLga',
+    required: false,
+    enum: [...AKWA_IBOM_LGAS],
+    description: 'Destination LGA for transit assessment enrichment',
+  })
+  @ApiOkResponse({
+    description:
+      'Raw JSON array of batches sorted by dispatchPriority then expiresAt ASC, each with optional transitAssessment',
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Requires FARMER or DISTRIBUTOR role' })
+  dispatchQueue(
+    @CurrentUser() currentUser: PublicUser,
+    @Query() query: ListMarketplaceBatchesQuery,
+  ): Promise<(MarketplaceBatchResponse & { transitAssessment?: TransitAssessment })[] | never> {
+    const destinationLga = query.destinationLga;
+    return this.batchesService.listDispatchQueue(currentUser.id, destinationLga);
   }
 
   @Patch(':id')
@@ -191,7 +232,7 @@ export class BatchesController {
     @CurrentUser() currentUser: PublicUser,
     @Body(new ZodValidationPipe(updateBatchSchema)) body: UpdateBatchInput,
   ): Promise<BatchResponse> {
-    return this.batchesService.update(params.id, currentUser.id, body);
+    return this.batchesService.update(params.id, currentUser.id, body, currentUser.role);
   }
 
   @Get(':id/traceability')

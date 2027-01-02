@@ -15,6 +15,76 @@
       "when": 1797870000000,
       "tag": "0001_allow_zero_price_order_items",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798828874178,
+      "tag": "0002_chunky_madame_masque",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798829298513,
+      "tag": "0003_third_blue_shield",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798829869058,
+      "tag": "0004_aspiring_shadow_king",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798830868458,
+      "tag": "0005_chemical_penance",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798832067665,
+      "tag": "0006_silky_clint_barton",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798832388676,
+      "tag": "0007_closed_ego",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798832650306,
+      "tag": "0008_great_master_chief",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798832901561,
+      "tag": "0009_sad_hellfire_club",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798833909386,
+      "tag": "0010_wealthy_skreet",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798833942022,
+      "tag": "0011_romantic_dakota_north",
+      "breakpoints": true
     }
   ]
 }

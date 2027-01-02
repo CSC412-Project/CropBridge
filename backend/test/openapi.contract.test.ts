@@ -47,6 +47,9 @@ interface OpenApiDocument {
 const EXPECTED_OPERATIONS: Record<string, string[]> = {
   '/api/v1/health': ['get'],
   '/api/v1/meta/lgas': ['get'],
+  '/api/v1/meta/media-standards': ['get'],
+  '/api/v1/media/upload': ['post'],
+  '/api/v1/media/validate': ['get'],
   '/api/v1/users/me': ['get', 'patch'],
   '/api/v1/products': ['get'],
   '/api/v1/products/{id}': ['get'],
@@ -55,13 +58,24 @@ const EXPECTED_OPERATIONS: Record<string, string[]> = {
   '/api/v1/batches/wholesale': ['get'],
   '/api/v1/batches/retail': ['get'],
   '/api/v1/batches/{id}': ['get', 'patch'],
+  '/api/v1/batches/dispatch-queue': ['get'],
   '/api/v1/batches/{id}/traceability': ['get'],
+  '/api/v1/farmers/me': ['get'],
+  '/api/v1/farmers/profile': ['post', 'patch'],
+  '/api/v1/distributors/me': ['get'],
+  '/api/v1/distributors/profile': ['post', 'patch'],
   '/api/v1/orders/wholesale': ['post'],
   '/api/v1/orders/retail': ['post'],
   '/api/v1/orders': ['get'],
   '/api/v1/orders/{id}': ['get'],
   '/api/v1/orders/{id}/status': ['patch'],
   '/api/v1/alerts/expiring': ['get'],
+  '/api/v1/admin/verifications': ['get'],
+  '/api/v1/admin/farmers/{userId}/verify': ['patch'],
+  '/api/v1/admin/distributors/{userId}/verify': ['patch'],
+  '/api/v1/admin/users/{userId}/suspend': ['patch'],
+  '/api/v1/admin/batches/{id}/flag': ['patch'],
+  '/api/v1/admin/audit-logs': ['get'],
 };
 
 const PUBLIC_OPERATIONS = new Set([
@@ -72,6 +86,9 @@ const PUBLIC_OPERATIONS = new Set([
   'get /api/v1/batches/retail',
   'get /api/v1/batches/{id}',
   'get /api/v1/batches/{id}/traceability',
+  'get /api/v1/meta/media-standards',
+  'get /api/v1/media/validate',
+  'post /api/v1/media/upload',
 ]);
 
 function readExportedDocument(): OpenApiDocument {
