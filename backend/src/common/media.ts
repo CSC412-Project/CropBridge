@@ -24,15 +24,6 @@ export const imageUrlSchema = z
     {
       message: 'imageUrl must be a relative path (/...) or a valid http(s):// URL',
     },
-  )
-  .refine(
-    (value) => {
-      if (!value) return true; // allow empty/null
-      return true;
-    },
-    {
-      message: 'imageUrl must not be a javascript: or data: URI',
-    },
   );
 
 /**

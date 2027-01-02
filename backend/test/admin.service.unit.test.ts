@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import { NotFoundException } from '@nestjs/common';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import type { AuditLog, UserRole } from '../src/db/schema';
 import { AuditService, type AuditLogInput } from '../src/audit/audit.service';
 import { DatabaseService } from '../src/db/database.service';
-import { distributorProfiles, farmerProfiles, user } from '../src/db/schema';
+import { batches, distributorProfiles, farmerProfiles, user } from '../src/db/schema';
 import { AdminService } from '../src/admin/admin.service';
 
 describe('AdminService verification updates', () => {
@@ -72,6 +73,7 @@ describe('AdminService verification updates', () => {
       verificationNotes: 'Reviewed',
       verifiedBy: 'admin-real-id',
     });
+
     expect(profileValues?.verifiedAt).toBeInstanceOf(Date);
     expect(userValues).toEqual({ verificationStatus: 'VERIFIED', verificationNotes: 'Reviewed' });
     expect(updated).not.toHaveProperty('password');
@@ -81,6 +83,43 @@ describe('AdminService verification updates', () => {
       actorRole: 'ADMIN' satisfies UserRole,
       action: 'USER_VERIFIED',
       entityId: 'target-user',
+    });
+  });
+
+  describe('AdminService batch flagging', () => {
+    test('throws when the batch does not exist and does not write an audit log', async () => {
+      const database = {
+        db: {
+          update(table: unknown) {
+            expect(table).toBe(batches);
+            return {
+              set() {
+                return this;
+              },
+              where() {
+                return this;
+              },
+              returning() {
+                return Promise.resolve([]);
+              },
+            };
+          },
+        },
+      } as unknown as DatabaseService;
+      const auditEntries: AuditLogInput[] = [];
+      class RecordingAuditService extends AuditService {
+        override async log(input: AuditLogInput): Promise<AuditLog> {
+          auditEntries.push(input);
+          return {} as AuditLog;
+        }
+      }
+
+      const service = new AdminService(database, new RecordingAuditService());
+
+      await expect(
+        service.flagBatch('missing-batch', { flagged: true }, 'admin-real-id', 'ADMIN'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(auditEntries).toHaveLength(0);
     });
   });
 

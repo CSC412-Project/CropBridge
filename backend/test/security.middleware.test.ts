@@ -88,4 +88,37 @@ describe('security HTTP middleware', () => {
       );
     }
   });
+
+  test('evicts the oldest rate-limit bucket once the in-memory bucket cap is reached', () => {
+    const limiter = createRateLimitMiddleware({
+      rules: [{ key: 'auth', limit: 1, matches: () => true }],
+    });
+    type Request = Parameters<typeof limiter>[0];
+    type Response = Parameters<typeof limiter>[1];
+    const send = (ip: string): boolean => {
+      const req = {
+        url: '/limited',
+        method: 'GET',
+        ip,
+        headers: {},
+        socket: { remoteAddress: '127.0.0.1' },
+      } as Request;
+      const res = {
+        statusCode: 200,
+        setHeader() {},
+        end() {},
+      } as unknown as Response;
+      let proceeded = false;
+      limiter(req, res, () => {
+        proceeded = true;
+      });
+      return proceeded;
+    };
+
+    for (let index = 0; index < 10_001; index += 1) {
+      expect(send(`client-${index}`)).toBe(true);
+    }
+
+    expect(send('client-0')).toBe(true);
+  });
 });

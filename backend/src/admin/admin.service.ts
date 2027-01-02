@@ -223,6 +223,10 @@ export class AdminService {
       .where(eq(batches.id, batchId))
       .returning();
 
+    if (!updatedBatch) {
+      throw new NotFoundException('Batch not found');
+    }
+
     await this.auditService.log({
       actorId,
       actorRole,

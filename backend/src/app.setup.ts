@@ -33,6 +33,8 @@ export {
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX);
   app.use(createSecurityHeadersMiddleware());
+  // This limiter is per-process; use a shared store such as Redis across instances.
+  // Behind a reverse proxy, configure Express trust proxy only for trusted proxy hops.
   app.use(createRateLimitMiddleware());
   app.use(createJsonBodyParserMiddleware());
   app.use(createAuthMiddleware(app.get(AuthService)));

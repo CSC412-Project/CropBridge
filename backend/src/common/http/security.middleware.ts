@@ -18,6 +18,7 @@ interface RateLimitRule {
 }
 
 const WINDOW_MS = 60_000;
+const MAX_RATE_LIMIT_BUCKETS = 10_000;
 const RATE_LIMIT_RULES: readonly RateLimitRule[] = [
   {
     key: 'auth',
@@ -86,16 +87,19 @@ export function createRateLimitMiddleware(options: {
     const clientId = req.ip ?? req.socket.remoteAddress ?? 'unknown';
     const bucketKey = `${clientId}:${rule.key}`;
     let bucket = buckets.get(bucketKey);
-    if (!bucket || bucket.resetAt <= now) {
-      bucket = { count: 0, resetAt: now + windowMs };
-      buckets.set(bucketKey, bucket);
+    if (bucket?.resetAt !== undefined && bucket.resetAt <= now) {
+      buckets.delete(bucketKey);
+      bucket = undefined;
     }
-    if (buckets.size > 10_000) {
-      for (const [bucketKey, value] of buckets) {
-        if (value.resetAt <= now) {
-          buckets.delete(bucketKey);
+    if (!bucket) {
+      if (buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
+        const oldestKey = buckets.keys().next().value;
+        if (oldestKey !== undefined) {
+          buckets.delete(oldestKey);
         }
       }
+      bucket = { count: 0, resetAt: now + windowMs };
+      buckets.set(bucketKey, bucket);
     }
 
     bucket.count += 1;
