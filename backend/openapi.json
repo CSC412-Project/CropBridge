@@ -26,14 +26,20 @@
                       "example": "cropbridge-api"
                     }
                   },
-                  "required": ["status", "timestamp", "service"]
+                  "required": [
+                    "status",
+                    "timestamp",
+                    "service"
+                  ]
                 }
               }
             }
           }
         },
         "summary": "Service health check",
-        "tags": ["health"]
+        "tags": [
+          "health"
+        ]
       }
     },
     "/api/v1/meta/lgas": {
@@ -50,7 +56,9 @@
                   "properties": {
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "lgas": {
@@ -58,17 +66,25 @@
                       "items": {
                         "type": "string"
                       },
-                      "example": ["Abak", "Uyo"]
+                      "example": [
+                        "Abak",
+                        "Uyo"
+                      ]
                     }
                   },
-                  "required": ["currency", "lgas"]
+                  "required": [
+                    "currency",
+                    "lgas"
+                  ]
                 }
               }
             }
           }
         },
         "summary": "List canonical Akwa Ibom State LGAs and active currency",
-        "tags": ["meta"]
+        "tags": [
+          "meta"
+        ]
       }
     },
     "/api/v1/meta/media-standards": {
@@ -85,7 +101,9 @@
                   "properties": {
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "allowedMimeTypes": {
@@ -93,7 +111,11 @@
                       "items": {
                         "type": "string"
                       },
-                      "example": ["image/jpeg", "image/png", "image/webp"]
+                      "example": [
+                        "image/jpeg",
+                        "image/png",
+                        "image/webp"
+                      ]
                     },
                     "maxUploadSizeMb": {
                       "type": "number",
@@ -104,24 +126,34 @@
                       "items": {
                         "type": "number"
                       },
-                      "example": [1, 1.5, 2]
+                      "example": [
+                        1,
+                        1.5,
+                        2
+                      ]
                     },
                     "altTextRules": {
                       "type": "array",
                       "items": {
                         "type": "string"
                       },
-                      "example": ["Provide a concise description of the image content"]
+                      "example": [
+                        "Provide a concise description of the image content"
+                      ]
                     }
                   },
-                  "required": ["currency"]
+                  "required": [
+                    "currency"
+                  ]
                 }
               }
             }
           }
         },
         "summary": "Get media upload standards and accessibility rules",
-        "tags": ["meta"]
+        "tags": [
+          "meta"
+        ]
       }
     },
     "/api/v1/admin/verifications": {
@@ -134,7 +166,10 @@
             "in": "query",
             "description": "Filter by user type",
             "schema": {
-              "enum": ["farmer", "distributor"],
+              "enum": [
+                "farmer",
+                "distributor"
+              ],
               "type": "string"
             }
           },
@@ -144,7 +179,11 @@
             "in": "query",
             "description": "Filter by verification status",
             "schema": {
-              "enum": ["PENDING", "VERIFIED", "REJECTED"],
+              "enum": [
+                "PENDING",
+                "VERIFIED",
+                "REJECTED"
+              ],
               "type": "string"
             }
           }
@@ -170,7 +209,9 @@
           }
         ],
         "summary": "List verifications by status and type",
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/admin/farmers/{userId}/verify": {
@@ -222,7 +263,9 @@
           }
         ],
         "summary": "Verify or reject a farmer",
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/admin/distributors/{userId}/verify": {
@@ -274,7 +317,9 @@
           }
         ],
         "summary": "Verify or reject a distributor",
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/admin/users/{userId}/suspend": {
@@ -326,7 +371,9 @@
           }
         ],
         "summary": "Suspend or unsuspend a user",
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/admin/batches/{id}/flag": {
@@ -378,69 +425,15 @@
           }
         ],
         "summary": "Flag or unflag a batch",
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/admin/audit-logs": {
       "get": {
         "operationId": "AdminController_getAuditLogs",
         "parameters": [
-          {
-            "name": "action",
-            "required": false,
-            "in": "query",
-            "description": "Filter by action type",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "actorId",
-            "required": false,
-            "in": "query",
-            "description": "Filter by actor user ID",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "entityType",
-            "required": false,
-            "in": "query",
-            "description": "Filter by entity type",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "entityId",
-            "required": false,
-            "in": "query",
-            "description": "Filter by entity ID",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "required": false,
-            "in": "query",
-            "description": "Filter from date-time",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "required": false,
-            "in": "query",
-            "description": "Filter to date-time",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
           {
             "name": "limit",
             "required": false,
@@ -459,6 +452,62 @@
             "schema": {
               "default": 1,
               "type": "integer"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Filter to date-time",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Filter from date-time",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by entity ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityType",
+            "required": false,
+            "in": "query",
+            "description": "Filter by entity type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by actor user ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Filter by action type",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -483,7 +532,9 @@
           }
         ],
         "summary": "Query audit logs",
-        "tags": ["admin"]
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/users/me": {
@@ -522,7 +573,12 @@
                     },
                     "role": {
                       "type": "string",
-                      "enum": ["FARMER", "DISTRIBUTOR", "CUSTOMER", "ADMIN"],
+                      "enum": [
+                        "FARMER",
+                        "DISTRIBUTOR",
+                        "CUSTOMER",
+                        "ADMIN"
+                      ],
                       "example": "FARMER"
                     },
                     "isSuspended": {
@@ -575,7 +631,13 @@
                       "format": "date-time"
                     }
                   },
-                  "required": ["id", "name", "email", "role", "lga"]
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "role",
+                    "lga"
+                  ]
                 }
               }
             }
@@ -587,7 +649,9 @@
           }
         ],
         "summary": "Get the currently authenticated user profile",
-        "tags": ["users"]
+        "tags": [
+          "users"
+        ]
       },
       "patch": {
         "operationId": "UsersController_updateMe",
@@ -680,7 +744,12 @@
                     },
                     "role": {
                       "type": "string",
-                      "enum": ["FARMER", "DISTRIBUTOR", "CUSTOMER", "ADMIN"],
+                      "enum": [
+                        "FARMER",
+                        "DISTRIBUTOR",
+                        "CUSTOMER",
+                        "ADMIN"
+                      ],
                       "example": "FARMER"
                     },
                     "isSuspended": {
@@ -733,7 +802,13 @@
                       "format": "date-time"
                     }
                   },
-                  "required": ["id", "name", "email", "role", "lga"]
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "role",
+                    "lga"
+                  ]
                 }
               }
             }
@@ -745,7 +820,9 @@
           }
         ],
         "summary": "Update the authenticated user name and/or Akwa Ibom LGA",
-        "tags": ["users"]
+        "tags": [
+          "users"
+        ]
       }
     },
     "/api/v1/alerts/expiring": {
@@ -857,7 +934,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "discountPercent": {
                             "type": "number",
@@ -881,7 +962,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "isBuyable": {
@@ -894,11 +977,22 @@
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "temperatureBreachCount": {
                             "type": "integer",
@@ -1017,7 +1111,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "discountPercent": {
                             "type": "number",
@@ -1041,7 +1139,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "isBuyable": {
@@ -1054,11 +1154,22 @@
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "temperatureBreachCount": {
                             "type": "integer",
@@ -1177,7 +1288,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "discountPercent": {
                             "type": "number",
@@ -1201,7 +1316,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "isBuyable": {
@@ -1214,11 +1331,22 @@
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "temperatureBreachCount": {
                             "type": "integer",
@@ -1278,7 +1406,9 @@
           }
         ],
         "summary": "In-app expiry badge for the authenticated FARMER/DISTRIBUTOR: counts plus in-stock EXPIRING_SOON and EXPIRED batches (computed on read)",
-        "tags": ["alerts"]
+        "tags": [
+          "alerts"
+        ]
       }
     },
     "/api/v1/batches": {
@@ -1360,7 +1490,13 @@
                     "description": "ISO 8601 UTC timestamp; defaults from product.defaultShelfLifeHours"
                   }
                 },
-                "required": ["productId", "lga", "unit", "quantityAvailable", "unitPrice"],
+                "required": [
+                  "productId",
+                  "lga",
+                  "unit",
+                  "quantityAvailable",
+                  "unitPrice"
+                ],
                 "additionalProperties": false
               }
             }
@@ -1445,12 +1581,20 @@
                     },
                     "storageNeeds": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ],
                       "example": "AMBIENT"
                     },
                     "actualStorage": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ],
                       "nullable": true,
                       "example": "COOL_ROOM"
                     },
@@ -1460,7 +1604,11 @@
                     },
                     "freshnessStatus": {
                       "type": "string",
-                      "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                      "enum": [
+                        "FRESH",
+                        "EXPIRING_SOON",
+                        "EXPIRED"
+                      ]
                     },
                     "discountPercent": {
                       "type": "number",
@@ -1484,7 +1632,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "isBuyable": {
@@ -1546,7 +1696,9 @@
           }
         ],
         "summary": "Create a perishable batch (FARMER only) with NGN unitPrice converted to kobo",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       }
     },
     "/api/v1/batches/mine": {
@@ -1634,12 +1786,20 @@
                       },
                       "storageNeeds": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ],
                         "example": "AMBIENT"
                       },
                       "actualStorage": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ],
                         "nullable": true,
                         "example": "COOL_ROOM"
                       },
@@ -1649,7 +1809,11 @@
                       },
                       "freshnessStatus": {
                         "type": "string",
-                        "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                        "enum": [
+                          "FRESH",
+                          "EXPIRING_SOON",
+                          "EXPIRED"
+                        ]
                       },
                       "discountPercent": {
                         "type": "number",
@@ -1673,7 +1837,9 @@
                       },
                       "currency": {
                         "type": "string",
-                        "enum": ["NGN"],
+                        "enum": [
+                          "NGN"
+                        ],
                         "example": "NGN"
                       },
                       "isBuyable": {
@@ -1727,7 +1893,9 @@
           }
         ],
         "summary": "List all batches owned by the authenticated user (FRESH, EXPIRING_SOON and EXPIRED)",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       }
     },
     "/api/v1/batches/wholesale": {
@@ -1758,7 +1926,13 @@
             "in": "query",
             "description": "Filter by computed spoilage risk",
             "schema": {
-              "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"],
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH",
+                "CRITICAL",
+                "EXPIRED"
+              ],
               "type": "string"
             }
           },
@@ -1777,7 +1951,11 @@
             "in": "query",
             "description": "Filter by batch storage requirement",
             "schema": {
-              "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+              "enum": [
+                "AMBIENT",
+                "COOL_ROOM",
+                "CHILLED"
+              ],
               "type": "string"
             }
           },
@@ -1923,12 +2101,20 @@
                       },
                       "storageNeeds": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ],
                         "example": "AMBIENT"
                       },
                       "actualStorage": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ],
                         "nullable": true,
                         "example": "COOL_ROOM"
                       },
@@ -1938,7 +2124,11 @@
                       },
                       "freshnessStatus": {
                         "type": "string",
-                        "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                        "enum": [
+                          "FRESH",
+                          "EXPIRING_SOON",
+                          "EXPIRED"
+                        ]
                       },
                       "discountPercent": {
                         "type": "number",
@@ -1962,7 +2152,9 @@
                       },
                       "currency": {
                         "type": "string",
-                        "enum": ["NGN"],
+                        "enum": [
+                          "NGN"
+                        ],
                         "example": "NGN"
                       },
                       "isBuyable": {
@@ -2067,7 +2259,9 @@
           }
         ],
         "summary": "Browse buyable farmer-owned wholesale batches in FEFO order (non-expired, in-stock; DISTRIBUTOR only)",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       }
     },
     "/api/v1/batches/retail": {
@@ -2267,12 +2461,20 @@
                       },
                       "storageNeeds": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ],
                         "example": "AMBIENT"
                       },
                       "actualStorage": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ],
                         "nullable": true,
                         "example": "COOL_ROOM"
                       },
@@ -2282,7 +2484,11 @@
                       },
                       "freshnessStatus": {
                         "type": "string",
-                        "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                        "enum": [
+                          "FRESH",
+                          "EXPIRING_SOON",
+                          "EXPIRED"
+                        ]
                       },
                       "discountPercent": {
                         "type": "number",
@@ -2306,7 +2512,9 @@
                       },
                       "currency": {
                         "type": "string",
-                        "enum": ["NGN"],
+                        "enum": [
+                          "NGN"
+                        ],
                         "example": "NGN"
                       },
                       "isBuyable": {
@@ -2400,7 +2608,9 @@
           }
         },
         "summary": "Browse buyable distributor-owned retail batches in FEFO order (non-expired, in-stock; public)",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       }
     },
     "/api/v1/batches/dispatch-queue": {
@@ -2531,12 +2741,20 @@
                       },
                       "storageNeeds": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ],
                         "example": "AMBIENT"
                       },
                       "actualStorage": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ],
                         "nullable": true,
                         "example": "COOL_ROOM"
                       },
@@ -2546,7 +2764,11 @@
                       },
                       "freshnessStatus": {
                         "type": "string",
-                        "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                        "enum": [
+                          "FRESH",
+                          "EXPIRING_SOON",
+                          "EXPIRED"
+                        ]
                       },
                       "discountPercent": {
                         "type": "number",
@@ -2570,7 +2792,9 @@
                       },
                       "currency": {
                         "type": "string",
-                        "enum": ["NGN"],
+                        "enum": [
+                          "NGN"
+                        ],
                         "example": "NGN"
                       },
                       "isBuyable": {
@@ -2675,7 +2899,9 @@
           }
         ],
         "summary": "List own batches for dispatch sorted by priority then FEFO (FARMER / DISTRIBUTOR only)",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       }
     },
     "/api/v1/batches/{id}": {
@@ -2795,12 +3021,20 @@
                     },
                     "storageNeeds": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ],
                       "example": "AMBIENT"
                     },
                     "actualStorage": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ],
                       "nullable": true,
                       "example": "COOL_ROOM"
                     },
@@ -2810,7 +3044,11 @@
                     },
                     "freshnessStatus": {
                       "type": "string",
-                      "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                      "enum": [
+                        "FRESH",
+                        "EXPIRING_SOON",
+                        "EXPIRED"
+                      ]
                     },
                     "discountPercent": {
                       "type": "number",
@@ -2834,7 +3072,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "isBuyable": {
@@ -2896,7 +3136,9 @@
           }
         ],
         "summary": "Update unit price and/or quantity on an owned batch (never shelf-life dates)",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       },
       "get": {
         "operationId": "BatchesController_getById",
@@ -2990,12 +3232,20 @@
                     },
                     "storageNeeds": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ],
                       "example": "AMBIENT"
                     },
                     "actualStorage": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ],
                       "nullable": true,
                       "example": "COOL_ROOM"
                     },
@@ -3005,7 +3255,11 @@
                     },
                     "freshnessStatus": {
                       "type": "string",
-                      "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                      "enum": [
+                        "FRESH",
+                        "EXPIRING_SOON",
+                        "EXPIRED"
+                      ]
                     },
                     "discountPercent": {
                       "type": "number",
@@ -3029,7 +3283,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "isBuyable": {
@@ -3080,7 +3336,9 @@
           }
         },
         "summary": "Get a batch with computed freshness and sourceBatchId",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       }
     },
     "/api/v1/batches/{id}/temperature-logs": {
@@ -3112,7 +3370,11 @@
                   },
                   "storageCondition": {
                     "type": "string",
-                    "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                    "enum": [
+                      "AMBIENT",
+                      "COOL_ROOM",
+                      "CHILLED"
+                    ]
                   },
                   "note": {
                     "type": "string",
@@ -3125,7 +3387,10 @@
                     "description": "ISO 8601 timestamp; defaults to now"
                   }
                 },
-                "required": ["recordedTempC", "storageCondition"],
+                "required": [
+                  "recordedTempC",
+                  "storageCondition"
+                ],
                 "additionalProperties": false
               }
             }
@@ -3157,7 +3422,11 @@
                     },
                     "storageCondition": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ]
                     },
                     "temperatureBreach": {
                       "type": "boolean",
@@ -3221,7 +3490,9 @@
           }
         ],
         "summary": "Manually record a cold-chain temperature reading for a batch (batch owner or ADMIN only; computes breach server-side)",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       },
       "get": {
         "operationId": "BatchesController_listTemperatureLogs",
@@ -3264,7 +3535,11 @@
                       },
                       "storageCondition": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ]
                       },
                       "temperatureBreach": {
                         "type": "boolean",
@@ -3329,7 +3604,9 @@
           }
         ],
         "summary": "List temperature logs for a batch (batch owner, any order participant, or ADMIN only)",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       }
     },
     "/api/v1/batches/{id}/traceability": {
@@ -3455,7 +3732,11 @@
                           },
                           "ownerRole": {
                             "type": "string",
-                            "enum": ["FARMER", "DISTRIBUTOR", "CUSTOMER"],
+                            "enum": [
+                              "FARMER",
+                              "DISTRIBUTOR",
+                              "CUSTOMER"
+                            ],
                             "example": "FARMER"
                           },
                           "sourceBatchId": {
@@ -3574,7 +3855,9 @@
           }
         },
         "summary": "Trace a batch back through sourceBatchId to the originating farmer, LGA and untouched harvestedAt/expiresAt",
-        "tags": ["batches"]
+        "tags": [
+          "batches"
+        ]
       }
     },
     "/api/v1/products": {
@@ -3689,7 +3972,9 @@
           }
         },
         "summary": "List crops and traditional foods with optional awareness filters",
-        "tags": ["products"]
+        "tags": [
+          "products"
+        ]
       }
     },
     "/api/v1/products/{id}": {
@@ -3890,7 +4175,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "discountPercent": {
                             "type": "number",
@@ -3914,7 +4203,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "isBuyable": {
@@ -3973,7 +4264,9 @@
           }
         },
         "summary": "Get a product with heritage content and currently buyable distributor retail stock",
-        "tags": ["products"]
+        "tags": [
+          "products"
+        ]
       }
     },
     "/api/v1/farmers/profile": {
@@ -4004,7 +4297,11 @@
                   },
                   "storageAvailable": {
                     "type": "string",
-                    "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                    "enum": [
+                      "AMBIENT",
+                      "COOL_ROOM",
+                      "CHILLED"
+                    ]
                   },
                   "primaryCrops": {
                     "type": "array",
@@ -4053,7 +4350,11 @@
                     },
                     "storageAvailable": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ]
                     },
                     "primaryCrops": {
                       "type": "array",
@@ -4063,7 +4364,11 @@
                     },
                     "verificationStatus": {
                       "type": "string",
-                      "enum": ["PENDING", "VERIFIED", "REJECTED"]
+                      "enum": [
+                        "PENDING",
+                        "VERIFIED",
+                        "REJECTED"
+                      ]
                     },
                     "verificationNotes": {
                       "type": "string",
@@ -4111,7 +4416,9 @@
           }
         ],
         "summary": "Submit a farmer onboarding profile",
-        "tags": ["farmers"]
+        "tags": [
+          "farmers"
+        ]
       },
       "patch": {
         "operationId": "FarmersController_update",
@@ -4140,7 +4447,11 @@
                   },
                   "storageAvailable": {
                     "type": "string",
-                    "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                    "enum": [
+                      "AMBIENT",
+                      "COOL_ROOM",
+                      "CHILLED"
+                    ]
                   },
                   "primaryCrops": {
                     "type": "array",
@@ -4183,7 +4494,11 @@
                     },
                     "storageAvailable": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ]
                     },
                     "primaryCrops": {
                       "type": "array",
@@ -4193,7 +4508,11 @@
                     },
                     "verificationStatus": {
                       "type": "string",
-                      "enum": ["PENDING", "VERIFIED", "REJECTED"]
+                      "enum": [
+                        "PENDING",
+                        "VERIFIED",
+                        "REJECTED"
+                      ]
                     },
                     "verificationNotes": {
                       "type": "string",
@@ -4241,7 +4560,9 @@
           }
         ],
         "summary": "Update the authenticated farmer onboarding profile",
-        "tags": ["farmers"]
+        "tags": [
+          "farmers"
+        ]
       }
     },
     "/api/v1/farmers/me": {
@@ -4270,7 +4591,11 @@
                     },
                     "storageAvailable": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ]
                     },
                     "primaryCrops": {
                       "type": "array",
@@ -4280,7 +4605,11 @@
                     },
                     "verificationStatus": {
                       "type": "string",
-                      "enum": ["PENDING", "VERIFIED", "REJECTED"]
+                      "enum": [
+                        "PENDING",
+                        "VERIFIED",
+                        "REJECTED"
+                      ]
                     },
                     "verificationNotes": {
                       "type": "string",
@@ -4328,7 +4657,9 @@
           }
         ],
         "summary": "Get the authenticated farmer onboarding profile",
-        "tags": ["farmers"]
+        "tags": [
+          "farmers"
+        ]
       }
     },
     "/api/v1/cart": {
@@ -4466,7 +4797,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "freshnessScore": {
                             "type": "integer",
@@ -4476,11 +4811,22 @@
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "isBuyable": {
                             "type": "boolean",
@@ -4500,7 +4846,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "harvestedAt": {
@@ -4652,7 +5000,11 @@
                           "verificationStatus": {
                             "type": "string",
                             "nullable": true,
-                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "enum": [
+                              "PENDING",
+                              "VERIFIED",
+                              "REJECTED"
+                            ],
                             "example": "VERIFIED"
                           },
                           "isVerified": {
@@ -4782,7 +5134,11 @@
                                 },
                                 "freshnessStatus": {
                                   "type": "string",
-                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                  "enum": [
+                                    "FRESH",
+                                    "EXPIRING_SOON",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "freshnessScore": {
                                   "type": "integer",
@@ -4792,11 +5148,22 @@
                                 },
                                 "spoilageRisk": {
                                   "type": "string",
-                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                  "enum": [
+                                    "LOW",
+                                    "MEDIUM",
+                                    "HIGH",
+                                    "CRITICAL",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "dispatchPriority": {
                                   "type": "string",
-                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                  "enum": [
+                                    "NORMAL",
+                                    "PRIORITY",
+                                    "URGENT",
+                                    "DO_NOT_DISPATCH"
+                                  ]
                                 },
                                 "isBuyable": {
                                   "type": "boolean",
@@ -4816,7 +5183,9 @@
                                 },
                                 "currency": {
                                   "type": "string",
-                                  "enum": ["NGN"],
+                                  "enum": [
+                                    "NGN"
+                                  ],
                                   "example": "NGN"
                                 },
                                 "harvestedAt": {
@@ -4929,7 +5298,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "canCheckout": {
@@ -4972,7 +5343,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "hasIssues": {
@@ -5012,7 +5385,9 @@
           }
         ],
         "summary": "Get the authenticated customer cart recomputed with live freshness, effective NGN prices, issue flags and distributor-grouped subtotals",
-        "tags": ["cart"]
+        "tags": [
+          "cart"
+        ]
       },
       "delete": {
         "operationId": "CartController_clearCart",
@@ -5148,7 +5523,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "freshnessScore": {
                             "type": "integer",
@@ -5158,11 +5537,22 @@
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "isBuyable": {
                             "type": "boolean",
@@ -5182,7 +5572,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "harvestedAt": {
@@ -5334,7 +5726,11 @@
                           "verificationStatus": {
                             "type": "string",
                             "nullable": true,
-                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "enum": [
+                              "PENDING",
+                              "VERIFIED",
+                              "REJECTED"
+                            ],
                             "example": "VERIFIED"
                           },
                           "isVerified": {
@@ -5464,7 +5860,11 @@
                                 },
                                 "freshnessStatus": {
                                   "type": "string",
-                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                  "enum": [
+                                    "FRESH",
+                                    "EXPIRING_SOON",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "freshnessScore": {
                                   "type": "integer",
@@ -5474,11 +5874,22 @@
                                 },
                                 "spoilageRisk": {
                                   "type": "string",
-                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                  "enum": [
+                                    "LOW",
+                                    "MEDIUM",
+                                    "HIGH",
+                                    "CRITICAL",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "dispatchPriority": {
                                   "type": "string",
-                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                  "enum": [
+                                    "NORMAL",
+                                    "PRIORITY",
+                                    "URGENT",
+                                    "DO_NOT_DISPATCH"
+                                  ]
                                 },
                                 "isBuyable": {
                                   "type": "boolean",
@@ -5498,7 +5909,9 @@
                                 },
                                 "currency": {
                                   "type": "string",
-                                  "enum": ["NGN"],
+                                  "enum": [
+                                    "NGN"
+                                  ],
                                   "example": "NGN"
                                 },
                                 "harvestedAt": {
@@ -5611,7 +6024,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "canCheckout": {
@@ -5654,7 +6069,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "hasIssues": {
@@ -5694,7 +6111,9 @@
           }
         ],
         "summary": "Clear all items from the customer cart and return an empty cart preview",
-        "tags": ["cart"]
+        "tags": [
+          "cart"
+        ]
       }
     },
     "/api/v1/cart/items": {
@@ -5718,7 +6137,10 @@
                     "example": 2
                   }
                 },
-                "required": ["batchId", "quantity"],
+                "required": [
+                  "batchId",
+                  "quantity"
+                ],
                 "additionalProperties": false
               }
             }
@@ -5855,7 +6277,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "freshnessScore": {
                             "type": "integer",
@@ -5865,11 +6291,22 @@
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "isBuyable": {
                             "type": "boolean",
@@ -5889,7 +6326,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "harvestedAt": {
@@ -6041,7 +6480,11 @@
                           "verificationStatus": {
                             "type": "string",
                             "nullable": true,
-                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "enum": [
+                              "PENDING",
+                              "VERIFIED",
+                              "REJECTED"
+                            ],
                             "example": "VERIFIED"
                           },
                           "isVerified": {
@@ -6171,7 +6614,11 @@
                                 },
                                 "freshnessStatus": {
                                   "type": "string",
-                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                  "enum": [
+                                    "FRESH",
+                                    "EXPIRING_SOON",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "freshnessScore": {
                                   "type": "integer",
@@ -6181,11 +6628,22 @@
                                 },
                                 "spoilageRisk": {
                                   "type": "string",
-                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                  "enum": [
+                                    "LOW",
+                                    "MEDIUM",
+                                    "HIGH",
+                                    "CRITICAL",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "dispatchPriority": {
                                   "type": "string",
-                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                  "enum": [
+                                    "NORMAL",
+                                    "PRIORITY",
+                                    "URGENT",
+                                    "DO_NOT_DISPATCH"
+                                  ]
                                 },
                                 "isBuyable": {
                                   "type": "boolean",
@@ -6205,7 +6663,9 @@
                                 },
                                 "currency": {
                                   "type": "string",
-                                  "enum": ["NGN"],
+                                  "enum": [
+                                    "NGN"
+                                  ],
                                   "example": "NGN"
                                 },
                                 "harvestedAt": {
@@ -6318,7 +6778,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "canCheckout": {
@@ -6361,7 +6823,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "hasIssues": {
@@ -6407,7 +6871,9 @@
           }
         ],
         "summary": "Add a distributor retail batch to the customer cart (increments quantity if already present) and return the live cart preview",
-        "tags": ["cart"]
+        "tags": [
+          "cart"
+        ]
       }
     },
     "/api/v1/cart/items/{batchId}": {
@@ -6437,7 +6903,9 @@
                     "example": 3
                   }
                 },
-                "required": ["quantity"],
+                "required": [
+                  "quantity"
+                ],
                 "additionalProperties": false
               }
             }
@@ -6574,7 +7042,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "freshnessScore": {
                             "type": "integer",
@@ -6584,11 +7056,22 @@
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "isBuyable": {
                             "type": "boolean",
@@ -6608,7 +7091,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "harvestedAt": {
@@ -6760,7 +7245,11 @@
                           "verificationStatus": {
                             "type": "string",
                             "nullable": true,
-                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "enum": [
+                              "PENDING",
+                              "VERIFIED",
+                              "REJECTED"
+                            ],
                             "example": "VERIFIED"
                           },
                           "isVerified": {
@@ -6890,7 +7379,11 @@
                                 },
                                 "freshnessStatus": {
                                   "type": "string",
-                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                  "enum": [
+                                    "FRESH",
+                                    "EXPIRING_SOON",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "freshnessScore": {
                                   "type": "integer",
@@ -6900,11 +7393,22 @@
                                 },
                                 "spoilageRisk": {
                                   "type": "string",
-                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                  "enum": [
+                                    "LOW",
+                                    "MEDIUM",
+                                    "HIGH",
+                                    "CRITICAL",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "dispatchPriority": {
                                   "type": "string",
-                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                  "enum": [
+                                    "NORMAL",
+                                    "PRIORITY",
+                                    "URGENT",
+                                    "DO_NOT_DISPATCH"
+                                  ]
                                 },
                                 "isBuyable": {
                                   "type": "boolean",
@@ -6924,7 +7428,9 @@
                                 },
                                 "currency": {
                                   "type": "string",
-                                  "enum": ["NGN"],
+                                  "enum": [
+                                    "NGN"
+                                  ],
                                   "example": "NGN"
                                 },
                                 "harvestedAt": {
@@ -7037,7 +7543,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "canCheckout": {
@@ -7080,7 +7588,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "hasIssues": {
@@ -7126,7 +7636,9 @@
           }
         ],
         "summary": "Replace the quantity of one cart line and return the live cart preview",
-        "tags": ["cart"]
+        "tags": [
+          "cart"
+        ]
       },
       "delete": {
         "operationId": "CartController_removeItem",
@@ -7272,7 +7784,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "freshnessScore": {
                             "type": "integer",
@@ -7282,11 +7798,22 @@
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "isBuyable": {
                             "type": "boolean",
@@ -7306,7 +7833,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "harvestedAt": {
@@ -7458,7 +7987,11 @@
                           "verificationStatus": {
                             "type": "string",
                             "nullable": true,
-                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "enum": [
+                              "PENDING",
+                              "VERIFIED",
+                              "REJECTED"
+                            ],
                             "example": "VERIFIED"
                           },
                           "isVerified": {
@@ -7588,7 +8121,11 @@
                                 },
                                 "freshnessStatus": {
                                   "type": "string",
-                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                  "enum": [
+                                    "FRESH",
+                                    "EXPIRING_SOON",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "freshnessScore": {
                                   "type": "integer",
@@ -7598,11 +8135,22 @@
                                 },
                                 "spoilageRisk": {
                                   "type": "string",
-                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                  "enum": [
+                                    "LOW",
+                                    "MEDIUM",
+                                    "HIGH",
+                                    "CRITICAL",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "dispatchPriority": {
                                   "type": "string",
-                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                  "enum": [
+                                    "NORMAL",
+                                    "PRIORITY",
+                                    "URGENT",
+                                    "DO_NOT_DISPATCH"
+                                  ]
                                 },
                                 "isBuyable": {
                                   "type": "boolean",
@@ -7622,7 +8170,9 @@
                                 },
                                 "currency": {
                                   "type": "string",
-                                  "enum": ["NGN"],
+                                  "enum": [
+                                    "NGN"
+                                  ],
                                   "example": "NGN"
                                 },
                                 "harvestedAt": {
@@ -7735,7 +8285,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "canCheckout": {
@@ -7778,7 +8330,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "hasIssues": {
@@ -7824,7 +8378,9 @@
           }
         ],
         "summary": "Remove one cart line and return the live cart preview",
-        "tags": ["cart"]
+        "tags": [
+          "cart"
+        ]
       }
     },
     "/api/v1/cart/checkout": {
@@ -7877,7 +8433,10 @@
                   },
                   "paymentMethod": {
                     "type": "string",
-                    "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                    "enum": [
+                      "PAY_ON_DELIVERY",
+                      "MOCK_PAID"
+                    ],
                     "example": "MOCK_PAID"
                   },
                   "distributorId": {
@@ -7891,7 +8450,10 @@
                     "example": false
                   }
                 },
-                "required": ["deliveryLga", "paymentMethod"],
+                "required": [
+                  "deliveryLga",
+                  "paymentMethod"
+                ],
                 "additionalProperties": false
               }
             }
@@ -7916,7 +8478,10 @@
                           },
                           "orderType": {
                             "type": "string",
-                            "enum": ["WHOLESALE", "RETAIL"],
+                            "enum": [
+                              "WHOLESALE",
+                              "RETAIL"
+                            ],
                             "example": "WHOLESALE"
                           },
                           "buyerId": {
@@ -7929,18 +8494,28 @@
                           },
                           "status": {
                             "type": "string",
-                            "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                            "enum": [
+                              "PENDING",
+                              "CONFIRMED",
+                              "DELIVERED",
+                              "CANCELLED"
+                            ],
                             "example": "PENDING"
                           },
                           "paymentMethod": {
                             "type": "string",
-                            "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                            "enum": [
+                              "PAY_ON_DELIVERY",
+                              "MOCK_PAID"
+                            ],
                             "nullable": true,
                             "example": null
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "totalAmountKobo": {
@@ -8078,7 +8653,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "clearedItemCount": {
@@ -8120,7 +8697,9 @@
           }
         ],
         "summary": "Checkout the cart inside one FOR UPDATE PostgreSQL transaction, creating one PENDING RETAIL order per distributor (or one for distributorId) and clearing checked-out lines",
-        "tags": ["cart"]
+        "tags": [
+          "cart"
+        ]
       }
     },
     "/api/v1/orders/wholesale": {
@@ -8178,7 +8757,10 @@
                   },
                   "paymentMethod": {
                     "type": "string",
-                    "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                    "enum": [
+                      "PAY_ON_DELIVERY",
+                      "MOCK_PAID"
+                    ],
                     "description": "Optional for wholesale orders; omitted means deferred payment"
                   },
                   "items": {
@@ -8198,12 +8780,19 @@
                           "example": 5
                         }
                       },
-                      "required": ["batchId", "quantity"],
+                      "required": [
+                        "batchId",
+                        "quantity"
+                      ],
                       "additionalProperties": false
                     }
                   }
                 },
-                "required": ["sellerId", "deliveryLga", "items"],
+                "required": [
+                  "sellerId",
+                  "deliveryLga",
+                  "items"
+                ],
                 "additionalProperties": false
               }
             }
@@ -8223,7 +8812,10 @@
                     },
                     "orderType": {
                       "type": "string",
-                      "enum": ["WHOLESALE", "RETAIL"],
+                      "enum": [
+                        "WHOLESALE",
+                        "RETAIL"
+                      ],
                       "example": "WHOLESALE"
                     },
                     "buyerId": {
@@ -8236,18 +8828,28 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                      "enum": [
+                        "PENDING",
+                        "CONFIRMED",
+                        "DELIVERED",
+                        "CANCELLED"
+                      ],
                       "example": "PENDING"
                     },
                     "paymentMethod": {
                       "type": "string",
-                      "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                      "enum": [
+                        "PAY_ON_DELIVERY",
+                        "MOCK_PAID"
+                      ],
                       "nullable": true,
                       "example": null
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "totalAmountKobo": {
@@ -8395,7 +8997,9 @@
           }
         ],
         "summary": "Create a wholesale order from one FARMER seller (DISTRIBUTOR only) with atomic FOR UPDATE stock locking",
-        "tags": ["orders"]
+        "tags": [
+          "orders"
+        ]
       }
     },
     "/api/v1/orders/retail/route": {
@@ -8456,7 +9060,11 @@
                     "example": "Abak"
                   }
                 },
-                "required": ["productId", "quantity", "deliveryLga"],
+                "required": [
+                  "productId",
+                  "quantity",
+                  "deliveryLga"
+                ],
                 "additionalProperties": false
               }
             }
@@ -8537,7 +9145,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "recommendedDistributors": {
@@ -8595,11 +9205,18 @@
                             "items": {
                               "type": "string"
                             },
-                            "example": ["Eket", "Uyo"]
+                            "example": [
+                              "Eket",
+                              "Uyo"
+                            ]
                           },
                           "storageCapacity": {
                             "type": "string",
-                            "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                            "enum": [
+                              "AMBIENT",
+                              "COOL_ROOM",
+                              "CHILLED"
+                            ]
                           },
                           "allocatedQuantity": {
                             "type": "integer",
@@ -8615,7 +9232,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "batches": {
@@ -8726,7 +9345,9 @@
                                 },
                                 "currency": {
                                   "type": "string",
-                                  "enum": ["NGN"],
+                                  "enum": [
+                                    "NGN"
+                                  ],
                                   "example": "NGN"
                                 },
                                 "harvestedAt": {
@@ -8743,7 +9364,11 @@
                                 },
                                 "freshnessStatus": {
                                   "type": "string",
-                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                  "enum": [
+                                    "FRESH",
+                                    "EXPIRING_SOON",
+                                    "EXPIRED"
+                                  ]
                                 },
                                 "transitAssessment": {
                                   "type": "object",
@@ -8758,7 +9383,11 @@
                                     },
                                     "transitWarning": {
                                       "type": "string",
-                                      "enum": ["NONE", "TIGHT_WINDOW", "EXCEEDS_SHELF_LIFE"]
+                                      "enum": [
+                                        "NONE",
+                                        "TIGHT_WINDOW",
+                                        "EXCEEDS_SHELF_LIFE"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -8918,7 +9547,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "harvestedAt": {
@@ -8935,7 +9566,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "transitAssessment": {
                             "type": "object",
@@ -8950,7 +9585,11 @@
                               },
                               "transitWarning": {
                                 "type": "string",
-                                "enum": ["NONE", "TIGHT_WINDOW", "EXCEEDS_SHELF_LIFE"]
+                                "enum": [
+                                  "NONE",
+                                  "TIGHT_WINDOW",
+                                  "EXCEEDS_SHELF_LIFE"
+                                ]
                               }
                             },
                             "required": [
@@ -9021,7 +9660,9 @@
           }
         ],
         "summary": "Recommend verified distributors covering deliveryLga with selected FEFO batches, transit assessment and estimated NGN total (CUSTOMER only, read-only)",
-        "tags": ["orders"]
+        "tags": [
+          "orders"
+        ]
       }
     },
     "/api/v1/orders/retail": {
@@ -9079,7 +9720,10 @@
                   },
                   "paymentMethod": {
                     "type": "string",
-                    "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                    "enum": [
+                      "PAY_ON_DELIVERY",
+                      "MOCK_PAID"
+                    ],
                     "description": "Required mock checkout choice for retail orders",
                     "example": "MOCK_PAID"
                   },
@@ -9100,12 +9744,20 @@
                           "example": 2
                         }
                       },
-                      "required": ["batchId", "quantity"],
+                      "required": [
+                        "batchId",
+                        "quantity"
+                      ],
                       "additionalProperties": false
                     }
                   }
                 },
-                "required": ["sellerId", "deliveryLga", "paymentMethod", "items"],
+                "required": [
+                  "sellerId",
+                  "deliveryLga",
+                  "paymentMethod",
+                  "items"
+                ],
                 "additionalProperties": false
               }
             }
@@ -9125,7 +9777,10 @@
                     },
                     "orderType": {
                       "type": "string",
-                      "enum": ["WHOLESALE", "RETAIL"],
+                      "enum": [
+                        "WHOLESALE",
+                        "RETAIL"
+                      ],
                       "example": "WHOLESALE"
                     },
                     "buyerId": {
@@ -9138,18 +9793,28 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                      "enum": [
+                        "PENDING",
+                        "CONFIRMED",
+                        "DELIVERED",
+                        "CANCELLED"
+                      ],
                       "example": "PENDING"
                     },
                     "paymentMethod": {
                       "type": "string",
-                      "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                      "enum": [
+                        "PAY_ON_DELIVERY",
+                        "MOCK_PAID"
+                      ],
                       "nullable": true,
                       "example": null
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "totalAmountKobo": {
@@ -9297,7 +9962,9 @@
           }
         ],
         "summary": "Create a retail order from one DISTRIBUTOR seller (CUSTOMER only) with mock checkout and atomic FOR UPDATE stock locking",
-        "tags": ["orders"]
+        "tags": [
+          "orders"
+        ]
       }
     },
     "/api/v1/orders": {
@@ -9310,7 +9977,12 @@
             "in": "query",
             "description": "Filter to one lifecycle status",
             "schema": {
-              "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+              "enum": [
+                "PENDING",
+                "CONFIRMED",
+                "DELIVERED",
+                "CANCELLED"
+              ],
               "type": "string"
             }
           },
@@ -9320,7 +9992,10 @@
             "in": "query",
             "description": "Filter to one order tier",
             "schema": {
-              "enum": ["WHOLESALE", "RETAIL"],
+              "enum": [
+                "WHOLESALE",
+                "RETAIL"
+              ],
               "type": "string"
             }
           }
@@ -9341,7 +10016,10 @@
                       },
                       "orderType": {
                         "type": "string",
-                        "enum": ["WHOLESALE", "RETAIL"],
+                        "enum": [
+                          "WHOLESALE",
+                          "RETAIL"
+                        ],
                         "example": "WHOLESALE"
                       },
                       "buyerId": {
@@ -9354,18 +10032,28 @@
                       },
                       "status": {
                         "type": "string",
-                        "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                        "enum": [
+                          "PENDING",
+                          "CONFIRMED",
+                          "DELIVERED",
+                          "CANCELLED"
+                        ],
                         "example": "PENDING"
                       },
                       "paymentMethod": {
                         "type": "string",
-                        "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                        "enum": [
+                          "PAY_ON_DELIVERY",
+                          "MOCK_PAID"
+                        ],
                         "nullable": true,
                         "example": null
                       },
                       "currency": {
                         "type": "string",
-                        "enum": ["NGN"],
+                        "enum": [
+                          "NGN"
+                        ],
                         "example": "NGN"
                       },
                       "totalAmountKobo": {
@@ -9505,7 +10193,9 @@
           }
         ],
         "summary": "List orders where the authenticated user is buyer or seller (newest first), optionally filtered by orderType and status",
-        "tags": ["orders"]
+        "tags": [
+          "orders"
+        ]
       }
     },
     "/api/v1/orders/{id}/tracking": {
@@ -9536,12 +10226,20 @@
                     },
                     "orderType": {
                       "type": "string",
-                      "enum": ["WHOLESALE", "RETAIL"],
+                      "enum": [
+                        "WHOLESALE",
+                        "RETAIL"
+                      ],
                       "example": "WHOLESALE"
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                      "enum": [
+                        "PENDING",
+                        "CONFIRMED",
+                        "DELIVERED",
+                        "CANCELLED"
+                      ],
                       "example": "CONFIRMED"
                     },
                     "deliveryLga": {
@@ -9600,13 +10298,23 @@
                           },
                           "fromStatus": {
                             "type": "string",
-                            "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                            "enum": [
+                              "PENDING",
+                              "CONFIRMED",
+                              "DELIVERED",
+                              "CANCELLED"
+                            ],
                             "nullable": true,
                             "example": null
                           },
                           "toStatus": {
                             "type": "string",
-                            "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                            "enum": [
+                              "PENDING",
+                              "CONFIRMED",
+                              "DELIVERED",
+                              "CANCELLED"
+                            ],
                             "example": "PENDING"
                           },
                           "actorId": {
@@ -9615,7 +10323,12 @@
                           },
                           "actorRole": {
                             "type": "string",
-                            "enum": ["FARMER", "DISTRIBUTOR", "CUSTOMER", "ADMIN"],
+                            "enum": [
+                              "FARMER",
+                              "DISTRIBUTOR",
+                              "CUSTOMER",
+                              "ADMIN"
+                            ],
                             "example": "DISTRIBUTOR"
                           },
                           "note": {
@@ -9672,7 +10385,9 @@
           }
         ],
         "summary": "Get chronological status timeline for an order with delivery LGA and estimated transit hours (buyer, seller or ADMIN only)",
-        "tags": ["orders"]
+        "tags": [
+          "orders"
+        ]
       }
     },
     "/api/v1/orders/{id}": {
@@ -9703,7 +10418,10 @@
                     },
                     "orderType": {
                       "type": "string",
-                      "enum": ["WHOLESALE", "RETAIL"],
+                      "enum": [
+                        "WHOLESALE",
+                        "RETAIL"
+                      ],
                       "example": "WHOLESALE"
                     },
                     "buyerId": {
@@ -9716,18 +10434,28 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                      "enum": [
+                        "PENDING",
+                        "CONFIRMED",
+                        "DELIVERED",
+                        "CANCELLED"
+                      ],
                       "example": "PENDING"
                     },
                     "paymentMethod": {
                       "type": "string",
-                      "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                      "enum": [
+                        "PAY_ON_DELIVERY",
+                        "MOCK_PAID"
+                      ],
                       "nullable": true,
                       "example": null
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "totalAmountKobo": {
@@ -9872,7 +10600,9 @@
           }
         ],
         "summary": "Get one order with items and NGN totals (buyer or seller only)",
-        "tags": ["orders"]
+        "tags": [
+          "orders"
+        ]
       }
     },
     "/api/v1/orders/{id}/status": {
@@ -9898,7 +10628,11 @@
                 "properties": {
                   "status": {
                     "type": "string",
-                    "enum": ["CONFIRMED", "DELIVERED", "CANCELLED"],
+                    "enum": [
+                      "CONFIRMED",
+                      "DELIVERED",
+                      "CANCELLED"
+                    ],
                     "example": "DELIVERED"
                   },
                   "note": {
@@ -9908,7 +10642,9 @@
                     "example": "Handed to distributor at Uyo depot"
                   }
                 },
-                "required": ["status"],
+                "required": [
+                  "status"
+                ],
                 "additionalProperties": false
               }
             }
@@ -9928,7 +10664,10 @@
                     },
                     "orderType": {
                       "type": "string",
-                      "enum": ["WHOLESALE", "RETAIL"],
+                      "enum": [
+                        "WHOLESALE",
+                        "RETAIL"
+                      ],
                       "example": "WHOLESALE"
                     },
                     "buyerId": {
@@ -9941,18 +10680,28 @@
                     },
                     "status": {
                       "type": "string",
-                      "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                      "enum": [
+                        "PENDING",
+                        "CONFIRMED",
+                        "DELIVERED",
+                        "CANCELLED"
+                      ],
                       "example": "PENDING"
                     },
                     "paymentMethod": {
                       "type": "string",
-                      "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                      "enum": [
+                        "PAY_ON_DELIVERY",
+                        "MOCK_PAID"
+                      ],
                       "nullable": true,
                       "example": null
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "totalAmountKobo": {
@@ -10100,7 +10849,9 @@
           }
         ],
         "summary": "Transition a WHOLESALE (FARMER seller / DISTRIBUTOR buyer) or RETAIL (DISTRIBUTOR seller / CUSTOMER buyer) order; wholesale delivery spawns traced child batches and every cancel restores stock once",
-        "tags": ["orders"]
+        "tags": [
+          "orders"
+        ]
       }
     },
     "/api/v1/distributors/profile": {
@@ -10139,7 +10890,11 @@
                   },
                   "storageCapacity": {
                     "type": "string",
-                    "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                    "enum": [
+                      "AMBIENT",
+                      "COOL_ROOM",
+                      "CHILLED"
+                    ]
                   },
                   "onboardingCompleted": {
                     "type": "boolean",
@@ -10186,11 +10941,19 @@
                     },
                     "storageCapacity": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ]
                     },
                     "verificationStatus": {
                       "type": "string",
-                      "enum": ["PENDING", "VERIFIED", "REJECTED"]
+                      "enum": [
+                        "PENDING",
+                        "VERIFIED",
+                        "REJECTED"
+                      ]
                     },
                     "verificationNotes": {
                       "type": "string",
@@ -10238,7 +11001,9 @@
           }
         ],
         "summary": "Submit a distributor onboarding profile",
-        "tags": ["distributors"]
+        "tags": [
+          "distributors"
+        ]
       },
       "patch": {
         "operationId": "DistributorsController_update",
@@ -10275,7 +11040,11 @@
                   },
                   "storageCapacity": {
                     "type": "string",
-                    "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                    "enum": [
+                      "AMBIENT",
+                      "COOL_ROOM",
+                      "CHILLED"
+                    ]
                   },
                   "onboardingCompleted": {
                     "type": "boolean",
@@ -10316,11 +11085,19 @@
                     },
                     "storageCapacity": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ]
                     },
                     "verificationStatus": {
                       "type": "string",
-                      "enum": ["PENDING", "VERIFIED", "REJECTED"]
+                      "enum": [
+                        "PENDING",
+                        "VERIFIED",
+                        "REJECTED"
+                      ]
                     },
                     "verificationNotes": {
                       "type": "string",
@@ -10368,7 +11145,9 @@
           }
         ],
         "summary": "Update the authenticated distributor onboarding profile",
-        "tags": ["distributors"]
+        "tags": [
+          "distributors"
+        ]
       }
     },
     "/api/v1/distributors/me": {
@@ -10403,11 +11182,19 @@
                     },
                     "storageCapacity": {
                       "type": "string",
-                      "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                      "enum": [
+                        "AMBIENT",
+                        "COOL_ROOM",
+                        "CHILLED"
+                      ]
                     },
                     "verificationStatus": {
                       "type": "string",
-                      "enum": ["PENDING", "VERIFIED", "REJECTED"]
+                      "enum": [
+                        "PENDING",
+                        "VERIFIED",
+                        "REJECTED"
+                      ]
                     },
                     "verificationNotes": {
                       "type": "string",
@@ -10455,7 +11242,9 @@
           }
         ],
         "summary": "Get the authenticated distributor onboarding profile",
-        "tags": ["distributors"]
+        "tags": [
+          "distributors"
+        ]
       }
     },
     "/api/v1/distributors/verified": {
@@ -10565,14 +11354,27 @@
                         "items": {
                           "type": "string"
                         },
-                        "example": ["Eket", "Uyo"]
+                        "example": [
+                          "Eket",
+                          "Uyo"
+                        ]
                       },
                       "storageCapacity": {
                         "type": "string",
-                        "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                        "enum": [
+                          "AMBIENT",
+                          "COOL_ROOM",
+                          "CHILLED"
+                        ]
                       }
                     },
-                    "required": ["userId", "businessName", "lga", "coverageLgas", "storageCapacity"]
+                    "required": [
+                      "userId",
+                      "businessName",
+                      "lga",
+                      "coverageLgas",
+                      "storageCapacity"
+                    ]
                   }
                 }
               }
@@ -10583,7 +11385,9 @@
           }
         },
         "summary": "List verified distributors with public-safe business fields, optionally filtered by Akwa Ibom LGA coverage",
-        "tags": ["distributors"]
+        "tags": [
+          "distributors"
+        ]
       }
     },
     "/api/v1/procurement/match": {
@@ -10654,11 +11458,18 @@
                   },
                   "requiredStorage": {
                     "type": "string",
-                    "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                    "enum": [
+                      "AMBIENT",
+                      "COOL_ROOM",
+                      "CHILLED"
+                    ],
                     "description": "Optional required batch storage condition"
                   }
                 },
-                "required": ["productId", "quantityNeeded"],
+                "required": [
+                  "productId",
+                  "quantityNeeded"
+                ],
                 "additionalProperties": false
               }
             }
@@ -10694,7 +11505,9 @@
                     },
                     "currency": {
                       "type": "string",
-                      "enum": ["NGN"],
+                      "enum": [
+                        "NGN"
+                      ],
                       "example": "NGN"
                     },
                     "allocations": {
@@ -10842,7 +11655,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "harvestedAt": {
@@ -10859,19 +11674,38 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "spoilageRisk": {
                             "type": "string",
-                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                            "enum": [
+                              "LOW",
+                              "MEDIUM",
+                              "HIGH",
+                              "CRITICAL",
+                              "EXPIRED"
+                            ]
                           },
                           "dispatchPriority": {
                             "type": "string",
-                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                            "enum": [
+                              "NORMAL",
+                              "PRIORITY",
+                              "URGENT",
+                              "DO_NOT_DISPATCH"
+                            ]
                           },
                           "storageNeeds": {
                             "type": "string",
-                            "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"]
+                            "enum": [
+                              "AMBIENT",
+                              "COOL_ROOM",
+                              "CHILLED"
+                            ]
                           },
                           "transitAssessment": {
                             "type": "object",
@@ -10886,7 +11720,11 @@
                               },
                               "transitWarning": {
                                 "type": "string",
-                                "enum": ["NONE", "TIGHT_WINDOW", "EXCEEDS_SHELF_LIFE"]
+                                "enum": [
+                                  "NONE",
+                                  "TIGHT_WINDOW",
+                                  "EXCEEDS_SHELF_LIFE"
+                                ]
                               }
                             },
                             "required": [
@@ -10957,7 +11795,9 @@
           }
         ],
         "summary": "Compute a read-only multi-farmer FEFO wholesale allocation plan (DISTRIBUTOR only)",
-        "tags": ["procurement"]
+        "tags": [
+          "procurement"
+        ]
       }
     },
     "/api/v1/search": {
@@ -11015,7 +11855,13 @@
             "in": "query",
             "description": "Filter batches by computed spoilage risk tier",
             "schema": {
-              "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"],
+              "enum": [
+                "LOW",
+                "MEDIUM",
+                "HIGH",
+                "CRITICAL",
+                "EXPIRED"
+              ],
               "type": "string"
             }
           },
@@ -11025,7 +11871,11 @@
             "in": "query",
             "description": "Filter batches by required storage condition",
             "schema": {
-              "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+              "enum": [
+                "AMBIENT",
+                "COOL_ROOM",
+                "CHILLED"
+              ],
               "type": "string"
             }
           },
@@ -11104,7 +11954,11 @@
             "in": "query",
             "description": "Limit results to products, batches, or both (default: all)",
             "schema": {
-              "enum": ["products", "batches", "all"],
+              "enum": [
+                "products",
+                "batches",
+                "all"
+              ],
               "type": "string"
             }
           },
@@ -11299,12 +12153,20 @@
                           },
                           "storageNeeds": {
                             "type": "string",
-                            "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                            "enum": [
+                              "AMBIENT",
+                              "COOL_ROOM",
+                              "CHILLED"
+                            ],
                             "example": "AMBIENT"
                           },
                           "actualStorage": {
                             "type": "string",
-                            "enum": ["AMBIENT", "COOL_ROOM", "CHILLED"],
+                            "enum": [
+                              "AMBIENT",
+                              "COOL_ROOM",
+                              "CHILLED"
+                            ],
                             "nullable": true,
                             "example": "COOL_ROOM"
                           },
@@ -11314,7 +12176,11 @@
                           },
                           "freshnessStatus": {
                             "type": "string",
-                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                            "enum": [
+                              "FRESH",
+                              "EXPIRING_SOON",
+                              "EXPIRED"
+                            ]
                           },
                           "discountPercent": {
                             "type": "number",
@@ -11338,7 +12204,9 @@
                           },
                           "currency": {
                             "type": "string",
-                            "enum": ["NGN"],
+                            "enum": [
+                              "NGN"
+                            ],
                             "example": "NGN"
                           },
                           "isBuyable": {
@@ -11434,7 +12302,9 @@
           }
         },
         "summary": "Unified full-text search across products and buyable retail batches",
-        "tags": ["search"]
+        "tags": [
+          "search"
+        ]
       }
     },
     "/api/v1/media/upload": {
@@ -11453,7 +12323,9 @@
                     "format": "binary"
                   }
                 },
-                "required": ["file"]
+                "required": [
+                  "file"
+                ]
               }
             }
           }
@@ -11484,14 +12356,29 @@
                       "example": "image/jpeg"
                     }
                   },
-                  "required": ["filename", "url", "size", "mimeType"]
+                  "required": [
+                    "filename",
+                    "url",
+                    "size",
+                    "mimeType"
+                  ]
                 }
               }
             }
+          },
+          "401": {
+            "description": "Authentication required"
           }
         },
+        "security": [
+          {
+            "better-auth.session_token": []
+          }
+        ],
         "summary": "Upload a media file (multipart/form-data)",
-        "tags": ["media"]
+        "tags": [
+          "media"
+        ]
       }
     },
     "/api/v1/media/validate": {
@@ -11524,14 +12411,19 @@
                       "example": "/images/crops/afang.jpg"
                     }
                   },
-                  "required": ["valid", "url"]
+                  "required": [
+                    "valid",
+                    "url"
+                  ]
                 }
               }
             }
           }
         },
         "summary": "Validate an image URL",
-        "tags": ["media"]
+        "tags": [
+          "media"
+        ]
       }
     }
   },

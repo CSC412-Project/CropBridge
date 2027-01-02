@@ -10,6 +10,10 @@ import {
   MAX_JSON_BODY_BYTES,
 } from './common/http/json-body.middleware';
 import { createSwaggerDocument, setupSwagger } from './common/docs/swagger.setup';
+import {
+  createRateLimitMiddleware,
+  createSecurityHeadersMiddleware,
+} from './common/http/security.middleware';
 
 // Re-export infrastructure helpers so existing imports from `app.setup` keep working.
 export {
@@ -28,6 +32,8 @@ export {
 /** Configure global prefix, body parsing, Better Auth, CORS and Swagger docs. */
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX);
+  app.use(createSecurityHeadersMiddleware());
+  app.use(createRateLimitMiddleware());
   app.use(createJsonBodyParserMiddleware());
   app.use(createAuthMiddleware(app.get(AuthService)));
   app.enableCors({
@@ -35,5 +41,7 @@ export function configureApp(app: INestApplication): void {
     credentials: true,
   });
 
-  setupSwagger(app);
+  if (process.env.NODE_ENV !== 'production') {
+    setupSwagger(app);
+  }
 }

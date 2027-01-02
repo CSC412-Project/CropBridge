@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
+import { AuditService } from '../audit/audit.service';
 import { CURRENCY, koboToNgn } from '../common/currency';
 import { resolveRequireVerification } from '../distributors/distributor-verification';
 import type { TransitAssessment } from '../common/transit-matrix';
@@ -36,7 +37,10 @@ function mapQuoteError(error: OrderQuoteError): HttpException {
 
 @Injectable()
 export class CartService {
-  constructor(private readonly cartRepository: CartRepository = new CartRepository()) {}
+  constructor(
+    private readonly cartRepository: CartRepository = new CartRepository(),
+    private readonly auditService: AuditService = new AuditService(),
+  ) {}
 
   private async getPreview(userId: string, now: Date = new Date()): Promise<CartPreviewResponse> {
     const rows = await this.cartRepository.findPreviewRowsByUserId(userId);
@@ -124,7 +128,7 @@ export class CartService {
     const thresholds = resolveFreshnessThresholds();
     const now = new Date();
 
-    return this.cartRepository.withTransaction(async (scope) => {
+    const result = await this.cartRepository.withTransaction(async (scope) => {
       const lockedCartItems = await scope.lockCartItemsByUserId(userId);
 
       if (lockedCartItems.length === 0) {
@@ -296,5 +300,23 @@ export class CartService {
         clearedItemCount,
       };
     });
+
+    for (const order of result.orders) {
+      await this.auditService.log({
+        actorId: userId,
+        actorRole: 'CUSTOMER',
+        action: 'ORDER_CREATED',
+        entityType: 'order',
+        entityId: order.id,
+        metadata: {
+          orderType: order.orderType,
+          sellerId: order.sellerId,
+          totalAmountKobo: order.totalAmountKobo,
+          source: 'cart_checkout',
+        },
+      });
+    }
+
+    return result;
   }
 }

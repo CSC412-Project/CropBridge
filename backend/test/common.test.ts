@@ -6,6 +6,7 @@ import {
   parseDomainConfig,
 } from '../src/common/config/domain-config';
 import { CURRENCY, koboToNgn, ngnToKobo } from '../src/common/currency';
+import { imageUrlSchema } from '../src/common/media';
 import {
   AKWA_IBOM_LGAS,
   AKWA_IBOM_LGA_COUNT,
@@ -112,6 +113,7 @@ describe('domain config schema', () => {
       EXPIRING_SOON_HOURS: 48,
       EXPIRING_DISCOUNT_PERCENT: 20,
     });
+
     expect(
       parseDomainConfig({ EXPIRING_SOON_HOURS: '', EXPIRING_DISCOUNT_PERCENT: '   ' }),
     ).toEqual({
@@ -157,6 +159,30 @@ describe('domain config schema', () => {
 
     for (const env of invalidEnvCases) {
       expect(() => parseDomainConfig(env)).toThrow(/Invalid domain configuration/);
+    }
+  });
+});
+
+describe('image URL schema', () => {
+  test('accepts safe relative paths and parsed HTTP(S) URLs', () => {
+    for (const value of [
+      '/images/crops/afang.jpg',
+      'https://cropbridge.test/image.jpg',
+      'http://cropbridge.test/image.jpg',
+    ]) {
+      expect(imageUrlSchema.safeParse(value).success).toBe(true);
+    }
+  });
+
+  test('rejects protocol-relative paths, backslash variants and malformed URLs', () => {
+    for (const value of [
+      '//evil.com/image.jpg',
+      '/\\evil.com/image.jpg',
+      'https://',
+      'http://[invalid',
+      'javascript:alert(1)',
+    ]) {
+      expect(imageUrlSchema.safeParse(value).success).toBe(false);
     }
   });
 });

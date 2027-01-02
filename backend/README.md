@@ -54,6 +54,10 @@ bun run db:migrate
 bun run db:seed
 ```
 
+The seed command refuses to run when `NODE_ENV=production` unless the operator explicitly sets
+`ALLOW_PRODUCTION_SEED=true`. Avoid this override in production because demo accounts use a shared
+known password.
+
 For a completely clean local database, run `bun run db:reset`. This **destructively drops the
 `public` schema** in the database named by `DATABASE_URL`, recreates it, applies all migrations,
 and seeds demo data. Check `DATABASE_URL` before running it; never point this command at a shared
@@ -147,8 +151,8 @@ and `BETTER_AUTH_URL` (API origin). Optional settings include `PORT` (default `3
 `REQUIRE_FARMER_VERIFICATION` (default `true`), `REQUIRE_DISTRIBUTOR_VERIFICATION` (default `true`),
 `UPLOAD_DIR` (default `./uploads`), and `MAX_UPLOAD_BYTES` (default `2097152`, 2 MB).
 
-Cloud object storage (e.g., S3/Cloudinary) is out of scope; local uploads are served under
-`/api/v1/media/:filename` with MIME/magic-byte validation and path-traversal protection.
+Cloud object storage (e.g., S3/Cloudinary) is out of scope; authenticated local uploads are saved
+under `/api/v1/media/:filename` after MIME/magic-byte validation with UUID filenames.
 
 At startup, the API validates `DATABASE_URL` and runs a `SELECT 1` connection check before it starts
 listening. A successful connection is logged by NestJS; if the URL is missing or PostgreSQL cannot

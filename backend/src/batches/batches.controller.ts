@@ -249,7 +249,8 @@ export class BatchesController {
   @ApiForbiddenResponse({ description: 'Requires FARMER or DISTRIBUTOR role' })
   dispatchQueue(
     @CurrentUser() currentUser: PublicUser,
-    @Query() query: ListMarketplaceBatchesQuery,
+    @Query(new ZodValidationPipe(listMarketplaceBatchesQuerySchema))
+    query: ListMarketplaceBatchesQuery,
   ): Promise<(MarketplaceBatchResponse & { transitAssessment?: TransitAssessment })[] | never> {
     const destinationLga = query.destinationLga;
     return this.batchesService.listDispatchQueue(currentUser.id, destinationLga);

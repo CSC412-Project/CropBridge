@@ -162,7 +162,7 @@ export class OrdersService {
    * `acknowledgeTransitRisk`).
    */
   private async createOrder(params: CreateOrderParams): Promise<OrderResponse> {
-    return this.ordersRepository.withTransaction(async (tx) => {
+    const result = await this.ordersRepository.withTransaction(async (tx) => {
       const seller = await tx.findUserById(params.sellerId);
 
       if (!seller) {
@@ -170,6 +170,9 @@ export class OrdersService {
       }
       if (seller.role !== params.sellerRole) {
         throw new BadRequestException(params.sellerRoleError);
+      }
+      if (seller.isSuspended) {
+        throw new ForbiddenException('Orders cannot be placed with a suspended seller');
       }
       if (seller.id === params.buyerId) {
         throw new BadRequestException(params.selfPurchaseError);
@@ -183,6 +186,9 @@ export class OrdersService {
 
       const batchIds = params.items.map((item) => item.batchId);
       const lockedBatches = await tx.lockBatchesByIds(batchIds);
+      if (lockedBatches.some((batch) => batch.isFlagged === true)) {
+        throw new BadRequestException('Flagged batches cannot be purchased');
+      }
       const now = new Date();
       const thresholds = resolveFreshnessThresholds();
 
@@ -283,6 +289,21 @@ export class OrdersService {
           .filter((ta): ta is TransitAssessment => ta != null),
       });
     });
+
+    await this.auditService.log({
+      actorId: params.buyerId,
+      actorRole: params.buyerRole,
+      action: 'ORDER_CREATED',
+      entityType: 'order',
+      entityId: result.id,
+      metadata: {
+        orderType: params.orderType,
+        sellerId: params.sellerId,
+        totalAmountKobo: result.totalAmountKobo,
+      },
+    });
+
+    return result;
   }
 
   /**

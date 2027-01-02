@@ -15,11 +15,22 @@ import {
   buildSeedQuotes,
   buildSeedTemperatureLogs,
   hashSeedPassword,
+  assertSeedAllowed,
 } from '../src/db/seed';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 describe('seed data definitions', () => {
+  test('refuses production seeding unless explicitly overridden', () => {
+    expect(() => assertSeedAllowed({ NODE_ENV: 'production' })).toThrow(
+      /Refusing to seed production/,
+    );
+    expect(() =>
+      assertSeedAllowed({ NODE_ENV: 'production', ALLOW_PRODUCTION_SEED: 'true' }),
+    ).not.toThrow();
+    expect(() => assertSeedAllowed({ NODE_ENV: 'test' })).not.toThrow();
+  });
+
   test('demo users cover 1 admin, 3 farmers, 3 distributors and 1 customer across valid Akwa Ibom LGAs', () => {
     expect(DEMO_USERS).toHaveLength(8);
     expect(DEMO_USERS.filter((item) => item.role === 'ADMIN')).toHaveLength(1);

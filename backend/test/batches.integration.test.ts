@@ -327,6 +327,7 @@ describe('Batches HTTP API', () => {
     const response = await fetch(`${baseUrl}/api/v1/batches/mine`, {
       headers: { cookie: 'session=farmer' },
     });
+
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('application/json');
     const body = (await response.json()) as BatchResponse[] & { data?: unknown };
@@ -339,6 +340,16 @@ describe('Batches HTTP API', () => {
     activeUser = null;
     const unauthorized = await fetch(`${baseUrl}/api/v1/batches/mine`);
     expect(unauthorized.status).toBe(401);
+  });
+
+  test('GET /api/v1/batches/dispatch-queue validates destinationLga', async () => {
+    const response = await fetch(
+      `${baseUrl}/api/v1/batches/dispatch-queue?destinationLga=Lagos`,
+      { headers: authHeaders() },
+    );
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { issues?: Array<{ path: string }> };
+    expect(body.issues?.[0].path).toBe('destinationLga');
   });
 
   test('GET /api/v1/batches/:id returns freshness and sourceBatchId', async () => {

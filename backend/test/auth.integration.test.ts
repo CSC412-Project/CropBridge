@@ -20,6 +20,7 @@ import { Roles } from '../src/auth/decorators/roles.decorator';
 import { AuthGuard } from '../src/auth/guards/auth.guard';
 import { RolesGuard } from '../src/auth/guards/roles.guard';
 import { RawJsonExceptionFilter } from '../src/common/errors/raw-json-exception.filter';
+import { MAX_JSON_BODY_BYTES } from '../src/common/http/json-body.middleware';
 import { closeDatabase } from '../src/db';
 
 function testUser(role: PublicUser['role']): PublicUser {
@@ -170,6 +171,37 @@ describe('Guards, @CurrentUser, role enforcement & JSON body parsing', () => {
     expect(body.statusCode).toBe(400);
     expect(body.error).toBe('Bad Request');
     expect(body.message).toBe('Invalid JSON request body');
+  });
+
+  test('oversized JSON requests return 413 and close the connection', async () => {
+    const response = await fetch(`${baseUrl}/api/v1/echo`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ value: 'x'.repeat(MAX_JSON_BODY_BYTES) }),
+    });
+    expect(response.status).toBe(413);
+    expect(response.headers.get('connection')).toBe('close');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect((await response.json()).statusCode).toBe(413);
+  });
+
+  test('does not expose Swagger when NODE_ENV is production', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    const productionApp = await NestFactory.create(GuardTestModule, {
+      bodyParser: false,
+      logger: false,
+    });
+    try {
+      configureApp(productionApp);
+      await productionApp.listen(0, '127.0.0.1');
+      const response = await fetch(`${await productionApp.getUrl()}/api/v1/docs-json`);
+      expect(response.status).toBe(404);
+    } finally {
+      await productionApp.close();
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+    }
   });
 });
 
