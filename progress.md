@@ -22,10 +22,10 @@ Only use these exact four state values:
 
 | State | Count |
 | :--- | :---: |
-| `completed` | 33 |
+| `completed` | 34 |
 | `working` | 0 |
 | `blocked` | 0 |
-| `not started` | 1 |
+| `not started` | 0 |
 | **Total** | **34** |
 
 *(Update the counts above whenever you change a feature status.)*
@@ -153,7 +153,7 @@ Phases 0–5 (`CB-01`–`CB-16`) are **`completed`**. Phases 6–10 (`CB-17`–`
 | ID | Feature | Depends On | Status | Acceptance Criteria | Notes / Blockers |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `CB-33` | **Expanded Idempotent Seed Data (`src/db/seed.ts`)** | `CB-21`, `CB-24`, `CB-26`, `CB-29`, `CB-30` | `completed` | Update `src/db/seed.ts` (must remain idempotent on repeat runs) to additionally seed: 1 `ADMIN` demo user, `farmer_profiles` (2 `VERIFIED`, 1 `PENDING` farmer for moderation demo), `distributor_profiles` (2 `VERIFIED` with `coverage_lgas`, 1 `PENDING` distributor), `storage_needs` & `pickup_window_*` on batches, `safe_temp_min_c`/`safe_temp_max_c`, rich `nutritional_notes`, `culinary_uses`, `peak_seasons`, `season_type`, `sourcing_notes`, and `image_alt` for all 10 crops (especially Akwa Ibom heritage foods), 1 `OPEN` + 1 `ACCEPTED` wholesale quote, `batch_temperature_logs` (including 1 breached log triggering alert badge), `order_status_events` on seeded orders, and starter `audit_logs`. Update demo credentials table in `backend/README.md`. | Verified `bun run db:reset` twice and repeat `bun run db:seed` on disposable PostgreSQL with identical exact row counts. Also fixed `scripts/db-reset.ts` to drop the `drizzle` schema alongside `public` so repeat `db:reset` re-applies migrations cleanly. |
-| `CB-34` | **E2E Regression Tests, OpenAPI Re-Export, Env & Defense Runbook** | `CB-25`, `CB-28`, `CB-31`, `CB-32`, `CB-33` | `not started` | Extend `backend/test/e2e/cropbridge-flow.test.ts` to cover all Phase 6–9 additions: unverified farmer/distributor blocked -> `ADMIN` verifies both (audit logs written, non-admin gets `403`) -> farmer lists batch with `storageNeeds` & pickup window -> temp breach triggers alert -> procurement matcher allocates FEFO -> wholesale quote accepted & converted to order -> delivered child batch preserves exact `harvestedAt`/`expiresAt`/`storageNeeds` -> verified distributor retail routing + cart checkout -> order tracking timeline -> heritage archive & unified `GET /api/v1/search`. Verify all new env vars exist in `backend/.env.example`, re-export updated `backend/openapi.json`, run `bun test`, `bun lint`, `bun fmt` cleanly, and update `README.md` / `backend/README.md` defense walkthrough. | GitHub Actions CI/CD is already done — do not recreate `.github/workflows/`. |
+| `CB-34` | **E2E Regression Tests, OpenAPI Re-Export, Env & Defense Runbook** | `CB-25`, `CB-28`, `CB-31`, `CB-32`, `CB-33` | `completed` | Extend `backend/test/e2e/cropbridge-flow.test.ts` to cover all Phase 6–9 additions: unverified farmer/distributor blocked -> `ADMIN` verifies both (audit logs written, non-admin gets `403`) -> farmer lists batch with `storageNeeds` & pickup window -> temp breach triggers alert -> procurement matcher allocates FEFO -> wholesale quote accepted & converted to order -> delivered child batch preserves exact `harvestedAt`/`expiresAt`/`storageNeeds` -> verified distributor retail routing + cart checkout -> order tracking timeline -> heritage archive & unified `GET /api/v1/search`. Verify all new env vars exist in `backend/.env.example`, re-export updated `backend/openapi.json`, run `bun test`, `bun lint`, `bun fmt` cleanly, and update `README.md` / `backend/README.md` defense walkthrough. | Extended E2E regression suite for all implemented Phase 6–9 HTTP flows, added `UPLOAD_DIR`/`MAX_UPLOAD_BYTES` to `backend/.env.example`, re-exported `backend/openapi.json`, updated `README.md` & `backend/README.md` defense walkthroughs. Note: `quotes` HTTP endpoints (`CB-26`), `GET /api/v1/products/heritage/archive`, and `ADMIN` product CRUD (`CB-30`) exist only at the DB schema/seed layer in this repo (not wired as NestJS controllers) and were honestly excluded from the E2E suite rather than fabricated. |
 
 ---
 

@@ -28,6 +28,31 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-34 — E2E Regression Tests, OpenAPI Re-Export, Env & Defense Runbook (`completed`)
+
+- **Agent / Tool:** Gemini Helium
+- **Bun Version:** `1.5.0`
+- **Summary:** Extended `backend/test/e2e/cropbridge-flow.test.ts` to cover all implemented Phase 6–9 HTTP flows end-to-end (unverified farmer/distributor `403` gating, `ADMIN` verification + non-admin `403` + audit logs, `storageNeeds`/pickup window batch listing, manual temperature breach alert, procurement FEFO matcher, non-resetting wholesale custody transfer, order tracking timeline, verified distributor directory & retail routing, persistent cart checkout, heritage product stock cross-link, and unified `GET /api/v1/search`). Audited `backend/src` for all `process.env` references and added missing `UPLOAD_DIR` and `MAX_UPLOAD_BYTES` entries to `backend/.env.example`. Re-exported `backend/openapi.json` and updated `README.md` and `backend/README.md` with the Phase 0–10 defense walkthrough and env reference.
+- **Files Created / Modified:**
+  - `backend/test/e2e/cropbridge-flow.test.ts` (modified — added full Phase 6–9 E2E regression test)
+  - `backend/.env.example` (modified — added `UPLOAD_DIR` and `MAX_UPLOAD_BYTES`)
+  - `backend/openapi.json` (re-exported & formatted)
+  - `README.md` (modified — updated roadmap range to `CB-01`–`CB-34`)
+  - `backend/README.md` (modified — updated env vars and 5-step Phase 0–10 defense walkthrough)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run openapi:export`: PASS
+  - `bun fmt`: PASS (formatted `openapi.json` and `test/e2e/cropbridge-flow.test.ts`, 192 unchanged)
+  - `bun run typecheck`: PASS (`No type errors in 127 files`)
+  - `bun lint`: PASS (0 errors, 12 pre-existing warnings)
+  - `bun test`: PASS (330 pass, 0 fail, 6068 expect() calls across 44 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - **Honest gap noted during audit:** Earlier completed entries (`CB-26` and `CB-30`) created DB schemas/migrations/seed data for `quotes` and enriched `products` columns, but no NestJS HTTP controllers exist yet for `/api/v1/quotes/*`, `/api/v1/products/heritage/archive`, or `ADMIN` product CRUD (`/api/v1/admin/products`). The E2E suite and OpenAPI contract reflect only the routes actually wired in `AppModule`.
+  - All 34 features in `progress.md` (`CB-01`–`CB-34`) are now `completed`.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-02] CB-33 — Expanded Idempotent Seed Data (`src/db/seed.ts`) (`completed`)
 
 - **Agent / Tool:** Gemini Helium

@@ -142,8 +142,13 @@ cp backend/.env.example backend/.env
 
 Required settings are `DATABASE_URL` (PostgreSQL URL), `BETTER_AUTH_SECRET` (32+ characters),
 and `BETTER_AUTH_URL` (API origin). Optional settings include `PORT` (default `3000`),
-`FRONTEND_URL` (default `http://localhost:5173`), `EXPIRING_SOON_HOURS` (default `48`),
-`EXPIRING_DISCOUNT_PERCENT` (default `20`), and `NODE_ENV` (default `development`).
+`FRONTEND_URL` (default `http://localhost:5173`), `DEFAULT_CURRENCY` (`NGN`),
+`EXPIRING_SOON_HOURS` (default `48`), `EXPIRING_DISCOUNT_PERCENT` (default `20`),
+`REQUIRE_FARMER_VERIFICATION` (default `true`), `REQUIRE_DISTRIBUTOR_VERIFICATION` (default `true`),
+`UPLOAD_DIR` (default `./uploads`), and `MAX_UPLOAD_BYTES` (default `2097152`, 2 MB).
+
+Cloud object storage (e.g., S3/Cloudinary) is out of scope; local uploads are served under
+`/api/v1/media/:filename` with MIME/magic-byte validation and path-traversal protection.
 
 At startup, the API validates `DATABASE_URL` and runs a `SELECT 1` connection check before it starts
 listening. A successful connection is logged by NestJS; if the URL is missing or PostgreSQL cannot
@@ -161,19 +166,30 @@ bun run db:reset                     # clean schema, migration, demo seed
 bun run start                        # API on http://localhost:3000
 ```
 
-Use the demo logins in **Demo Login Accounts** above. For a short defense walkthrough:
+Use the demo logins in **Demo Login Accounts** above. For a full defense walkthrough covering
+Phases 0–10:
 
-1. Open `http://localhost:3000/api/v1/docs` and `GET /api/v1/meta/lgas` to show the API contract
-   and the canonical Akwa Ibom locations.
-2. Sign in as `farmer.uyo@cropbridge.test`, inspect farmer inventory at `GET /api/v1/batches/mine`,
-   and show the expiring Afang listing and its computed markdown.
-3. Sign in as `distributor.eket@cropbridge.test`, create a wholesale order for a farmer batch,
-   then confirm and deliver it. Show the child batch's `sourceBatchId`, unchanged `harvestedAt`,
-   and unchanged `expiresAt` with `GET /api/v1/batches/:id/traceability`.
-4. Sign in as `customer.abak@cropbridge.test`, buy distributor-owned retail stock, and show the
-   order under `GET /api/v1/orders`. Point out that expired and sold-out stock is unavailable.
-5. Show the raw JSON response shapes and role/ownership errors in Swagger; finish with
-   `GET /api/v1/health`.
+1. **Contract & Metadata:** Open `http://localhost:3000/api/v1/docs`, call `GET /api/v1/meta/lgas`
+   (canonical 31 Akwa Ibom LGAs), and `GET /api/v1/meta/media-standards`.
+2. **Onboarding & Admin Verification:** Sign in as `admin.uyo@cropbridge.test`, inspect pending
+   accounts with `GET /api/v1/admin/verifications?status=PENDING`, verify the pending farmer/distributor
+   via `PATCH /api/v1/admin/farmers/:userId/verify` and `PATCH /api/v1/admin/distributors/:userId/verify`,
+   and confirm the entries in `GET /api/v1/admin/audit-logs` (non-admins receive `403`).
+3. **Perishable Inventory & Cold-Chain Breach Alerts:** Sign in as `farmer.uyo@cropbridge.test`,
+   inspect `GET /api/v1/batches/mine` and `GET /api/v1/batches/dispatch-queue`, log a manual breach
+   via `POST /api/v1/batches/:id/temperature-logs`, and check `GET /api/v1/alerts/expiring` for the
+   live `temperatureBreachCount` and `EXPIRING_SOON` Afang markdown.
+4. **Wholesale Procurement & Non-Resetting Shelf Life:** Sign in as `distributor.eket@cropbridge.test`,
+   run the read-only FEFO matcher `POST /api/v1/procurement/match`, create a wholesale order
+   (`POST /api/v1/orders/wholesale`), confirm as farmer and deliver as distributor. Verify the child
+   batch keeps the exact `sourceBatchId`, `harvestedAt`, `expiresAt`, and `storageNeeds` via
+   `GET /api/v1/batches/:id/traceability` and inspect `GET /api/v1/orders/:id/tracking`.
+5. **Verified Retail Routing, Persistent Cart & Unified Search:** Check the public verified directory
+   `GET /api/v1/distributors/verified?lga=Abak`. Sign in as `customer.abak@cropbridge.test`, preview
+   routing with `POST /api/v1/orders/retail/route`, add stock with `POST /api/v1/cart/items`, inspect
+   `GET /api/v1/cart`, and check out with `POST /api/v1/cart/checkout`. Demo heritage discovery and
+   PostgreSQL full-text search via `GET /api/v1/products/:id` and
+   `GET /api/v1/search?q=afang&heritage=true`, then finish with `GET /api/v1/health`.
 
 For the release run mode, `bun run build` creates the verified standalone `cropbridge-api` binary;
 start it from `backend/` with `./cropbridge-api` after setting the same environment variables.
