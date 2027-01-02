@@ -12,79 +12,90 @@ describe('AdminService verification updates', () => {
   test.each([
     ['farmer', farmerProfiles, 'verifyFarmer'],
     ['distributor', distributorProfiles, 'verifyDistributor'],
-  ] as const)('updates the %s profile and audits the real admin actor', async (kind, profileTable, action) => {
-    let profileValues: Record<string, unknown> | undefined;
-    let userValues: Record<string, unknown> | undefined;
-    const tx = {
-      update(table: unknown) {
-        return {
-          set(values: Record<string, unknown>) {
-            if (table === user) userValues = values;
-            if (table === profileTable) profileValues = values;
-            return this;
-          },
-          where() {
-            return this;
-          },
-          async returning() {
-            return table === user
-              ? [{
-                  id: 'target-user',
-                  name: 'Target User',
-                  email: 'target@cropbridge.test',
-                  role: kind === 'farmer' ? 'FARMER' : 'DISTRIBUTOR',
-                  verificationStatus: 'VERIFIED',
-                  verificationNotes: 'Reviewed',
-                }]
-              : [{ userId: 'target-user' }];
-          },
-        };
-      },
-    };
-    const database = {
-      db: {
-        async transaction<T>(work: (transaction: typeof tx) => Promise<T>) {
-          return work(tx);
+  ] as const)(
+    'updates the %s profile and audits the real admin actor',
+    async (kind, profileTable, action) => {
+      let profileValues: Record<string, unknown> | undefined;
+      let userValues: Record<string, unknown> | undefined;
+      const tx = {
+        update(table: unknown) {
+          return {
+            set(values: Record<string, unknown>) {
+              if (table === user) userValues = values;
+              if (table === profileTable) profileValues = values;
+              return this;
+            },
+            where() {
+              return this;
+            },
+            async returning() {
+              return table === user
+                ? [
+                    {
+                      id: 'target-user',
+                      name: 'Target User',
+                      email: 'target@cropbridge.test',
+                      role: kind === 'farmer' ? 'FARMER' : 'DISTRIBUTOR',
+                      verificationStatus: 'VERIFIED',
+                      verificationNotes: 'Reviewed',
+                    },
+                  ]
+                : [{ userId: 'target-user' }];
+            },
+          };
         },
-      },
-    } as unknown as DatabaseService;
-    const auditEntries: AuditLogInput[] = [];
-    class RecordingAuditService extends AuditService {
-      override async log(input: AuditLogInput): Promise<AuditLog> {
-        auditEntries.push(input);
-        return {} as AuditLog;
+      };
+      const database = {
+        db: {
+          async transaction<T>(work: (transaction: typeof tx) => Promise<T>) {
+            return work(tx);
+          },
+        },
+      } as unknown as DatabaseService;
+      const auditEntries: AuditLogInput[] = [];
+      class RecordingAuditService extends AuditService {
+        override async log(input: AuditLogInput): Promise<AuditLog> {
+          auditEntries.push(input);
+          return {} as AuditLog;
+        }
       }
-    }
 
-    const service = new AdminService(database, new RecordingAuditService());
-    const updated =
-      action === 'verifyFarmer'
-        ? await service.verifyFarmer('target-user', 'VERIFIED', 'Reviewed', 'admin-real-id', 'ADMIN')
-        : await service.verifyDistributor(
-            'target-user',
-            'VERIFIED',
-            'Reviewed',
-            'admin-real-id',
-            'ADMIN',
-          );
+      const service = new AdminService(database, new RecordingAuditService());
+      const updated =
+        action === 'verifyFarmer'
+          ? await service.verifyFarmer(
+              'target-user',
+              'VERIFIED',
+              'Reviewed',
+              'admin-real-id',
+              'ADMIN',
+            )
+          : await service.verifyDistributor(
+              'target-user',
+              'VERIFIED',
+              'Reviewed',
+              'admin-real-id',
+              'ADMIN',
+            );
 
-    expect(profileValues).toMatchObject({
-      verificationStatus: 'VERIFIED',
-      verificationNotes: 'Reviewed',
-      verifiedBy: 'admin-real-id',
-    });
+      expect(profileValues).toMatchObject({
+        verificationStatus: 'VERIFIED',
+        verificationNotes: 'Reviewed',
+        verifiedBy: 'admin-real-id',
+      });
 
-    expect(profileValues?.verifiedAt).toBeInstanceOf(Date);
-    expect(userValues).toEqual({ verificationStatus: 'VERIFIED', verificationNotes: 'Reviewed' });
-    expect(updated).not.toHaveProperty('password');
-    expect(auditEntries).toHaveLength(1);
-    expect(auditEntries[0]).toMatchObject({
-      actorId: 'admin-real-id',
-      actorRole: 'ADMIN' satisfies UserRole,
-      action: 'USER_VERIFIED',
-      entityId: 'target-user',
-    });
-  });
+      expect(profileValues?.verifiedAt).toBeInstanceOf(Date);
+      expect(userValues).toEqual({ verificationStatus: 'VERIFIED', verificationNotes: 'Reviewed' });
+      expect(updated).not.toHaveProperty('password');
+      expect(auditEntries).toHaveLength(1);
+      expect(auditEntries[0]).toMatchObject({
+        actorId: 'admin-real-id',
+        actorRole: 'ADMIN' satisfies UserRole,
+        action: 'USER_VERIFIED',
+        entityId: 'target-user',
+      });
+    },
+  );
 
   describe('AdminService batch flagging', () => {
     test('throws when the batch does not exist and does not write an audit log', async () => {

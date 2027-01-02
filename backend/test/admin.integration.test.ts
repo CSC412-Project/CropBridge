@@ -49,11 +49,23 @@ const fakeAuthService = {
 };
 
 const fakeAdminService = {
-  async verifyFarmer(_userId: string, _status: string, _notes: string, actorId: string, actorRole: string) {
+  async verifyFarmer(
+    _userId: string,
+    _status: string,
+    _notes: string,
+    actorId: string,
+    actorRole: string,
+  ) {
     receivedAdminActors.push({ actorId, actorRole });
     return { id: _userId };
   },
-  async verifyDistributor(_userId: string, _status: string, _notes: string, actorId: string, actorRole: string) {
+  async verifyDistributor(
+    _userId: string,
+    _status: string,
+    _notes: string,
+    actorId: string,
+    actorRole: string,
+  ) {
     receivedAdminActors.push({ actorId, actorRole });
     return { id: _userId };
   },

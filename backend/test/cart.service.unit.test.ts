@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import type { AuditLog, Batch, CartItem, Order, OrderItem, OrderStatusEvent } from '../src/db/schema';
+import type {
+  AuditLog,
+  Batch,
+  CartItem,
+  Order,
+  OrderItem,
+  OrderStatusEvent,
+} from '../src/db/schema';
 import { AuditService, type AuditLogInput } from '../src/audit/audit.service';
 import { CartRepository, type CartTransactionScope } from '../src/cart/cart.repository';
 import { CartService } from '../src/cart/cart.service';

@@ -29,8 +29,7 @@ const RATE_LIMIT_RULES: readonly RateLimitRule[] = [
   {
     key: 'media-upload',
     limit: 10,
-    matches: (method, pathname) =>
-      method === 'POST' && pathname === '/api/v1/media/upload',
+    matches: (method, pathname) => method === 'POST' && pathname === '/api/v1/media/upload',
   },
   {
     key: 'public-listing',
@@ -65,19 +64,19 @@ export function createSecurityHeadersMiddleware() {
   };
 }
 
-export function createRateLimitMiddleware(options: {
-  windowMs?: number;
-  rules?: readonly RateLimitRule[];
-} = {}) {
+export function createRateLimitMiddleware(
+  options: {
+    windowMs?: number;
+    rules?: readonly RateLimitRule[];
+  } = {},
+) {
   const windowMs = options.windowMs ?? WINDOW_MS;
   const rules = options.rules ?? RATE_LIMIT_RULES;
   const buckets = new Map<string, RateLimitBucket>();
 
   return (req: SecurityRequest, res: ServerResponse, next: NextFunction): void => {
     const pathname = new URL(req.originalUrl ?? req.url ?? '/', 'http://localhost').pathname;
-    const rule = rules.find((candidate) =>
-      candidate.matches(req.method ?? 'GET', pathname),
-    );
+    const rule = rules.find((candidate) => candidate.matches(req.method ?? 'GET', pathname));
     if (!rule) {
       next();
       return;

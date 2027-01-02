@@ -72,12 +72,7 @@ const uploadOptions = {
 };
 
 function detectImageMimeType(buffer: Buffer): keyof typeof MIME_EXTENSIONS | undefined {
-  if (
-    buffer.length >= 3 &&
-    buffer[0] === 0xff &&
-    buffer[1] === 0xd8 &&
-    buffer[2] === 0xff
-  ) {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return 'image/jpeg';
   }
   if (

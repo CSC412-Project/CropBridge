@@ -1364,13 +1364,9 @@ export async function runSeedCli(): Promise<SeedSummary> {
   }
 }
 
-export function assertSeedAllowed(
-  env: Record<string, string | undefined> = process.env,
-): void {
+export function assertSeedAllowed(env: Record<string, string | undefined> = process.env): void {
   if (env.NODE_ENV === 'production' && env.ALLOW_PRODUCTION_SEED !== 'true') {
-    throw new Error(
-      'Refusing to seed production without ALLOW_PRODUCTION_SEED=true',
-    );
+    throw new Error('Refusing to seed production without ALLOW_PRODUCTION_SEED=true');
   }
 }
 

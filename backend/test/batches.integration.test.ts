@@ -343,10 +343,9 @@ describe('Batches HTTP API', () => {
   });
 
   test('GET /api/v1/batches/dispatch-queue validates destinationLga', async () => {
-    const response = await fetch(
-      `${baseUrl}/api/v1/batches/dispatch-queue?destinationLga=Lagos`,
-      { headers: authHeaders() },
-    );
+    const response = await fetch(`${baseUrl}/api/v1/batches/dispatch-queue?destinationLga=Lagos`, {
+      headers: authHeaders(),
+    });
     expect(response.status).toBe(400);
     const body = (await response.json()) as { issues?: Array<{ path: string }> };
     expect(body.issues?.[0].path).toBe('destinationLga');

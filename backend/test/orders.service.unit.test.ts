@@ -116,35 +116,48 @@ describe('OrdersService direct order checks', () => {
     [
       'retail',
       'DISTRIBUTOR',
-      () => createService(makeScope('DISTRIBUTOR', false, true).scope).createRetail(
-        BUYER_ID,
-        retailInput,
-      ),
+      () =>
+        createService(makeScope('DISTRIBUTOR', false, true).scope).createRetail(
+          BUYER_ID,
+          retailInput,
+        ),
     ],
     [
       'wholesale',
       'FARMER',
-      () => createService(makeScope('FARMER', false, true).scope).createWholesale(
-        BUYER_ID,
-        wholesaleInput,
-      ),
+      () =>
+        createService(makeScope('FARMER', false, true).scope).createWholesale(
+          BUYER_ID,
+          wholesaleInput,
+        ),
     ],
   ] as const)('rejects flagged batches for direct %s orders', async (_tier, _role, create) => {
     await expect(create()).rejects.toBeInstanceOf(BadRequestException);
   });
 
   test.each([
-    ['retail', 'DISTRIBUTOR', () => {
-      const { scope, getBatchLocks } = makeScope('DISTRIBUTOR', true, false);
-      return { create: () => createService(scope).createRetail(BUYER_ID, retailInput), getBatchLocks };
-    }],
-    ['wholesale', 'FARMER', () => {
-      const { scope, getBatchLocks } = makeScope('FARMER', true, false);
-      return {
-        create: () => createService(scope).createWholesale(BUYER_ID, wholesaleInput),
-        getBatchLocks,
-      };
-    }],
+    [
+      'retail',
+      'DISTRIBUTOR',
+      () => {
+        const { scope, getBatchLocks } = makeScope('DISTRIBUTOR', true, false);
+        return {
+          create: () => createService(scope).createRetail(BUYER_ID, retailInput),
+          getBatchLocks,
+        };
+      },
+    ],
+    [
+      'wholesale',
+      'FARMER',
+      () => {
+        const { scope, getBatchLocks } = makeScope('FARMER', true, false);
+        return {
+          create: () => createService(scope).createWholesale(BUYER_ID, wholesaleInput),
+          getBatchLocks,
+        };
+      },
+    ],
   ] as const)('rejects suspended sellers for direct %s orders', async (_tier, _role, setup) => {
     const { create, getBatchLocks } = setup();
     await expect(create()).rejects.toBeInstanceOf(ForbiddenException);

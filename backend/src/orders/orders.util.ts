@@ -151,10 +151,7 @@ function quoteOrderForSeller(
     }
     totalAmountKobo += lineTotalKobo;
     if (!Number.isSafeInteger(totalAmountKobo) || totalAmountKobo > MAX_POSTGRES_INTEGER) {
-      throw new OrderQuoteError(
-        'INVALID_ORDER',
-        'Order total exceeds the supported maximum',
-      );
+      throw new OrderQuoteError('INVALID_ORDER', 'Order total exceeds the supported maximum');
     }
 
     const transitAssessment = deliveryLga
