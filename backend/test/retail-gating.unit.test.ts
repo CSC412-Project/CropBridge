@@ -201,7 +201,11 @@ describe('retail order verification gating', () => {
     } as unknown as OrdersRepository;
     const service = new OrdersService(
       repository,
-      {} as AuditService,
+      {
+        async log() {
+          return {} as never;
+        },
+      } as unknown as AuditService,
       {} as DistributorProfilesService,
     );
     return { service, lockCalls: () => lockCalls };

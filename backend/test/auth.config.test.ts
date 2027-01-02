@@ -72,6 +72,16 @@ describe('Better Auth configuration', () => {
       expect(additionalFields?.role?.validator?.input).toBe(publicSignupRoleSchema);
       expect(additionalFields?.lga?.validator?.input).toBe(akwaIbomLgaSchema);
       expect(additionalFields?.isSuspended?.defaultValue).toBe(false);
+      expect(additionalFields?.isSuspended?.input).toBe(false);
+
+      const beforeUpdate = auth.options.databaseHooks?.user?.update?.before;
+      expect(beforeUpdate).toBeDefined();
+      const updateResult = await beforeUpdate?.({
+        role: 'ADMIN',
+        isSuspended: true,
+        name: 'Updated name',
+      });
+      expect(updateResult).toEqual({ data: { name: 'Updated name' } });
     } finally {
       await connection.pool.end();
     }

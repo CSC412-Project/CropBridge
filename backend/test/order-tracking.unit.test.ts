@@ -274,6 +274,7 @@ describe('OrdersService timeline recording', () => {
     });
     const item = makeItem();
     let recorded: NewOrderStatusEvent | undefined;
+    let auditInput: Record<string, unknown> | undefined;
     const scope = {
       async findUserById() {
         return { id: DISTRIBUTOR_ID, role: 'DISTRIBUTOR', lga: 'Eket' } as const;
@@ -312,7 +313,12 @@ describe('OrdersService timeline recording', () => {
     } as unknown as OrdersRepository;
     const service = new OrdersService(
       repository,
-      {} as AuditService,
+      {
+        async log(input: Record<string, unknown>) {
+          auditInput = input;
+          return {} as never;
+        },
+      } as unknown as AuditService,
       {} as DistributorProfilesService,
     );
 
@@ -332,6 +338,13 @@ describe('OrdersService timeline recording', () => {
       actorRole: 'CUSTOMER',
       note: null,
       createdAt: expect.any(Date),
+    });
+    expect(auditInput).toMatchObject({
+      actorId: CUSTOMER_ID,
+      actorRole: 'CUSTOMER',
+      action: 'ORDER_CREATED',
+      entityType: 'order',
+      entityId: ORDER_ID,
     });
   });
 

@@ -59,7 +59,10 @@ export function createJsonBodyParserMiddleware() {
       size += buffer.length;
       if (size > MAX_JSON_BODY_BYTES) {
         finish();
+        res.setHeader('connection', 'close');
         sendRawJsonError(res, 413, 'Payload Too Large', 'JSON request body exceeds 1 MB limit');
+        req.pause();
+        res.on('finish', () => req.destroy());
         return;
       }
       chunks.push(buffer);

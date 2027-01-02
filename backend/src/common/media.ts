@@ -11,25 +11,18 @@ export const imageUrlSchema = z
   .refine(
     (value) => {
       if (!value) return true; // allow empty/null
-      // Allow relative paths starting with /
-      if (value.startsWith('/')) return true;
-      // Allow valid http(s) URLs
-      if (value.startsWith('http://') || value.startsWith('https://')) return true;
-      return false;
+      if (value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')) {
+        return true;
+      }
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      } catch {
+        return false;
+      }
     },
     {
       message: 'imageUrl must be a relative path (/...) or a valid http(s):// URL',
-    },
-  )
-  .refine(
-    (value) => {
-      if (!value) return true; // allow empty/null
-      // Reject javascript: and data: URIs
-      const lower = value.toLowerCase();
-      return !lower.startsWith('javascript:') && !lower.startsWith('data:');
-    },
-    {
-      message: 'imageUrl must not be a javascript: or data: URI',
     },
   );
 

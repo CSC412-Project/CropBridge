@@ -100,7 +100,6 @@ const PUBLIC_OPERATIONS = new Set([
   'get /api/v1/batches/{id}/traceability',
   'get /api/v1/meta/media-standards',
   'get /api/v1/media/validate',
-  'post /api/v1/media/upload',
 ]);
 
 function readExportedDocument(): OpenApiDocument {

@@ -43,6 +43,7 @@ export interface WholesaleQuoteBatch {
   quantityAvailable: number;
   unitPriceKobo: number;
   expiresAt: Date;
+  isFlagged?: boolean | null;
 }
 
 export interface WholesaleQuoteItem {
@@ -149,6 +150,9 @@ function quoteOrderForSeller(
       throw new OrderQuoteError('INVALID_ORDER', 'Order line total exceeds the supported maximum');
     }
     totalAmountKobo += lineTotalKobo;
+    if (!Number.isSafeInteger(totalAmountKobo) || totalAmountKobo > MAX_POSTGRES_INTEGER) {
+      throw new OrderQuoteError('INVALID_ORDER', 'Order total exceeds the supported maximum');
+    }
 
     const transitAssessment = deliveryLga
       ? computeTransitAssessment(batch.lga, deliveryLga, freshness.hoursLeft)

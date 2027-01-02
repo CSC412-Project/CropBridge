@@ -27,6 +27,7 @@ export interface OrderActorIdentity {
   id: string;
   role: UserRole;
   lga: string;
+  isSuspended: boolean | null;
 }
 
 export interface UpdateOrderStatusInput {
@@ -76,7 +77,12 @@ export class OrdersRepository {
       const scope: OrdersTransactionScope = {
         async findUserById(userId) {
           const [actor] = await tx
-            .select({ id: user.id, role: user.role, lga: user.lga })
+            .select({
+              id: user.id,
+              role: user.role,
+              lga: user.lga,
+              isSuspended: user.isSuspended,
+            })
             .from(user)
             .where(eq(user.id, userId))
             .limit(1);
@@ -237,7 +243,12 @@ export class OrdersRepository {
 
   async findUserById(userId: string): Promise<OrderActorIdentity | undefined> {
     const [actor] = await this.database.db
-      .select({ id: user.id, role: user.role, lga: user.lga })
+      .select({
+        id: user.id,
+        role: user.role,
+        lga: user.lga,
+        isSuspended: user.isSuspended,
+      })
       .from(user)
       .where(eq(user.id, userId))
       .limit(1);

@@ -98,6 +98,29 @@ describe('quoteWholesaleOrder', () => {
     ).toThrow('Order line total exceeds the supported maximum');
   });
 
+  test('rejects accumulated totals above the PostgreSQL integer limit', () => {
+    const first = makeBatch({
+      unitPriceKobo: Math.floor(MAX_POSTGRES_INTEGER / 2) + 1,
+      quantityAvailable: 1,
+    });
+    const second = makeBatch({
+      id: '20000000-0000-4000-8000-000000000004',
+      unitPriceKobo: Math.floor(MAX_POSTGRES_INTEGER / 2) + 1,
+      quantityAvailable: 1,
+    });
+    expect(() =>
+      quoteWholesaleOrder(
+        SELLER_ID,
+        [
+          { batchId: first.id, quantity: 1 },
+          { batchId: second.id, quantity: 1 },
+        ],
+        [first, second],
+        { now: NOW },
+      ),
+    ).toThrow('Order total exceeds the supported maximum');
+  });
+
   test('supports zero-price items when the configured discount is 100%', () => {
     const batch = makeBatch({ expiresAt: new Date(NOW.getTime() + HOUR) });
     const quote = quoteWholesaleOrder(SELLER_ID, [{ batchId: batch.id, quantity: 1 }], [batch], {

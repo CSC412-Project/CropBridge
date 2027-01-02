@@ -85,8 +85,18 @@ export function createBetterAuth(db: Database, env: BetterAuthEnvironment = proc
         isSuspended: {
           type: 'boolean',
           required: false,
+          input: false,
           defaultValue: false,
-          validator: { input: z.boolean() },
+        },
+      },
+    },
+    databaseHooks: {
+      user: {
+        update: {
+          before: async (data) => {
+            const { role: _role, isSuspended: _isSuspended, ...safeData } = data;
+            return { data: safeData };
+          },
         },
       },
     },

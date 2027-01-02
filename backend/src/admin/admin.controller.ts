@@ -61,8 +61,8 @@ const auditLogsQuerySchema = z.object({
   entityId: z.string().optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
-  page: z.coerce.number().default(1),
-  limit: z.coerce.number().default(50),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
 type ListVerificationsQuery = z.infer<typeof listVerificationsQuerySchema>;
@@ -121,9 +121,15 @@ export class AdminController {
   async verifyFarmer(
     @Param('userId') userId: string,
     @Body(new ZodValidationPipe(verifyFarmerBodySchema)) body: VerifyFarmerBody,
-    @CurrentUser() _currentUser: PublicUser,
+    @CurrentUser() currentUser: PublicUser,
   ) {
-    return this.adminService.verifyFarmer(userId, body.status, body.notes);
+    return this.adminService.verifyFarmer(
+      userId,
+      body.status,
+      body.notes,
+      currentUser.id,
+      currentUser.role,
+    );
   }
 
   @Patch('distributors/:userId/verify')
@@ -142,9 +148,15 @@ export class AdminController {
   async verifyDistributor(
     @Param('userId') userId: string,
     @Body(new ZodValidationPipe(verifyDistributorBodySchema)) body: VerifyDistributorBody,
-    @CurrentUser() _currentUser: PublicUser,
+    @CurrentUser() currentUser: PublicUser,
   ) {
-    return this.adminService.verifyDistributor(userId, body.status, body.notes);
+    return this.adminService.verifyDistributor(
+      userId,
+      body.status,
+      body.notes,
+      currentUser.id,
+      currentUser.role,
+    );
   }
 
   @Patch('users/:userId/suspend')
@@ -163,9 +175,9 @@ export class AdminController {
   async suspendUser(
     @Param('userId') userId: string,
     @Body(new ZodValidationPipe(suspendUserBodySchema)) body: SuspendUserBody,
-    @CurrentUser() _currentUser: PublicUser,
+    @CurrentUser() currentUser: PublicUser,
   ) {
-    return this.adminService.suspendUser(userId, body);
+    return this.adminService.suspendUser(userId, body, currentUser.id, currentUser.role);
   }
 
   @Patch('batches/:id/flag')
@@ -184,9 +196,9 @@ export class AdminController {
   async flagBatch(
     @Param('id') batchId: string,
     @Body(new ZodValidationPipe(flagBatchBodySchema)) body: FlagBatchBody,
-    @CurrentUser() _currentUser: PublicUser,
+    @CurrentUser() currentUser: PublicUser,
   ) {
-    return this.adminService.flagBatch(batchId, body);
+    return this.adminService.flagBatch(batchId, body, currentUser.id, currentUser.role);
   }
 
   @Get('audit-logs')
@@ -250,25 +262,9 @@ export class AdminController {
   @ApiForbiddenResponse({ description: 'Requires ADMIN role' })
   async getAuditLogs(
     @CurrentUser() _currentUser: PublicUser,
-    @Query('action') action?: string,
-    @Query('actorId') actorId?: string,
-    @Query('entityType') entityType?: string,
-    @Query('entityId') entityId?: string,
-    @Query('from') from?: string,
-    @Query('to') to?: string,
-    @Query('page') page = 1,
-    @Query('limit') limit = 50,
+    @Query(new ZodValidationPipe(auditLogsQuerySchema)) query: AuditLogsQuery,
   ) {
-    const query: AuditLogsQuery = {
-      action,
-      actorId,
-      entityType,
-      entityId,
-      from: from ? new Date(from) : undefined,
-      to: to ? new Date(to) : undefined,
-      page,
-      limit,
-    };
-    return this.adminService.getAuditLogs(query);
+    const { page, limit, ...filters } = query;
+    return this.adminService.getAuditLogs(filters, page, limit);
   }
 }
