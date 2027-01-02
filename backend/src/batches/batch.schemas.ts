@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { akwaIbomLgaSchema } from '../common/lgas';
+import { akwaIbomLgaSchema, isAkwaIbomLga, type AkwaIbomLga } from '../common/lgas';
 import { MAX_BATCH_UNIT_PRICE_NGN, MAX_POSTGRES_INTEGER, ngnToKobo } from '../common/currency';
 
 const isoDateTimeSchema = z.iso
@@ -106,6 +106,65 @@ const booleanQuerySchema = z.preprocess((value) => {
   return value;
 }, z.boolean());
 
+/** Comma-separated list of Akwa Ibom LGAs (`?lgas=Uyo,Eket`). */
+const lgasQuerySchema = z
+  .string()
+  .trim()
+  .min(1, 'lgas must contain at least one Akwa Ibom LGA')
+  .superRefine((value, context) => {
+    const parts = value
+      .split(',')
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0);
+    if (parts.length === 0) {
+      context.addIssue({
+        code: 'custom',
+        message: 'lgas must contain at least one Akwa Ibom LGA',
+      });
+      return;
+    }
+    for (const part of parts) {
+      if (!isAkwaIbomLga(part)) {
+        context.addIssue({
+          code: 'custom',
+          message: `Invalid Akwa Ibom LGA: ${part}`,
+        });
+      }
+    }
+  })
+  .transform(
+    (value) =>
+      [
+        ...new Set(
+          value
+            .split(',')
+            .map((part) => part.trim())
+            .filter((part) => part.length > 0),
+        ),
+      ] as AkwaIbomLga[],
+  );
+
+const minQuantityQuerySchema = z.preprocess(
+  (value) => {
+    if (typeof value === 'string') {
+      if (value.trim() === '') {
+        return value;
+      }
+      return Number(value);
+    }
+    return value;
+  },
+  z
+    .number()
+    .int('minQuantity must be an integer')
+    .nonnegative('minQuantity must be zero or greater')
+    .max(MAX_POSTGRES_INTEGER, `minQuantity must not exceed ${MAX_POSTGRES_INTEGER}`),
+);
+
+export const batchStorageNeedsSchema = z.enum(['AMBIENT', 'COOL_ROOM', 'CHILLED']);
+
+export const spoilageRiskQuerySchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'EXPIRED']);
+
 /** Route params accepted by `/api/v1/batches/:id`. */
 export const batchIdParamSchema = z.object({
   id: z.uuid('id must be a valid UUID'),
@@ -117,6 +176,10 @@ export type BatchIdParam = z.infer<typeof batchIdParamSchema>;
 export const listMarketplaceBatchesQuerySchema = z.object({
   productId: z.uuid('productId must be a valid UUID').optional(),
   lga: akwaIbomLgaSchema.optional(),
+  lgas: lgasQuerySchema.optional(),
+  storageNeeds: batchStorageNeedsSchema.optional(),
+  minQuantity: minQuantityQuerySchema.optional(),
+  spoilageRisk: spoilageRiskQuerySchema.optional(),
   expiringSoon: booleanQuerySchema.optional(),
   heritage: booleanQuerySchema.optional(),
   destinationLga: akwaIbomLgaSchema.optional(),

@@ -125,6 +125,30 @@ export class BatchesController {
     description: 'Filter to one Akwa Ibom LGA',
   })
   @ApiQuery({
+    name: 'lgas',
+    required: false,
+    type: String,
+    description: 'Comma-separated list of Akwa Ibom LGAs (e.g. Uyo,Ikot Ekpene)',
+  })
+  @ApiQuery({
+    name: 'storageNeeds',
+    required: false,
+    enum: ['AMBIENT', 'COOL_ROOM', 'CHILLED'],
+    description: 'Filter by batch storage requirement',
+  })
+  @ApiQuery({
+    name: 'minQuantity',
+    required: false,
+    type: Number,
+    description: 'Filter to batches with at least this quantity available',
+  })
+  @ApiQuery({
+    name: 'spoilageRisk',
+    required: false,
+    enum: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'EXPIRED'],
+    description: 'Filter by computed spoilage risk',
+  })
+  @ApiQuery({
     name: 'expiringSoon',
     required: false,
     type: Boolean,

@@ -28,6 +28,46 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-25 — Multi-LGA Wholesale Filtering & FEFO Allocation Matcher (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Extended `GET /api/v1/batches/wholesale` with comma-separated `lgas`, `storageNeeds`, `minQuantity`, and `spoilageRisk` filters (with `storageNeeds`/`actualStorage` exposed on batch responses). Added a read-only `POST /api/v1/procurement/match` (`DISTRIBUTOR` only) that computes a multi-farmer FEFO allocation plan across active, non-expired, unflagged, VERIFIED-farmer batches, prioritizing transit-viable stock, same/covered LGAs, then `expires_at ASC`, and returns requested/allocated/shortfall quantities plus NGN totals using auto-markdown prices.
+- **Files Created / Modified:**
+  - `backend/src/batches/batch.schemas.ts` (modified — multi-LGA/storage/minQuantity/spoilageRisk query schemas)
+  - `backend/src/batches/batches.repository.ts` (modified — marketplace filter SQL + flagged exclusion)
+  - `backend/src/batches/batches.util.ts` (modified — batch response includes storage fields)
+  - `backend/src/batches/batches.service.ts` (modified — wholesale filter wiring + computed spoilage filtering)
+  - `backend/src/batches/batches.controller.ts` (modified — Swagger query docs)
+  - `backend/src/batches/batches.docs.ts` (modified — storageFields in batch schema)
+  - `backend/src/procurement/procurement.schemas.ts` (new)
+  - `backend/src/procurement/procurement.util.ts` (new)
+  - `backend/src/procurement/procurement.repository.ts` (new)
+  - `backend/src/procurement/procurement.service.ts` (new)
+  - `backend/src/procurement/procurement.controller.ts` (new)
+  - `backend/src/procurement/procurement.docs.ts` (new)
+  - `backend/src/procurement/procurement.module.ts` (new)
+  - `backend/src/app.module.ts` (modified — registered `ProcurementModule`)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/marketplace.unit.test.ts`, `backend/test/marketplace.integration.test.ts` (modified)
+  - `backend/test/procurement.unit.test.ts`, `backend/test/procurement.integration.test.ts` (new)
+  - `backend/test/openapi.contract.test.ts` (modified — new procurement operation)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run openapi:export`: PASS
+  - `bun run typecheck`: PASS (108 files)
+  - `bun test`: PASS (275 pass, 0 fail, 3551 expect() calls across 36 files)
+  - `bun lint`: PASS (exit 0; pre-existing warnings only)
+  - `bun fmt`: PASS (0 files formatted, 164 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `targetLgas` restricts candidate batches; when omitted it defaults to `distributor_profiles.coverage_lgas` + the distributor's home LGA. Transit assessment destination is the distributor's home LGA.
+  - Match eligibility requires farmer profile `verification_status = 'VERIFIED'`, active/non-suspended farmer, positive stock, future expiry, and unflagged batch. `maxUnitPrice` compares against `effectiveUnitPriceKobo` (after near-expiry markdown).
+  - Allocation entries expose both `quantity` and `allocatedQuantity` aliases for the allocated units.
+  - Next eligible feature in queue order is **CB-27** (deps CB-13, CB-20, CB-21, CB-23 all completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-02] CB-24 — Manual Cold-Chain Temperature Logs & Safe-Range Breach Alerts (`completed`)
 
 - **Agent / Tool:** OpenCode

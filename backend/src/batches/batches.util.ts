@@ -20,6 +20,8 @@ export interface BatchResponse extends BatchFreshness {
   quantityAvailable: number;
   harvestedAt: Date;
   expiresAt: Date;
+  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED';
+  actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -101,6 +103,8 @@ export function toBatchResponse(batch: Batch, options: BatchResponseOptions = {}
     quantityAvailable: batch.quantityAvailable,
     harvestedAt: batch.harvestedAt,
     expiresAt: batch.expiresAt,
+    storageNeeds: (batch.storageNeeds ?? 'AMBIENT') as 'AMBIENT' | 'COOL_ROOM' | 'CHILLED',
+    actualStorage: (batch.actualStorage ?? null) as 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null,
     createdAt: batch.createdAt,
     updatedAt: batch.updatedAt,
     ...freshness,

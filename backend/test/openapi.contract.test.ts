@@ -70,6 +70,7 @@ const EXPECTED_OPERATIONS: Record<string, string[]> = {
   '/api/v1/orders': ['get'],
   '/api/v1/orders/{id}': ['get'],
   '/api/v1/orders/{id}/status': ['patch'],
+  '/api/v1/procurement/match': ['post'],
   '/api/v1/alerts/expiring': ['get'],
   '/api/v1/admin/verifications': ['get'],
   '/api/v1/admin/farmers/{userId}/verify': ['patch'],

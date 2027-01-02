@@ -154,6 +154,9 @@ export class BatchesService {
       {
         productId: query.productId,
         lga: query.lga,
+        lgas: query.lgas,
+        storageNeeds: query.storageNeeds,
+        minQuantity: query.minQuantity,
         heritage: query.heritage,
       },
       now,
@@ -200,16 +203,31 @@ export class BatchesService {
       return base;
     }) as MarketplaceBatchResponse[];
 
-    if (query.expiringSoon === undefined) {
-      return listings;
+    let filtered = listings;
+
+    if (query.lgas !== undefined && query.lgas.length > 0) {
+      const allowed = new Set<string>(query.lgas);
+      filtered = filtered.filter((listing) => allowed.has(listing.lga));
+    }
+    if (query.storageNeeds !== undefined) {
+      filtered = filtered.filter((listing) => listing.storageNeeds === query.storageNeeds);
+    }
+    if (query.minQuantity !== undefined) {
+      filtered = filtered.filter((listing) => listing.quantityAvailable >= query.minQuantity!);
+    }
+    if (query.spoilageRisk !== undefined) {
+      filtered = filtered.filter((listing) => listing.spoilageRisk === query.spoilageRisk);
+    }
+    if (query.expiringSoon !== undefined) {
+      // Filter on computed status so results always match the `freshnessStatus` field.
+      filtered = filtered.filter((listing) =>
+        query.expiringSoon
+          ? listing.freshnessStatus === 'EXPIRING_SOON'
+          : listing.freshnessStatus === 'FRESH',
+      );
     }
 
-    // Filter on computed status so results always match the `freshnessStatus` field.
-    return listings.filter((listing) =>
-      query.expiringSoon
-        ? listing.freshnessStatus === 'EXPIRING_SOON'
-        : listing.freshnessStatus === 'FRESH',
-    );
+    return filtered;
   }
 
   /**

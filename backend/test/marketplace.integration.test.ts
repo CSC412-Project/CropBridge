@@ -215,6 +215,34 @@ describe('Marketplace discovery HTTP API', () => {
     });
   });
 
+  test('GET /api/v1/batches/wholesale parses multi-LGA, storage, quantity and spoilage filters', async () => {
+    const response = await fetch(
+      `${baseUrl}/api/v1/batches/wholesale?lgas=Uyo,Ikot%20Ekpene&storageNeeds=CHILLED&minQuantity=10&spoilageRisk=MEDIUM&destinationLga=Eket`,
+      { headers: { cookie: 'session=distributor' } },
+    );
+    expect(response.status).toBe(200);
+    expect(lastWholesaleQuery).toEqual({
+      lgas: ['Uyo', 'Ikot Ekpene'],
+      storageNeeds: 'CHILLED',
+      minQuantity: 10,
+      spoilageRisk: 'MEDIUM',
+      destinationLga: 'Eket',
+    });
+
+    const invalidLgas = await fetch(`${baseUrl}/api/v1/batches/wholesale?lgas=Uyo,Lagos`, {
+      headers: { cookie: 'session=distributor' },
+    });
+    expect(invalidLgas.status).toBe(400);
+    const invalidBody = (await invalidLgas.json()) as {
+      statusCode: number;
+      error: string;
+      issues?: Array<{ path: string }>;
+    };
+    expect(invalidBody.statusCode).toBe(400);
+    expect(invalidBody.error).toBe('Bad Request');
+    expect(invalidBody.issues?.[0].path).toBe('lgas');
+  });
+
   test('GET /api/v1/batches/retail is public and returns FEFO listings as raw JSON', async () => {
     const response = await fetch(`${baseUrl}/api/v1/batches/retail`);
     expect(response.status).toBe(200);

@@ -16,6 +16,7 @@ import { DistributorsModule } from './distributors/distributors.module';
 import { MetaController } from './meta/meta.controller';
 import { MediaModule } from './media/media.module';
 import { OrdersModule } from './orders/orders.module';
+import { ProcurementModule } from './procurement/procurement.module';
 import { ProductsModule } from './products/products.module';
 import { UsersModule } from './users/users.module';
 
@@ -33,6 +34,7 @@ import { UsersModule } from './users/users.module';
     AlertsModule,
     BatchesModule,
     OrdersModule,
+    ProcurementModule,
     ProductsModule,
     FarmersModule,
     DistributorsModule,

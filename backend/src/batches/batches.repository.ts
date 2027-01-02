@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, gt, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../db/database.service';
 import { batches, products, user, type Batch, type NewBatch, type UserRole } from '../db/schema';
 import type { MarketplaceBatchRow, TraceabilityRow } from './batches.util';
@@ -7,6 +7,9 @@ import type { MarketplaceBatchRow, TraceabilityRow } from './batches.util';
 export interface MarketplaceBatchFilters {
   productId?: string;
   lga?: string;
+  lgas?: readonly string[];
+  storageNeeds?: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED';
+  minQuantity?: number;
   heritage?: boolean;
 }
 
@@ -61,6 +64,7 @@ export class BatchesRepository {
       eq(user.role, ownerRole),
       gt(batches.quantityAvailable, 0),
       gt(batches.expiresAt, now),
+      sql`coalesce(${batches.isFlagged}, false) = false`,
     ];
 
     if (filters.productId !== undefined) {
@@ -68,6 +72,15 @@ export class BatchesRepository {
     }
     if (filters.lga !== undefined) {
       conditions.push(eq(batches.lga, filters.lga));
+    }
+    if (filters.lgas !== undefined && filters.lgas.length > 0) {
+      conditions.push(inArray(batches.lga, [...filters.lgas]));
+    }
+    if (filters.storageNeeds !== undefined) {
+      conditions.push(eq(batches.storageNeeds, filters.storageNeeds));
+    }
+    if (filters.minQuantity !== undefined) {
+      conditions.push(gte(batches.quantityAvailable, filters.minQuantity));
     }
     if (filters.heritage !== undefined) {
       conditions.push(eq(products.isHeritage, filters.heritage));
