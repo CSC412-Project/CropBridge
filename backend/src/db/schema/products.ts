@@ -43,6 +43,10 @@ export const products = pgTable(
     check('products_default_shelf_life_hours_positive', sql`${table.defaultShelfLifeHours} > 0`),
     index('products_category_idx').on(table.category),
     index('products_is_heritage_idx').on(table.isHeritage),
+    index('products_search_fts_idx').using(
+      'gin',
+      sql`to_tsvector('english', coalesce(${table.name}, '') || ' ' || coalesce(${table.localName}, '') || ' ' || coalesce(${table.category}, '') || ' ' || coalesce(${table.story}, '') || ' ' || coalesce(${table.nutritionalNotes}, '') || ' ' || coalesce(${table.culinaryUses}, ''))`,
+    ),
   ],
 );
 

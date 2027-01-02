@@ -38,6 +38,13 @@ export const orders = pgTable(
     index('orders_buyer_id_idx').on(table.buyerId),
     index('orders_seller_id_idx').on(table.sellerId),
     index('orders_status_idx').on(table.status),
+    index('orders_buyer_seller_status_type_created_idx').on(
+      table.buyerId,
+      table.sellerId,
+      table.status,
+      table.orderType,
+      table.createdAt,
+    ),
   ],
 );
 

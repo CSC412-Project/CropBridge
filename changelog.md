@@ -28,6 +28,38 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-32 — Explicit DB Composite Indexes, Full-Text Search & Unified `GET /api/v1/search` (`completed`)
+
+- **Agent / Tool:** Gemini Helium
+- **Bun Version:** `1.5.0`
+- **Summary:** Audited existing Drizzle migrations and added all missing explicit indexes via migration `0015_spotty_magik.sql`: `batches(expires_at, lga, product_id, owner_id)`, `batches(is_flagged)`, `orders(buyer_id, seller_id, status, order_type, created_at)`, `quotes(status, distributor_id, farmer_id)`, and the native PostgreSQL `GIN` full-text search index `products_search_fts_idx`. Implemented the new public `SearchModule` exposing unified `GET /api/v1/search` with full-text matching, seasonal/freshness/price/storage/LGA filtering, FEFO ordering, and paginated raw JSON responses `{ query, page, limit, productsTotal, batchesTotal, products, batches }`.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/batches.ts`, `orders.ts`, `quotes.ts`, `products.ts` (modified — added composite, flag, and GIN FTS indexes)
+  - `backend/drizzle/0015_spotty_magik.sql` (new migration)
+  - `backend/drizzle/meta/0015_snapshot.json`, `backend/drizzle/meta/_journal.json` (new/updated)
+  - `backend/src/search/search.module.ts`, `search.controller.ts`, `search.docs.ts`, `search.repository.ts`, `search.schemas.ts`, `search.service.ts`, `search.util.ts` (new)
+  - `backend/src/app.module.ts` (modified — registered `SearchModule`)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/search.unit.test.ts`, `backend/test/search.integration.test.ts` (new)
+  - `backend/test/db-schema.test.ts`, `backend/test/openapi.contract.test.ts` (modified)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated `0015_spotty_magik.sql`)
+  - `bun run db:migrate` + `bun run db:seed`: PASS on disposable PostgreSQL port `55443`
+  - Live PostgreSQL FTS smoke query (`q=afang&heritage=true`): PASS (`{"productsTotal":1,"productNames":["Afang"],"batchCount":0}`)
+  - `bun run openapi:export`: PASS
+  - `bun fmt`: PASS (0 files formatted, 194 unchanged on final run)
+  - `bun run typecheck`: PASS (`No type errors in 127 files`)
+  - `bun lint`: PASS (0 errors, 12 pre-existing warnings)
+  - `bun test`: PASS (328 pass, 0 fail, 5666 expect() calls across 44 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `batches(source_batch_id)`, `audit_logs(entity_type, entity_id, created_at)`, `farmer_profiles(verification_status)`, and `distributor_profiles(verification_status)` already existed in earlier migrations; `0015_spotty_magik.sql` adds only the missing indexes plus the `GIN` full-text index.
+  - `PRODUCTS_FTS_VECTOR_SQL` in `src/search/search.util.ts` matches `products_search_fts_idx` verbatim so PostgreSQL can use the index.
+  - Next eligible feature is `CB-33` (`Expanded Idempotent Seed Data`), whose dependencies (`CB-21`, `CB-24`, `CB-26`, `CB-29`, `CB-30`) are all completed.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-02] CB-29 — Order Tracking Timeline (`order_status_events`) (`completed`)
 
 - **Agent / Tool:** Gemini Helium

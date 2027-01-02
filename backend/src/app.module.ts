@@ -19,6 +19,7 @@ import { MediaModule } from './media/media.module';
 import { OrdersModule } from './orders/orders.module';
 import { ProcurementModule } from './procurement/procurement.module';
 import { ProductsModule } from './products/products.module';
+import { SearchModule } from './search/search.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -38,6 +39,7 @@ import { UsersModule } from './users/users.module';
     OrdersModule,
     ProcurementModule,
     ProductsModule,
+    SearchModule,
     FarmersModule,
     DistributorsModule,
     MediaModule,

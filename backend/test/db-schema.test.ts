@@ -16,6 +16,7 @@ import {
   orderStatusEnum,
   orderTypeEnum,
   products,
+  quotes,
   session,
   user,
   userRoleEnum,
@@ -185,6 +186,22 @@ describe('Drizzle schema tables', () => {
     expect(columns.defaultShelfLifeHours.notNull).toBe(true);
     expect(columns.createdAt.columnType).toBe('PgTimestamp');
     expect(hasTimezone(columns.createdAt)).toBe(true);
+
+    const productConfig = getTableConfig(products);
+    expect(productConfig.indexes.map((idx) => idx.config.name).sort()).toEqual([
+      'products_category_idx',
+      'products_is_heritage_idx',
+      'products_search_fts_idx',
+    ]);
+    const ftsIndex = productConfig.indexes.find(
+      (idx) => idx.config.name === 'products_search_fts_idx',
+    );
+    expect(ftsIndex?.config.method).toBe('gin');
+
+    const quotesConfig = getTableConfig(quotes);
+    expect(quotesConfig.indexes.map((idx) => idx.config.name)).toEqual([
+      'quotes_status_distributor_farmer_idx',
+    ]);
   });
 
   test('batches table has UUIDs, kobo pricing, timestamps, and self-referencing FK', () => {
@@ -209,6 +226,14 @@ describe('Drizzle schema tables', () => {
       'batches_expires_after_harvested',
       'batches_quantity_available_non_negative',
       'batches_unit_price_kobo_positive',
+    ]);
+    expect(config.indexes.map((idx) => idx.config.name).sort()).toEqual([
+      'batches_expires_at_idx',
+      'batches_expires_lga_product_owner_idx',
+      'batches_is_flagged_idx',
+      'batches_owner_id_idx',
+      'batches_product_id_idx',
+      'batches_source_batch_id_idx',
     ]);
   });
 
@@ -263,6 +288,12 @@ describe('Drizzle schema tables', () => {
     expect(orderConfig.checks.map((constraint) => constraint.name).sort()).toEqual([
       'orders_currency_ngn',
       'orders_total_amount_kobo_non_negative',
+    ]);
+    expect(orderConfig.indexes.map((idx) => idx.config.name).sort()).toEqual([
+      'orders_buyer_id_idx',
+      'orders_buyer_seller_status_type_created_idx',
+      'orders_seller_id_idx',
+      'orders_status_idx',
     ]);
 
     const itemColumns = getTableColumns(orderItems);

@@ -1,0 +1,5 @@
+CREATE INDEX "batches_expires_lga_product_owner_idx" ON "batches" USING btree ("expires_at","lga","product_id","owner_id");--> statement-breakpoint
+CREATE INDEX "batches_is_flagged_idx" ON "batches" USING btree ("is_flagged");--> statement-breakpoint
+CREATE INDEX "orders_buyer_seller_status_type_created_idx" ON "orders" USING btree ("buyer_id","seller_id","status","order_type","created_at");--> statement-breakpoint
+CREATE INDEX "products_search_fts_idx" ON "products" USING gin (to_tsvector('english', coalesce("name", '') || ' ' || coalesce("local_name", '') || ' ' || coalesce("category", '') || ' ' || coalesce("story", '') || ' ' || coalesce("nutritional_notes", '') || ' ' || coalesce("culinary_uses", '')));--> statement-breakpoint
+CREATE INDEX "quotes_status_distributor_farmer_idx" ON "quotes" USING btree ("status","distributor_id","farmer_id");

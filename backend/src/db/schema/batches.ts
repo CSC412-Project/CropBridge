@@ -53,6 +53,13 @@ export const batches = pgTable(
     index('batches_owner_id_idx').on(table.ownerId),
     index('batches_source_batch_id_idx').on(table.sourceBatchId),
     index('batches_expires_at_idx').on(table.expiresAt),
+    index('batches_expires_lga_product_owner_idx').on(
+      table.expiresAt,
+      table.lga,
+      table.productId,
+      table.ownerId,
+    ),
+    index('batches_is_flagged_idx').on(table.isFlagged),
   ],
 );
 
