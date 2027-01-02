@@ -28,6 +28,40 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-28 — Persistent Server-Side Retail Cart API (`/api/v1/cart`) (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added the persistent `cart_items` table (migration `0013_fixed_zarda.sql`, unique `(user_id, batch_id)`, positive quantity check, user/batch FKs) and CUSTOMER-only cart endpoints: `GET /api/v1/cart` (live freshness/markdown recomputation, buyability and issue flags for expired/flagged/unverified/out-of-stock/insufficient lines, distributor-grouped NGN subtotals), `POST /api/v1/cart/items` (increments existing lines), `PATCH`/`DELETE /api/v1/cart/items/:batchId`, `DELETE /api/v1/cart`, and `POST /api/v1/cart/checkout` (single transaction with `SELECT ... FOR UPDATE` on cart and batch rows, one PENDING RETAIL order per distributor or enforced `distributorId`, transit-risk option, atomic stock decrement and cart clear).
+- **Files Created / Modified:**
+  - `backend/src/db/schema/cart-items.ts` (new)
+  - `backend/src/db/schema/index.ts` (modified)
+  - `backend/drizzle/0013_fixed_zarda.sql` (new migration)
+  - `backend/drizzle/meta/0013_snapshot.json`, `backend/drizzle/meta/_journal.json` (new/updated)
+  - `backend/src/cart/cart.module.ts`, `cart.controller.ts`, `cart.docs.ts`, `cart.repository.ts`, `cart.schemas.ts`, `cart.service.ts`, `cart.util.ts` (new)
+  - `backend/src/app.module.ts` (modified — registered `CartModule`)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/cart.unit.test.ts`, `backend/test/cart.integration.test.ts` (new)
+  - `backend/test/db-schema.test.ts`, `backend/test/openapi.contract.test.ts` (modified)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated `0013_fixed_zarda.sql`)
+  - `bun run db:migrate` + `bun run db:seed`: PASS against disposable PostgreSQL on port 55441
+  - Live HTTP smoke (disposable PostgreSQL): PASS — add/increment/update grouped 2 items across 2 distributors, subtotal `12000 NGN`, mixed `distributorId` checkout `400`, grouped checkout created 2 PENDING RETAIL orders (`12000 NGN`), cleared cart, decremented batch stock `20->18` and `18->17`, farmer `GET /cart` `403`
+  - `bun run openapi:export`: PASS
+  - `bun run typecheck`: PASS (120 files)
+  - `bun test`: PASS (307 pass, 0 fail, 5346 expect() calls across 41 files)
+  - `bun lint`: PASS (exit 0; pre-existing warnings only)
+  - `bun fmt`: PASS (formatted new/edited files; final run 0 files formatted, 182 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Cart preview `subtotalKobo`/`subtotal` and per-group subtotals sum only valid lines; invalid lines remain visible with `flags`, `issues`, and `isValid: false`.
+  - `POST /cart/items` adds to an existing line quantity rather than replacing; `PATCH` sets the exact quantity. Cart only accepts DISTRIBUTOR-owned batches. Stock is never reserved while in cart.
+  - Checkout respects `REQUIRE_DISTRIBUTOR_VERIFICATION`, `EXPIRING_SOON_HOURS`/`EXPIRING_DISCOUNT_PERCENT`, and transit shelf-life warnings unless `acknowledgeTransitRisk: true`; `distributorId` rejects carts mixed across distributors with `400`.
+  - Next eligible feature in queue order is **CB-29** (deps CB-12, CB-13, CB-18, CB-28 all completed); CB-32 remains independently eligible.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-02] CB-27 — Verified-Distributor Retail Gating & Order Auto-Routing (`completed`)
 
 - **Agent / Tool:** OpenCode

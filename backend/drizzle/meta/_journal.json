@@ -92,6 +92,13 @@
       "when": 1798872543833,
       "tag": "0012_special_leech",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798874056028,
+      "tag": "0013_fixed_zarda",
+      "breakpoints": true
     }
   ]
 }

@@ -7,6 +7,7 @@ import { AuditModule } from './audit/audit.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { BatchesModule } from './batches/batches.module';
+import { CartModule } from './cart/cart.module';
 import { RawJsonExceptionFilter } from './common/errors/raw-json-exception.filter';
 import { ZodValidationPipe } from './common/validation/zod-validation.pipe';
 import { DatabaseModule } from './db/database.module';
@@ -33,6 +34,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     AlertsModule,
     BatchesModule,
+    CartModule,
     OrdersModule,
     ProcurementModule,
     ProductsModule,

@@ -7,6 +7,7 @@ import {
   auditLogs,
   batchTemperatureLogs,
   batches,
+  cartItems,
   farmerProfiles,
   orderItems,
   orders,
@@ -79,6 +80,36 @@ describe('Drizzle schema tables', () => {
     expect(productColumns.safeTempMinC.notNull).toBe(false);
     expect(productColumns.safeTempMaxC.columnType).toBe('PgNumericNumber');
     expect(productColumns.safeTempMaxC.notNull).toBe(false);
+  });
+
+  test('cart items persist one positive line per user and batch with FKs and unique index', () => {
+    const columns = getTableColumns(cartItems);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.id.hasDefault).toBe(true);
+    expect(columns.userId.columnType).toBe('PgText');
+    expect(columns.userId.notNull).toBe(true);
+    expect(columns.batchId.columnType).toBe('PgUUID');
+    expect(columns.batchId.notNull).toBe(true);
+    expect(columns.quantity.columnType).toBe('PgInteger');
+    expect(columns.quantity.notNull).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
+    expect(hasTimezone(columns.updatedAt)).toBe(true);
+
+    const config = getTableConfig(cartItems);
+    expect(config.name).toBe('cart_items');
+    expect(config.foreignKeys).toHaveLength(2);
+    expect(config.checks.map((constraint) => constraint.name)).toEqual([
+      'cart_items_quantity_positive',
+    ]);
+    expect(config.indexes.map((constraint) => constraint.config.name).sort()).toEqual([
+      'cart_items_batch_id_idx',
+      'cart_items_user_batch_unique',
+      'cart_items_user_id_idx',
+    ]);
+    const uniqueIndex = config.indexes.find(
+      (constraint) => constraint.config.name === 'cart_items_user_batch_unique',
+    );
+    expect(uniqueIndex?.config.unique).toBe(true);
   });
 
   test('farmer profiles track onboarding and verification with typed storage fields', () => {

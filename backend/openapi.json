@@ -4331,6 +4331,3798 @@
         "tags": ["farmers"]
       }
     },
+    "/api/v1/cart": {
+      "get": {
+        "operationId": "CartController_getCart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Raw JSON cart preview with items, distributor groups, issue flags, NGN totals and checkout readiness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "batchId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productName": {
+                            "type": "string",
+                            "example": "Afang"
+                          },
+                          "productLocalName": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Afang"
+                          },
+                          "productCategory": {
+                            "type": "string",
+                            "example": "Leafy Vegetables"
+                          },
+                          "productImageUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "/images/products/afang.jpg"
+                          },
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "example": "bundle"
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 2
+                          },
+                          "quantityAvailable": {
+                            "type": "integer",
+                            "example": 10
+                          },
+                          "unitPriceKobo": {
+                            "type": "integer",
+                            "example": 250000
+                          },
+                          "unitPrice": {
+                            "type": "number",
+                            "example": 2500
+                          },
+                          "effectiveUnitPriceKobo": {
+                            "type": "integer",
+                            "example": 200000
+                          },
+                          "effectiveUnitPrice": {
+                            "type": "number",
+                            "example": 2000
+                          },
+                          "discountPercent": {
+                            "type": "integer",
+                            "example": 20
+                          },
+                          "hoursLeft": {
+                            "type": "number",
+                            "example": 18
+                          },
+                          "freshnessStatus": {
+                            "type": "string",
+                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                          },
+                          "freshnessScore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100,
+                            "example": 75
+                          },
+                          "spoilageRisk": {
+                            "type": "string",
+                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                          },
+                          "dispatchPriority": {
+                            "type": "string",
+                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                          },
+                          "isBuyable": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "isValid": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "lineTotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "lineTotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "harvestedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "flags": {
+                            "type": "object",
+                            "properties": {
+                              "expired": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "flagged": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "unverifiedDistributor": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "outOfStock": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "insufficientStock": {
+                                "type": "boolean",
+                                "example": false
+                              }
+                            },
+                            "required": [
+                              "expired",
+                              "flagged",
+                              "unverifiedDistributor",
+                              "outOfStock",
+                              "insufficientStock"
+                            ]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "EXPIRED",
+                                "FLAGGED",
+                                "UNVERIFIED_DISTRIBUTOR",
+                                "OUT_OF_STOCK",
+                                "INSUFFICIENT_STOCK"
+                              ]
+                            },
+                            "example": []
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "batchId",
+                          "productId",
+                          "productName",
+                          "productLocalName",
+                          "productCategory",
+                          "productImageUrl",
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "unit",
+                          "quantity",
+                          "quantityAvailable",
+                          "unitPriceKobo",
+                          "unitPrice",
+                          "effectiveUnitPriceKobo",
+                          "effectiveUnitPrice",
+                          "discountPercent",
+                          "hoursLeft",
+                          "freshnessStatus",
+                          "freshnessScore",
+                          "spoilageRisk",
+                          "dispatchPriority",
+                          "isBuyable",
+                          "isValid",
+                          "lineTotalKobo",
+                          "lineTotal",
+                          "currency",
+                          "harvestedAt",
+                          "expiresAt",
+                          "flags",
+                          "issues"
+                        ]
+                      }
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "verificationStatus": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "example": "VERIFIED"
+                          },
+                          "isVerified": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "batchId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productName": {
+                                  "type": "string",
+                                  "example": "Afang"
+                                },
+                                "productLocalName": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "Afang"
+                                },
+                                "productCategory": {
+                                  "type": "string",
+                                  "example": "Leafy Vegetables"
+                                },
+                                "productImageUrl": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "/images/products/afang.jpg"
+                                },
+                                "distributorId": {
+                                  "type": "string",
+                                  "example": "seed-user-distributor-eket"
+                                },
+                                "distributorName": {
+                                  "type": "string",
+                                  "example": "Idongesit Effiong"
+                                },
+                                "businessName": {
+                                  "type": "string",
+                                  "example": "Eket Fresh Depot"
+                                },
+                                "lga": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Abak",
+                                    "Eastern Obolo",
+                                    "Eket",
+                                    "Esit Eket",
+                                    "Essien Udim",
+                                    "Etim Ekpo",
+                                    "Etinan",
+                                    "Ibeno",
+                                    "Ibesikpo Asutan",
+                                    "Ibiono Ibom",
+                                    "Ika",
+                                    "Ikono",
+                                    "Ikot Abasi",
+                                    "Ikot Ekpene",
+                                    "Ini",
+                                    "Itu",
+                                    "Mbo",
+                                    "Mkpat Enin",
+                                    "Nsit Atai",
+                                    "Nsit Ibom",
+                                    "Nsit Ubium",
+                                    "Obot Akara",
+                                    "Okobo",
+                                    "Onna",
+                                    "Oron",
+                                    "Oruk Anam",
+                                    "Udung Uko",
+                                    "Ukanafun",
+                                    "Uruan",
+                                    "Urue-Offong/Oruko",
+                                    "Uyo"
+                                  ],
+                                  "example": "Uyo"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "example": "bundle"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "example": 2
+                                },
+                                "quantityAvailable": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "unitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 250000
+                                },
+                                "unitPrice": {
+                                  "type": "number",
+                                  "example": 2500
+                                },
+                                "effectiveUnitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 200000
+                                },
+                                "effectiveUnitPrice": {
+                                  "type": "number",
+                                  "example": 2000
+                                },
+                                "discountPercent": {
+                                  "type": "integer",
+                                  "example": 20
+                                },
+                                "hoursLeft": {
+                                  "type": "number",
+                                  "example": 18
+                                },
+                                "freshnessStatus": {
+                                  "type": "string",
+                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                },
+                                "freshnessScore": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100,
+                                  "example": 75
+                                },
+                                "spoilageRisk": {
+                                  "type": "string",
+                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                },
+                                "dispatchPriority": {
+                                  "type": "string",
+                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                },
+                                "isBuyable": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "isValid": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "lineTotalKobo": {
+                                  "type": "integer",
+                                  "example": 400000
+                                },
+                                "lineTotal": {
+                                  "type": "number",
+                                  "example": 4000
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": ["NGN"],
+                                  "example": "NGN"
+                                },
+                                "harvestedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "expiresAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "flags": {
+                                  "type": "object",
+                                  "properties": {
+                                    "expired": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "flagged": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "unverifiedDistributor": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "outOfStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "insufficientStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    }
+                                  },
+                                  "required": [
+                                    "expired",
+                                    "flagged",
+                                    "unverifiedDistributor",
+                                    "outOfStock",
+                                    "insufficientStock"
+                                  ]
+                                },
+                                "issues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "EXPIRED",
+                                      "FLAGGED",
+                                      "UNVERIFIED_DISTRIBUTOR",
+                                      "OUT_OF_STOCK",
+                                      "INSUFFICIENT_STOCK"
+                                    ]
+                                  },
+                                  "example": []
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "batchId",
+                                "productId",
+                                "productName",
+                                "productLocalName",
+                                "productCategory",
+                                "productImageUrl",
+                                "distributorId",
+                                "distributorName",
+                                "businessName",
+                                "lga",
+                                "unit",
+                                "quantity",
+                                "quantityAvailable",
+                                "unitPriceKobo",
+                                "unitPrice",
+                                "effectiveUnitPriceKobo",
+                                "effectiveUnitPrice",
+                                "discountPercent",
+                                "hoursLeft",
+                                "freshnessStatus",
+                                "freshnessScore",
+                                "spoilageRisk",
+                                "dispatchPriority",
+                                "isBuyable",
+                                "isValid",
+                                "lineTotalKobo",
+                                "lineTotal",
+                                "currency",
+                                "harvestedAt",
+                                "expiresAt",
+                                "flags",
+                                "issues"
+                              ]
+                            }
+                          },
+                          "itemCount": {
+                            "type": "integer",
+                            "example": 1
+                          },
+                          "totalQuantity": {
+                            "type": "integer",
+                            "example": 2
+                          },
+                          "subtotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "subtotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "canCheckout": {
+                            "type": "boolean",
+                            "example": true
+                          }
+                        },
+                        "required": [
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "verificationStatus",
+                          "isVerified",
+                          "items",
+                          "itemCount",
+                          "totalQuantity",
+                          "subtotalKobo",
+                          "subtotal",
+                          "currency",
+                          "canCheckout"
+                        ]
+                      }
+                    },
+                    "itemCount": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "totalQuantity": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "subtotalKobo": {
+                      "type": "integer",
+                      "example": 400000
+                    },
+                    "subtotal": {
+                      "type": "number",
+                      "example": 4000
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": ["NGN"],
+                      "example": "NGN"
+                    },
+                    "hasIssues": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "canCheckout": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "groups",
+                    "itemCount",
+                    "totalQuantity",
+                    "subtotalKobo",
+                    "subtotal",
+                    "currency",
+                    "hasIssues",
+                    "canCheckout"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Requires CUSTOMER role"
+          }
+        },
+        "security": [
+          {
+            "better-auth.session_token": []
+          }
+        ],
+        "summary": "Get the authenticated customer cart recomputed with live freshness, effective NGN prices, issue flags and distributor-grouped subtotals",
+        "tags": ["cart"]
+      },
+      "delete": {
+        "operationId": "CartController_clearCart",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Raw JSON empty cart preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "batchId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productName": {
+                            "type": "string",
+                            "example": "Afang"
+                          },
+                          "productLocalName": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Afang"
+                          },
+                          "productCategory": {
+                            "type": "string",
+                            "example": "Leafy Vegetables"
+                          },
+                          "productImageUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "/images/products/afang.jpg"
+                          },
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "example": "bundle"
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 2
+                          },
+                          "quantityAvailable": {
+                            "type": "integer",
+                            "example": 10
+                          },
+                          "unitPriceKobo": {
+                            "type": "integer",
+                            "example": 250000
+                          },
+                          "unitPrice": {
+                            "type": "number",
+                            "example": 2500
+                          },
+                          "effectiveUnitPriceKobo": {
+                            "type": "integer",
+                            "example": 200000
+                          },
+                          "effectiveUnitPrice": {
+                            "type": "number",
+                            "example": 2000
+                          },
+                          "discountPercent": {
+                            "type": "integer",
+                            "example": 20
+                          },
+                          "hoursLeft": {
+                            "type": "number",
+                            "example": 18
+                          },
+                          "freshnessStatus": {
+                            "type": "string",
+                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                          },
+                          "freshnessScore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100,
+                            "example": 75
+                          },
+                          "spoilageRisk": {
+                            "type": "string",
+                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                          },
+                          "dispatchPriority": {
+                            "type": "string",
+                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                          },
+                          "isBuyable": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "isValid": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "lineTotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "lineTotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "harvestedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "flags": {
+                            "type": "object",
+                            "properties": {
+                              "expired": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "flagged": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "unverifiedDistributor": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "outOfStock": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "insufficientStock": {
+                                "type": "boolean",
+                                "example": false
+                              }
+                            },
+                            "required": [
+                              "expired",
+                              "flagged",
+                              "unverifiedDistributor",
+                              "outOfStock",
+                              "insufficientStock"
+                            ]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "EXPIRED",
+                                "FLAGGED",
+                                "UNVERIFIED_DISTRIBUTOR",
+                                "OUT_OF_STOCK",
+                                "INSUFFICIENT_STOCK"
+                              ]
+                            },
+                            "example": []
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "batchId",
+                          "productId",
+                          "productName",
+                          "productLocalName",
+                          "productCategory",
+                          "productImageUrl",
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "unit",
+                          "quantity",
+                          "quantityAvailable",
+                          "unitPriceKobo",
+                          "unitPrice",
+                          "effectiveUnitPriceKobo",
+                          "effectiveUnitPrice",
+                          "discountPercent",
+                          "hoursLeft",
+                          "freshnessStatus",
+                          "freshnessScore",
+                          "spoilageRisk",
+                          "dispatchPriority",
+                          "isBuyable",
+                          "isValid",
+                          "lineTotalKobo",
+                          "lineTotal",
+                          "currency",
+                          "harvestedAt",
+                          "expiresAt",
+                          "flags",
+                          "issues"
+                        ]
+                      }
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "verificationStatus": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "example": "VERIFIED"
+                          },
+                          "isVerified": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "batchId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productName": {
+                                  "type": "string",
+                                  "example": "Afang"
+                                },
+                                "productLocalName": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "Afang"
+                                },
+                                "productCategory": {
+                                  "type": "string",
+                                  "example": "Leafy Vegetables"
+                                },
+                                "productImageUrl": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "/images/products/afang.jpg"
+                                },
+                                "distributorId": {
+                                  "type": "string",
+                                  "example": "seed-user-distributor-eket"
+                                },
+                                "distributorName": {
+                                  "type": "string",
+                                  "example": "Idongesit Effiong"
+                                },
+                                "businessName": {
+                                  "type": "string",
+                                  "example": "Eket Fresh Depot"
+                                },
+                                "lga": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Abak",
+                                    "Eastern Obolo",
+                                    "Eket",
+                                    "Esit Eket",
+                                    "Essien Udim",
+                                    "Etim Ekpo",
+                                    "Etinan",
+                                    "Ibeno",
+                                    "Ibesikpo Asutan",
+                                    "Ibiono Ibom",
+                                    "Ika",
+                                    "Ikono",
+                                    "Ikot Abasi",
+                                    "Ikot Ekpene",
+                                    "Ini",
+                                    "Itu",
+                                    "Mbo",
+                                    "Mkpat Enin",
+                                    "Nsit Atai",
+                                    "Nsit Ibom",
+                                    "Nsit Ubium",
+                                    "Obot Akara",
+                                    "Okobo",
+                                    "Onna",
+                                    "Oron",
+                                    "Oruk Anam",
+                                    "Udung Uko",
+                                    "Ukanafun",
+                                    "Uruan",
+                                    "Urue-Offong/Oruko",
+                                    "Uyo"
+                                  ],
+                                  "example": "Uyo"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "example": "bundle"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "example": 2
+                                },
+                                "quantityAvailable": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "unitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 250000
+                                },
+                                "unitPrice": {
+                                  "type": "number",
+                                  "example": 2500
+                                },
+                                "effectiveUnitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 200000
+                                },
+                                "effectiveUnitPrice": {
+                                  "type": "number",
+                                  "example": 2000
+                                },
+                                "discountPercent": {
+                                  "type": "integer",
+                                  "example": 20
+                                },
+                                "hoursLeft": {
+                                  "type": "number",
+                                  "example": 18
+                                },
+                                "freshnessStatus": {
+                                  "type": "string",
+                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                },
+                                "freshnessScore": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100,
+                                  "example": 75
+                                },
+                                "spoilageRisk": {
+                                  "type": "string",
+                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                },
+                                "dispatchPriority": {
+                                  "type": "string",
+                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                },
+                                "isBuyable": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "isValid": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "lineTotalKobo": {
+                                  "type": "integer",
+                                  "example": 400000
+                                },
+                                "lineTotal": {
+                                  "type": "number",
+                                  "example": 4000
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": ["NGN"],
+                                  "example": "NGN"
+                                },
+                                "harvestedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "expiresAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "flags": {
+                                  "type": "object",
+                                  "properties": {
+                                    "expired": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "flagged": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "unverifiedDistributor": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "outOfStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "insufficientStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    }
+                                  },
+                                  "required": [
+                                    "expired",
+                                    "flagged",
+                                    "unverifiedDistributor",
+                                    "outOfStock",
+                                    "insufficientStock"
+                                  ]
+                                },
+                                "issues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "EXPIRED",
+                                      "FLAGGED",
+                                      "UNVERIFIED_DISTRIBUTOR",
+                                      "OUT_OF_STOCK",
+                                      "INSUFFICIENT_STOCK"
+                                    ]
+                                  },
+                                  "example": []
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "batchId",
+                                "productId",
+                                "productName",
+                                "productLocalName",
+                                "productCategory",
+                                "productImageUrl",
+                                "distributorId",
+                                "distributorName",
+                                "businessName",
+                                "lga",
+                                "unit",
+                                "quantity",
+                                "quantityAvailable",
+                                "unitPriceKobo",
+                                "unitPrice",
+                                "effectiveUnitPriceKobo",
+                                "effectiveUnitPrice",
+                                "discountPercent",
+                                "hoursLeft",
+                                "freshnessStatus",
+                                "freshnessScore",
+                                "spoilageRisk",
+                                "dispatchPriority",
+                                "isBuyable",
+                                "isValid",
+                                "lineTotalKobo",
+                                "lineTotal",
+                                "currency",
+                                "harvestedAt",
+                                "expiresAt",
+                                "flags",
+                                "issues"
+                              ]
+                            }
+                          },
+                          "itemCount": {
+                            "type": "integer",
+                            "example": 1
+                          },
+                          "totalQuantity": {
+                            "type": "integer",
+                            "example": 2
+                          },
+                          "subtotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "subtotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "canCheckout": {
+                            "type": "boolean",
+                            "example": true
+                          }
+                        },
+                        "required": [
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "verificationStatus",
+                          "isVerified",
+                          "items",
+                          "itemCount",
+                          "totalQuantity",
+                          "subtotalKobo",
+                          "subtotal",
+                          "currency",
+                          "canCheckout"
+                        ]
+                      }
+                    },
+                    "itemCount": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "totalQuantity": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "subtotalKobo": {
+                      "type": "integer",
+                      "example": 400000
+                    },
+                    "subtotal": {
+                      "type": "number",
+                      "example": 4000
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": ["NGN"],
+                      "example": "NGN"
+                    },
+                    "hasIssues": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "canCheckout": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "groups",
+                    "itemCount",
+                    "totalQuantity",
+                    "subtotalKobo",
+                    "subtotal",
+                    "currency",
+                    "hasIssues",
+                    "canCheckout"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Requires CUSTOMER role"
+          }
+        },
+        "security": [
+          {
+            "better-auth.session_token": []
+          }
+        ],
+        "summary": "Clear all items from the customer cart and return an empty cart preview",
+        "tags": ["cart"]
+      }
+    },
+    "/api/v1/cart/items": {
+      "post": {
+        "operationId": "CartController_addItem",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "batchId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 2
+                  }
+                },
+                "required": ["batchId", "quantity"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Raw JSON updated cart preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "batchId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productName": {
+                            "type": "string",
+                            "example": "Afang"
+                          },
+                          "productLocalName": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Afang"
+                          },
+                          "productCategory": {
+                            "type": "string",
+                            "example": "Leafy Vegetables"
+                          },
+                          "productImageUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "/images/products/afang.jpg"
+                          },
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "example": "bundle"
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 2
+                          },
+                          "quantityAvailable": {
+                            "type": "integer",
+                            "example": 10
+                          },
+                          "unitPriceKobo": {
+                            "type": "integer",
+                            "example": 250000
+                          },
+                          "unitPrice": {
+                            "type": "number",
+                            "example": 2500
+                          },
+                          "effectiveUnitPriceKobo": {
+                            "type": "integer",
+                            "example": 200000
+                          },
+                          "effectiveUnitPrice": {
+                            "type": "number",
+                            "example": 2000
+                          },
+                          "discountPercent": {
+                            "type": "integer",
+                            "example": 20
+                          },
+                          "hoursLeft": {
+                            "type": "number",
+                            "example": 18
+                          },
+                          "freshnessStatus": {
+                            "type": "string",
+                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                          },
+                          "freshnessScore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100,
+                            "example": 75
+                          },
+                          "spoilageRisk": {
+                            "type": "string",
+                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                          },
+                          "dispatchPriority": {
+                            "type": "string",
+                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                          },
+                          "isBuyable": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "isValid": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "lineTotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "lineTotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "harvestedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "flags": {
+                            "type": "object",
+                            "properties": {
+                              "expired": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "flagged": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "unverifiedDistributor": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "outOfStock": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "insufficientStock": {
+                                "type": "boolean",
+                                "example": false
+                              }
+                            },
+                            "required": [
+                              "expired",
+                              "flagged",
+                              "unverifiedDistributor",
+                              "outOfStock",
+                              "insufficientStock"
+                            ]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "EXPIRED",
+                                "FLAGGED",
+                                "UNVERIFIED_DISTRIBUTOR",
+                                "OUT_OF_STOCK",
+                                "INSUFFICIENT_STOCK"
+                              ]
+                            },
+                            "example": []
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "batchId",
+                          "productId",
+                          "productName",
+                          "productLocalName",
+                          "productCategory",
+                          "productImageUrl",
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "unit",
+                          "quantity",
+                          "quantityAvailable",
+                          "unitPriceKobo",
+                          "unitPrice",
+                          "effectiveUnitPriceKobo",
+                          "effectiveUnitPrice",
+                          "discountPercent",
+                          "hoursLeft",
+                          "freshnessStatus",
+                          "freshnessScore",
+                          "spoilageRisk",
+                          "dispatchPriority",
+                          "isBuyable",
+                          "isValid",
+                          "lineTotalKobo",
+                          "lineTotal",
+                          "currency",
+                          "harvestedAt",
+                          "expiresAt",
+                          "flags",
+                          "issues"
+                        ]
+                      }
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "verificationStatus": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "example": "VERIFIED"
+                          },
+                          "isVerified": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "batchId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productName": {
+                                  "type": "string",
+                                  "example": "Afang"
+                                },
+                                "productLocalName": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "Afang"
+                                },
+                                "productCategory": {
+                                  "type": "string",
+                                  "example": "Leafy Vegetables"
+                                },
+                                "productImageUrl": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "/images/products/afang.jpg"
+                                },
+                                "distributorId": {
+                                  "type": "string",
+                                  "example": "seed-user-distributor-eket"
+                                },
+                                "distributorName": {
+                                  "type": "string",
+                                  "example": "Idongesit Effiong"
+                                },
+                                "businessName": {
+                                  "type": "string",
+                                  "example": "Eket Fresh Depot"
+                                },
+                                "lga": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Abak",
+                                    "Eastern Obolo",
+                                    "Eket",
+                                    "Esit Eket",
+                                    "Essien Udim",
+                                    "Etim Ekpo",
+                                    "Etinan",
+                                    "Ibeno",
+                                    "Ibesikpo Asutan",
+                                    "Ibiono Ibom",
+                                    "Ika",
+                                    "Ikono",
+                                    "Ikot Abasi",
+                                    "Ikot Ekpene",
+                                    "Ini",
+                                    "Itu",
+                                    "Mbo",
+                                    "Mkpat Enin",
+                                    "Nsit Atai",
+                                    "Nsit Ibom",
+                                    "Nsit Ubium",
+                                    "Obot Akara",
+                                    "Okobo",
+                                    "Onna",
+                                    "Oron",
+                                    "Oruk Anam",
+                                    "Udung Uko",
+                                    "Ukanafun",
+                                    "Uruan",
+                                    "Urue-Offong/Oruko",
+                                    "Uyo"
+                                  ],
+                                  "example": "Uyo"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "example": "bundle"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "example": 2
+                                },
+                                "quantityAvailable": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "unitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 250000
+                                },
+                                "unitPrice": {
+                                  "type": "number",
+                                  "example": 2500
+                                },
+                                "effectiveUnitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 200000
+                                },
+                                "effectiveUnitPrice": {
+                                  "type": "number",
+                                  "example": 2000
+                                },
+                                "discountPercent": {
+                                  "type": "integer",
+                                  "example": 20
+                                },
+                                "hoursLeft": {
+                                  "type": "number",
+                                  "example": 18
+                                },
+                                "freshnessStatus": {
+                                  "type": "string",
+                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                },
+                                "freshnessScore": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100,
+                                  "example": 75
+                                },
+                                "spoilageRisk": {
+                                  "type": "string",
+                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                },
+                                "dispatchPriority": {
+                                  "type": "string",
+                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                },
+                                "isBuyable": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "isValid": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "lineTotalKobo": {
+                                  "type": "integer",
+                                  "example": 400000
+                                },
+                                "lineTotal": {
+                                  "type": "number",
+                                  "example": 4000
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": ["NGN"],
+                                  "example": "NGN"
+                                },
+                                "harvestedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "expiresAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "flags": {
+                                  "type": "object",
+                                  "properties": {
+                                    "expired": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "flagged": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "unverifiedDistributor": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "outOfStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "insufficientStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    }
+                                  },
+                                  "required": [
+                                    "expired",
+                                    "flagged",
+                                    "unverifiedDistributor",
+                                    "outOfStock",
+                                    "insufficientStock"
+                                  ]
+                                },
+                                "issues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "EXPIRED",
+                                      "FLAGGED",
+                                      "UNVERIFIED_DISTRIBUTOR",
+                                      "OUT_OF_STOCK",
+                                      "INSUFFICIENT_STOCK"
+                                    ]
+                                  },
+                                  "example": []
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "batchId",
+                                "productId",
+                                "productName",
+                                "productLocalName",
+                                "productCategory",
+                                "productImageUrl",
+                                "distributorId",
+                                "distributorName",
+                                "businessName",
+                                "lga",
+                                "unit",
+                                "quantity",
+                                "quantityAvailable",
+                                "unitPriceKobo",
+                                "unitPrice",
+                                "effectiveUnitPriceKobo",
+                                "effectiveUnitPrice",
+                                "discountPercent",
+                                "hoursLeft",
+                                "freshnessStatus",
+                                "freshnessScore",
+                                "spoilageRisk",
+                                "dispatchPriority",
+                                "isBuyable",
+                                "isValid",
+                                "lineTotalKobo",
+                                "lineTotal",
+                                "currency",
+                                "harvestedAt",
+                                "expiresAt",
+                                "flags",
+                                "issues"
+                              ]
+                            }
+                          },
+                          "itemCount": {
+                            "type": "integer",
+                            "example": 1
+                          },
+                          "totalQuantity": {
+                            "type": "integer",
+                            "example": 2
+                          },
+                          "subtotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "subtotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "canCheckout": {
+                            "type": "boolean",
+                            "example": true
+                          }
+                        },
+                        "required": [
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "verificationStatus",
+                          "isVerified",
+                          "items",
+                          "itemCount",
+                          "totalQuantity",
+                          "subtotalKobo",
+                          "subtotal",
+                          "currency",
+                          "canCheckout"
+                        ]
+                      }
+                    },
+                    "itemCount": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "totalQuantity": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "subtotalKobo": {
+                      "type": "integer",
+                      "example": 400000
+                    },
+                    "subtotal": {
+                      "type": "number",
+                      "example": 4000
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": ["NGN"],
+                      "example": "NGN"
+                    },
+                    "hasIssues": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "canCheckout": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "groups",
+                    "itemCount",
+                    "totalQuantity",
+                    "subtotalKobo",
+                    "subtotal",
+                    "currency",
+                    "hasIssues",
+                    "canCheckout"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Raw JSON validation error or batch is not distributor retail stock"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Requires CUSTOMER role"
+          },
+          "404": {
+            "description": "Batch not found"
+          }
+        },
+        "security": [
+          {
+            "better-auth.session_token": []
+          }
+        ],
+        "summary": "Add a distributor retail batch to the customer cart (increments quantity if already present) and return the live cart preview",
+        "tags": ["cart"]
+      }
+    },
+    "/api/v1/cart/items/{batchId}": {
+      "patch": {
+        "operationId": "CartController_updateItem",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 3
+                  }
+                },
+                "required": ["quantity"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Raw JSON updated cart preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "batchId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productName": {
+                            "type": "string",
+                            "example": "Afang"
+                          },
+                          "productLocalName": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Afang"
+                          },
+                          "productCategory": {
+                            "type": "string",
+                            "example": "Leafy Vegetables"
+                          },
+                          "productImageUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "/images/products/afang.jpg"
+                          },
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "example": "bundle"
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 2
+                          },
+                          "quantityAvailable": {
+                            "type": "integer",
+                            "example": 10
+                          },
+                          "unitPriceKobo": {
+                            "type": "integer",
+                            "example": 250000
+                          },
+                          "unitPrice": {
+                            "type": "number",
+                            "example": 2500
+                          },
+                          "effectiveUnitPriceKobo": {
+                            "type": "integer",
+                            "example": 200000
+                          },
+                          "effectiveUnitPrice": {
+                            "type": "number",
+                            "example": 2000
+                          },
+                          "discountPercent": {
+                            "type": "integer",
+                            "example": 20
+                          },
+                          "hoursLeft": {
+                            "type": "number",
+                            "example": 18
+                          },
+                          "freshnessStatus": {
+                            "type": "string",
+                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                          },
+                          "freshnessScore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100,
+                            "example": 75
+                          },
+                          "spoilageRisk": {
+                            "type": "string",
+                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                          },
+                          "dispatchPriority": {
+                            "type": "string",
+                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                          },
+                          "isBuyable": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "isValid": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "lineTotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "lineTotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "harvestedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "flags": {
+                            "type": "object",
+                            "properties": {
+                              "expired": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "flagged": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "unverifiedDistributor": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "outOfStock": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "insufficientStock": {
+                                "type": "boolean",
+                                "example": false
+                              }
+                            },
+                            "required": [
+                              "expired",
+                              "flagged",
+                              "unverifiedDistributor",
+                              "outOfStock",
+                              "insufficientStock"
+                            ]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "EXPIRED",
+                                "FLAGGED",
+                                "UNVERIFIED_DISTRIBUTOR",
+                                "OUT_OF_STOCK",
+                                "INSUFFICIENT_STOCK"
+                              ]
+                            },
+                            "example": []
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "batchId",
+                          "productId",
+                          "productName",
+                          "productLocalName",
+                          "productCategory",
+                          "productImageUrl",
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "unit",
+                          "quantity",
+                          "quantityAvailable",
+                          "unitPriceKobo",
+                          "unitPrice",
+                          "effectiveUnitPriceKobo",
+                          "effectiveUnitPrice",
+                          "discountPercent",
+                          "hoursLeft",
+                          "freshnessStatus",
+                          "freshnessScore",
+                          "spoilageRisk",
+                          "dispatchPriority",
+                          "isBuyable",
+                          "isValid",
+                          "lineTotalKobo",
+                          "lineTotal",
+                          "currency",
+                          "harvestedAt",
+                          "expiresAt",
+                          "flags",
+                          "issues"
+                        ]
+                      }
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "verificationStatus": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "example": "VERIFIED"
+                          },
+                          "isVerified": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "batchId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productName": {
+                                  "type": "string",
+                                  "example": "Afang"
+                                },
+                                "productLocalName": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "Afang"
+                                },
+                                "productCategory": {
+                                  "type": "string",
+                                  "example": "Leafy Vegetables"
+                                },
+                                "productImageUrl": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "/images/products/afang.jpg"
+                                },
+                                "distributorId": {
+                                  "type": "string",
+                                  "example": "seed-user-distributor-eket"
+                                },
+                                "distributorName": {
+                                  "type": "string",
+                                  "example": "Idongesit Effiong"
+                                },
+                                "businessName": {
+                                  "type": "string",
+                                  "example": "Eket Fresh Depot"
+                                },
+                                "lga": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Abak",
+                                    "Eastern Obolo",
+                                    "Eket",
+                                    "Esit Eket",
+                                    "Essien Udim",
+                                    "Etim Ekpo",
+                                    "Etinan",
+                                    "Ibeno",
+                                    "Ibesikpo Asutan",
+                                    "Ibiono Ibom",
+                                    "Ika",
+                                    "Ikono",
+                                    "Ikot Abasi",
+                                    "Ikot Ekpene",
+                                    "Ini",
+                                    "Itu",
+                                    "Mbo",
+                                    "Mkpat Enin",
+                                    "Nsit Atai",
+                                    "Nsit Ibom",
+                                    "Nsit Ubium",
+                                    "Obot Akara",
+                                    "Okobo",
+                                    "Onna",
+                                    "Oron",
+                                    "Oruk Anam",
+                                    "Udung Uko",
+                                    "Ukanafun",
+                                    "Uruan",
+                                    "Urue-Offong/Oruko",
+                                    "Uyo"
+                                  ],
+                                  "example": "Uyo"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "example": "bundle"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "example": 2
+                                },
+                                "quantityAvailable": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "unitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 250000
+                                },
+                                "unitPrice": {
+                                  "type": "number",
+                                  "example": 2500
+                                },
+                                "effectiveUnitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 200000
+                                },
+                                "effectiveUnitPrice": {
+                                  "type": "number",
+                                  "example": 2000
+                                },
+                                "discountPercent": {
+                                  "type": "integer",
+                                  "example": 20
+                                },
+                                "hoursLeft": {
+                                  "type": "number",
+                                  "example": 18
+                                },
+                                "freshnessStatus": {
+                                  "type": "string",
+                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                },
+                                "freshnessScore": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100,
+                                  "example": 75
+                                },
+                                "spoilageRisk": {
+                                  "type": "string",
+                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                },
+                                "dispatchPriority": {
+                                  "type": "string",
+                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                },
+                                "isBuyable": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "isValid": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "lineTotalKobo": {
+                                  "type": "integer",
+                                  "example": 400000
+                                },
+                                "lineTotal": {
+                                  "type": "number",
+                                  "example": 4000
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": ["NGN"],
+                                  "example": "NGN"
+                                },
+                                "harvestedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "expiresAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "flags": {
+                                  "type": "object",
+                                  "properties": {
+                                    "expired": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "flagged": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "unverifiedDistributor": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "outOfStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "insufficientStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    }
+                                  },
+                                  "required": [
+                                    "expired",
+                                    "flagged",
+                                    "unverifiedDistributor",
+                                    "outOfStock",
+                                    "insufficientStock"
+                                  ]
+                                },
+                                "issues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "EXPIRED",
+                                      "FLAGGED",
+                                      "UNVERIFIED_DISTRIBUTOR",
+                                      "OUT_OF_STOCK",
+                                      "INSUFFICIENT_STOCK"
+                                    ]
+                                  },
+                                  "example": []
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "batchId",
+                                "productId",
+                                "productName",
+                                "productLocalName",
+                                "productCategory",
+                                "productImageUrl",
+                                "distributorId",
+                                "distributorName",
+                                "businessName",
+                                "lga",
+                                "unit",
+                                "quantity",
+                                "quantityAvailable",
+                                "unitPriceKobo",
+                                "unitPrice",
+                                "effectiveUnitPriceKobo",
+                                "effectiveUnitPrice",
+                                "discountPercent",
+                                "hoursLeft",
+                                "freshnessStatus",
+                                "freshnessScore",
+                                "spoilageRisk",
+                                "dispatchPriority",
+                                "isBuyable",
+                                "isValid",
+                                "lineTotalKobo",
+                                "lineTotal",
+                                "currency",
+                                "harvestedAt",
+                                "expiresAt",
+                                "flags",
+                                "issues"
+                              ]
+                            }
+                          },
+                          "itemCount": {
+                            "type": "integer",
+                            "example": 1
+                          },
+                          "totalQuantity": {
+                            "type": "integer",
+                            "example": 2
+                          },
+                          "subtotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "subtotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "canCheckout": {
+                            "type": "boolean",
+                            "example": true
+                          }
+                        },
+                        "required": [
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "verificationStatus",
+                          "isVerified",
+                          "items",
+                          "itemCount",
+                          "totalQuantity",
+                          "subtotalKobo",
+                          "subtotal",
+                          "currency",
+                          "canCheckout"
+                        ]
+                      }
+                    },
+                    "itemCount": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "totalQuantity": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "subtotalKobo": {
+                      "type": "integer",
+                      "example": 400000
+                    },
+                    "subtotal": {
+                      "type": "number",
+                      "example": 4000
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": ["NGN"],
+                      "example": "NGN"
+                    },
+                    "hasIssues": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "canCheckout": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "groups",
+                    "itemCount",
+                    "totalQuantity",
+                    "subtotalKobo",
+                    "subtotal",
+                    "currency",
+                    "hasIssues",
+                    "canCheckout"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Raw JSON validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Requires CUSTOMER role"
+          },
+          "404": {
+            "description": "Cart item not found"
+          }
+        },
+        "security": [
+          {
+            "better-auth.session_token": []
+          }
+        ],
+        "summary": "Replace the quantity of one cart line and return the live cart preview",
+        "tags": ["cart"]
+      },
+      "delete": {
+        "operationId": "CartController_removeItem",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raw JSON updated cart preview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "batchId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productName": {
+                            "type": "string",
+                            "example": "Afang"
+                          },
+                          "productLocalName": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "Afang"
+                          },
+                          "productCategory": {
+                            "type": "string",
+                            "example": "Leafy Vegetables"
+                          },
+                          "productImageUrl": {
+                            "type": "string",
+                            "nullable": true,
+                            "example": "/images/products/afang.jpg"
+                          },
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "unit": {
+                            "type": "string",
+                            "example": "bundle"
+                          },
+                          "quantity": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "example": 2
+                          },
+                          "quantityAvailable": {
+                            "type": "integer",
+                            "example": 10
+                          },
+                          "unitPriceKobo": {
+                            "type": "integer",
+                            "example": 250000
+                          },
+                          "unitPrice": {
+                            "type": "number",
+                            "example": 2500
+                          },
+                          "effectiveUnitPriceKobo": {
+                            "type": "integer",
+                            "example": 200000
+                          },
+                          "effectiveUnitPrice": {
+                            "type": "number",
+                            "example": 2000
+                          },
+                          "discountPercent": {
+                            "type": "integer",
+                            "example": 20
+                          },
+                          "hoursLeft": {
+                            "type": "number",
+                            "example": 18
+                          },
+                          "freshnessStatus": {
+                            "type": "string",
+                            "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                          },
+                          "freshnessScore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100,
+                            "example": 75
+                          },
+                          "spoilageRisk": {
+                            "type": "string",
+                            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                          },
+                          "dispatchPriority": {
+                            "type": "string",
+                            "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                          },
+                          "isBuyable": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "isValid": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "lineTotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "lineTotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "harvestedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "flags": {
+                            "type": "object",
+                            "properties": {
+                              "expired": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "flagged": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "unverifiedDistributor": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "outOfStock": {
+                                "type": "boolean",
+                                "example": false
+                              },
+                              "insufficientStock": {
+                                "type": "boolean",
+                                "example": false
+                              }
+                            },
+                            "required": [
+                              "expired",
+                              "flagged",
+                              "unverifiedDistributor",
+                              "outOfStock",
+                              "insufficientStock"
+                            ]
+                          },
+                          "issues": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "EXPIRED",
+                                "FLAGGED",
+                                "UNVERIFIED_DISTRIBUTOR",
+                                "OUT_OF_STOCK",
+                                "INSUFFICIENT_STOCK"
+                              ]
+                            },
+                            "example": []
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "batchId",
+                          "productId",
+                          "productName",
+                          "productLocalName",
+                          "productCategory",
+                          "productImageUrl",
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "unit",
+                          "quantity",
+                          "quantityAvailable",
+                          "unitPriceKobo",
+                          "unitPrice",
+                          "effectiveUnitPriceKobo",
+                          "effectiveUnitPrice",
+                          "discountPercent",
+                          "hoursLeft",
+                          "freshnessStatus",
+                          "freshnessScore",
+                          "spoilageRisk",
+                          "dispatchPriority",
+                          "isBuyable",
+                          "isValid",
+                          "lineTotalKobo",
+                          "lineTotal",
+                          "currency",
+                          "harvestedAt",
+                          "expiresAt",
+                          "flags",
+                          "issues"
+                        ]
+                      }
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "distributorId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "distributorName": {
+                            "type": "string",
+                            "example": "Idongesit Effiong"
+                          },
+                          "businessName": {
+                            "type": "string",
+                            "example": "Eket Fresh Depot"
+                          },
+                          "lga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Uyo"
+                          },
+                          "verificationStatus": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": ["PENDING", "VERIFIED", "REJECTED"],
+                            "example": "VERIFIED"
+                          },
+                          "isVerified": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "batchId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "productName": {
+                                  "type": "string",
+                                  "example": "Afang"
+                                },
+                                "productLocalName": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "Afang"
+                                },
+                                "productCategory": {
+                                  "type": "string",
+                                  "example": "Leafy Vegetables"
+                                },
+                                "productImageUrl": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "example": "/images/products/afang.jpg"
+                                },
+                                "distributorId": {
+                                  "type": "string",
+                                  "example": "seed-user-distributor-eket"
+                                },
+                                "distributorName": {
+                                  "type": "string",
+                                  "example": "Idongesit Effiong"
+                                },
+                                "businessName": {
+                                  "type": "string",
+                                  "example": "Eket Fresh Depot"
+                                },
+                                "lga": {
+                                  "type": "string",
+                                  "enum": [
+                                    "Abak",
+                                    "Eastern Obolo",
+                                    "Eket",
+                                    "Esit Eket",
+                                    "Essien Udim",
+                                    "Etim Ekpo",
+                                    "Etinan",
+                                    "Ibeno",
+                                    "Ibesikpo Asutan",
+                                    "Ibiono Ibom",
+                                    "Ika",
+                                    "Ikono",
+                                    "Ikot Abasi",
+                                    "Ikot Ekpene",
+                                    "Ini",
+                                    "Itu",
+                                    "Mbo",
+                                    "Mkpat Enin",
+                                    "Nsit Atai",
+                                    "Nsit Ibom",
+                                    "Nsit Ubium",
+                                    "Obot Akara",
+                                    "Okobo",
+                                    "Onna",
+                                    "Oron",
+                                    "Oruk Anam",
+                                    "Udung Uko",
+                                    "Ukanafun",
+                                    "Uruan",
+                                    "Urue-Offong/Oruko",
+                                    "Uyo"
+                                  ],
+                                  "example": "Uyo"
+                                },
+                                "unit": {
+                                  "type": "string",
+                                  "example": "bundle"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "example": 2
+                                },
+                                "quantityAvailable": {
+                                  "type": "integer",
+                                  "example": 10
+                                },
+                                "unitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 250000
+                                },
+                                "unitPrice": {
+                                  "type": "number",
+                                  "example": 2500
+                                },
+                                "effectiveUnitPriceKobo": {
+                                  "type": "integer",
+                                  "example": 200000
+                                },
+                                "effectiveUnitPrice": {
+                                  "type": "number",
+                                  "example": 2000
+                                },
+                                "discountPercent": {
+                                  "type": "integer",
+                                  "example": 20
+                                },
+                                "hoursLeft": {
+                                  "type": "number",
+                                  "example": 18
+                                },
+                                "freshnessStatus": {
+                                  "type": "string",
+                                  "enum": ["FRESH", "EXPIRING_SOON", "EXPIRED"]
+                                },
+                                "freshnessScore": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100,
+                                  "example": 75
+                                },
+                                "spoilageRisk": {
+                                  "type": "string",
+                                  "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "EXPIRED"]
+                                },
+                                "dispatchPriority": {
+                                  "type": "string",
+                                  "enum": ["NORMAL", "PRIORITY", "URGENT", "DO_NOT_DISPATCH"]
+                                },
+                                "isBuyable": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "isValid": {
+                                  "type": "boolean",
+                                  "example": true
+                                },
+                                "lineTotalKobo": {
+                                  "type": "integer",
+                                  "example": 400000
+                                },
+                                "lineTotal": {
+                                  "type": "number",
+                                  "example": 4000
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": ["NGN"],
+                                  "example": "NGN"
+                                },
+                                "harvestedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "expiresAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "flags": {
+                                  "type": "object",
+                                  "properties": {
+                                    "expired": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "flagged": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "unverifiedDistributor": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "outOfStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    },
+                                    "insufficientStock": {
+                                      "type": "boolean",
+                                      "example": false
+                                    }
+                                  },
+                                  "required": [
+                                    "expired",
+                                    "flagged",
+                                    "unverifiedDistributor",
+                                    "outOfStock",
+                                    "insufficientStock"
+                                  ]
+                                },
+                                "issues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "EXPIRED",
+                                      "FLAGGED",
+                                      "UNVERIFIED_DISTRIBUTOR",
+                                      "OUT_OF_STOCK",
+                                      "INSUFFICIENT_STOCK"
+                                    ]
+                                  },
+                                  "example": []
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "batchId",
+                                "productId",
+                                "productName",
+                                "productLocalName",
+                                "productCategory",
+                                "productImageUrl",
+                                "distributorId",
+                                "distributorName",
+                                "businessName",
+                                "lga",
+                                "unit",
+                                "quantity",
+                                "quantityAvailable",
+                                "unitPriceKobo",
+                                "unitPrice",
+                                "effectiveUnitPriceKobo",
+                                "effectiveUnitPrice",
+                                "discountPercent",
+                                "hoursLeft",
+                                "freshnessStatus",
+                                "freshnessScore",
+                                "spoilageRisk",
+                                "dispatchPriority",
+                                "isBuyable",
+                                "isValid",
+                                "lineTotalKobo",
+                                "lineTotal",
+                                "currency",
+                                "harvestedAt",
+                                "expiresAt",
+                                "flags",
+                                "issues"
+                              ]
+                            }
+                          },
+                          "itemCount": {
+                            "type": "integer",
+                            "example": 1
+                          },
+                          "totalQuantity": {
+                            "type": "integer",
+                            "example": 2
+                          },
+                          "subtotalKobo": {
+                            "type": "integer",
+                            "example": 400000
+                          },
+                          "subtotal": {
+                            "type": "number",
+                            "example": 4000
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "canCheckout": {
+                            "type": "boolean",
+                            "example": true
+                          }
+                        },
+                        "required": [
+                          "distributorId",
+                          "distributorName",
+                          "businessName",
+                          "lga",
+                          "verificationStatus",
+                          "isVerified",
+                          "items",
+                          "itemCount",
+                          "totalQuantity",
+                          "subtotalKobo",
+                          "subtotal",
+                          "currency",
+                          "canCheckout"
+                        ]
+                      }
+                    },
+                    "itemCount": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "totalQuantity": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "subtotalKobo": {
+                      "type": "integer",
+                      "example": 400000
+                    },
+                    "subtotal": {
+                      "type": "number",
+                      "example": 4000
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": ["NGN"],
+                      "example": "NGN"
+                    },
+                    "hasIssues": {
+                      "type": "boolean",
+                      "example": false
+                    },
+                    "canCheckout": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "groups",
+                    "itemCount",
+                    "totalQuantity",
+                    "subtotalKobo",
+                    "subtotal",
+                    "currency",
+                    "hasIssues",
+                    "canCheckout"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Raw JSON validation error"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Requires CUSTOMER role"
+          },
+          "404": {
+            "description": "Cart item not found"
+          }
+        },
+        "security": [
+          {
+            "better-auth.session_token": []
+          }
+        ],
+        "summary": "Remove one cart line and return the live cart preview",
+        "tags": ["cart"]
+      }
+    },
+    "/api/v1/cart/checkout": {
+      "post": {
+        "operationId": "CartController_checkout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deliveryLga": {
+                    "type": "string",
+                    "enum": [
+                      "Abak",
+                      "Eastern Obolo",
+                      "Eket",
+                      "Esit Eket",
+                      "Essien Udim",
+                      "Etim Ekpo",
+                      "Etinan",
+                      "Ibeno",
+                      "Ibesikpo Asutan",
+                      "Ibiono Ibom",
+                      "Ika",
+                      "Ikono",
+                      "Ikot Abasi",
+                      "Ikot Ekpene",
+                      "Ini",
+                      "Itu",
+                      "Mbo",
+                      "Mkpat Enin",
+                      "Nsit Atai",
+                      "Nsit Ibom",
+                      "Nsit Ubium",
+                      "Obot Akara",
+                      "Okobo",
+                      "Onna",
+                      "Oron",
+                      "Oruk Anam",
+                      "Udung Uko",
+                      "Ukanafun",
+                      "Uruan",
+                      "Urue-Offong/Oruko",
+                      "Uyo"
+                    ],
+                    "example": "Uyo"
+                  },
+                  "paymentMethod": {
+                    "type": "string",
+                    "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                    "example": "MOCK_PAID"
+                  },
+                  "distributorId": {
+                    "type": "string",
+                    "description": "Optional distributor user id to enforce single-distributor checkout; omit to group items into one order per distributor",
+                    "example": "seed-user-distributor-eket"
+                  },
+                  "acknowledgeTransitRisk": {
+                    "type": "boolean",
+                    "description": "Set true to override transit shelf-life warnings for batches that would exceed shelf life after transit",
+                    "example": false
+                  }
+                },
+                "required": ["deliveryLga", "paymentMethod"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Raw JSON created RETAIL orders with items, transit assessments, NGN totals and cleared item count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "orders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "orderType": {
+                            "type": "string",
+                            "enum": ["WHOLESALE", "RETAIL"],
+                            "example": "WHOLESALE"
+                          },
+                          "buyerId": {
+                            "type": "string",
+                            "example": "seed-user-distributor-eket"
+                          },
+                          "sellerId": {
+                            "type": "string",
+                            "example": "seed-user-farmer-uyo"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": ["PENDING", "CONFIRMED", "DELIVERED", "CANCELLED"],
+                            "example": "PENDING"
+                          },
+                          "paymentMethod": {
+                            "type": "string",
+                            "enum": ["PAY_ON_DELIVERY", "MOCK_PAID"],
+                            "nullable": true,
+                            "example": null
+                          },
+                          "currency": {
+                            "type": "string",
+                            "enum": ["NGN"],
+                            "example": "NGN"
+                          },
+                          "totalAmountKobo": {
+                            "type": "integer",
+                            "example": 1000000
+                          },
+                          "totalAmount": {
+                            "type": "number",
+                            "example": 10000
+                          },
+                          "deliveryLga": {
+                            "type": "string",
+                            "enum": [
+                              "Abak",
+                              "Eastern Obolo",
+                              "Eket",
+                              "Esit Eket",
+                              "Essien Udim",
+                              "Etim Ekpo",
+                              "Etinan",
+                              "Ibeno",
+                              "Ibesikpo Asutan",
+                              "Ibiono Ibom",
+                              "Ika",
+                              "Ikono",
+                              "Ikot Abasi",
+                              "Ikot Ekpene",
+                              "Ini",
+                              "Itu",
+                              "Mbo",
+                              "Mkpat Enin",
+                              "Nsit Atai",
+                              "Nsit Ibom",
+                              "Nsit Ubium",
+                              "Obot Akara",
+                              "Okobo",
+                              "Onna",
+                              "Oron",
+                              "Oruk Anam",
+                              "Udung Uko",
+                              "Ukanafun",
+                              "Uruan",
+                              "Urue-Offong/Oruko",
+                              "Uyo"
+                            ],
+                            "example": "Eket"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "batchId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "quantity": {
+                                  "type": "integer",
+                                  "example": 5
+                                },
+                                "unitPriceAtPurchaseKobo": {
+                                  "type": "integer",
+                                  "example": 200000
+                                },
+                                "unitPriceAtPurchase": {
+                                  "type": "number",
+                                  "example": 2000
+                                },
+                                "discountPercentApplied": {
+                                  "type": "integer",
+                                  "example": 20
+                                },
+                                "lineTotalKobo": {
+                                  "type": "integer",
+                                  "example": 1000000
+                                },
+                                "lineTotal": {
+                                  "type": "number",
+                                  "example": 10000
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "batchId",
+                                "quantity",
+                                "unitPriceAtPurchaseKobo",
+                                "unitPriceAtPurchase",
+                                "discountPercentApplied",
+                                "lineTotalKobo",
+                                "lineTotal"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "orderType",
+                          "buyerId",
+                          "sellerId",
+                          "status",
+                          "paymentMethod",
+                          "currency",
+                          "totalAmountKobo",
+                          "totalAmount",
+                          "deliveryLga",
+                          "createdAt",
+                          "updatedAt",
+                          "items"
+                        ]
+                      }
+                    },
+                    "orderCount": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "totalAmountKobo": {
+                      "type": "integer",
+                      "example": 400000
+                    },
+                    "totalAmount": {
+                      "type": "number",
+                      "example": 4000
+                    },
+                    "currency": {
+                      "type": "string",
+                      "enum": ["NGN"],
+                      "example": "NGN"
+                    },
+                    "clearedItemCount": {
+                      "type": "integer",
+                      "example": 1
+                    }
+                  },
+                  "required": [
+                    "orders",
+                    "orderCount",
+                    "totalAmountKobo",
+                    "totalAmount",
+                    "currency",
+                    "clearedItemCount"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Raw JSON validation error, empty cart, flagged item, mixed distributor checkout or transit risk"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Requires CUSTOMER role or VERIFIED distributor seller"
+          },
+          "404": {
+            "description": "Cart batch not found"
+          },
+          "409": {
+            "description": "Expired batch or insufficient/zero stock"
+          }
+        },
+        "security": [
+          {
+            "better-auth.session_token": []
+          }
+        ],
+        "summary": "Checkout the cart inside one FOR UPDATE PostgreSQL transaction, creating one PENDING RETAIL order per distributor (or one for distributorId) and clearing checked-out lines",
+        "tags": ["cart"]
+      }
+    },
     "/api/v1/orders/wholesale": {
       "post": {
         "operationId": "OrdersController_createWholesale",
