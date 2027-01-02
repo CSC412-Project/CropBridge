@@ -113,7 +113,7 @@ const fakeOrdersService = {
     return { ...ORDER_FIXTURE, buyerId };
   },
   async createRetail(buyerId: string, input: CreateRetailOrderInput): Promise<OrderResponse> {
-    lastRetailCreate = { buyerId, input };
+    lastRetailCreate = { buyerId, input: { ...input, acknowledgeTransitRisk: false } };
     if (input.sellerId === MISSING_SELLER_ID) {
       throw new NotFoundException('Seller not found');
     }
@@ -186,6 +186,7 @@ function wholesaleBody(overrides: Record<string, unknown> = {}): string {
       { batchId: BATCH_ID, quantity: 2 },
       { batchId: SECOND_BATCH_ID, quantity: 3 },
     ],
+    acknowledgeTransitRisk: false,
     ...overrides,
   });
 }
@@ -199,6 +200,7 @@ function retailBody(overrides: Record<string, unknown> = {}): string {
       { batchId: BATCH_ID, quantity: 1 },
       { batchId: SECOND_BATCH_ID, quantity: 2 },
     ],
+    acknowledgeTransitRisk: false,
     ...overrides,
   });
 }
@@ -257,6 +259,7 @@ describe('Orders HTTP API', () => {
           { batchId: BATCH_ID, quantity: 2 },
           { batchId: SECOND_BATCH_ID, quantity: 3 },
         ],
+        acknowledgeTransitRisk: false,
       },
     });
   });
@@ -413,6 +416,7 @@ describe('Orders HTTP API', () => {
           { batchId: BATCH_ID, quantity: 1 },
           { batchId: SECOND_BATCH_ID, quantity: 2 },
         ],
+        acknowledgeTransitRisk: false,
       },
     });
   });

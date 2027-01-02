@@ -4,6 +4,7 @@ import {
   type FreshnessThresholds,
 } from '../batches/freshness.util';
 import { CURRENCY, koboToNgn, MAX_POSTGRES_INTEGER } from '../common/currency';
+import { computeTransitAssessment, type TransitAssessment } from '../common/transit-matrix';
 import type {
   NewBatch,
   Order,
@@ -36,6 +37,7 @@ export class OrderQuoteError extends Error {
 export interface WholesaleQuoteBatch {
   id: string;
   ownerId: string;
+  lga: string;
   quantityAvailable: number;
   unitPriceKobo: number;
   expiresAt: Date;
@@ -54,6 +56,7 @@ export interface WholesaleQuoteLine {
   lineTotalKobo: number;
   hoursLeft: number;
   freshnessStatus: FreshnessStatus;
+  transitAssessment?: TransitAssessment;
 }
 
 export interface WholesaleQuote {
@@ -85,6 +88,7 @@ function quoteOrderForSeller(
   lockedBatches: readonly WholesaleQuoteBatch[],
   options: WholesaleQuoteOptions,
   sellerLabel: 'FARMER' | 'DISTRIBUTOR',
+  deliveryLga?: string,
 ): WholesaleQuote {
   if (!sellerId || items.length === 0) {
     throw new OrderQuoteError('INVALID_ORDER', 'An order requires a seller and at least one item');
@@ -121,6 +125,8 @@ function quoteOrderForSeller(
         unitPriceKobo: batch.unitPriceKobo,
         expiresAt: batch.expiresAt,
         quantityAvailable: batch.quantityAvailable,
+        storageNeeds: 'AMBIENT',
+        actualStorage: null,
       },
       options.now,
       options.thresholds,
@@ -141,9 +147,11 @@ function quoteOrderForSeller(
       throw new OrderQuoteError('INVALID_ORDER', 'Order line total exceeds the supported maximum');
     }
     totalAmountKobo += lineTotalKobo;
-    if (totalAmountKobo > MAX_POSTGRES_INTEGER) {
-      throw new OrderQuoteError('INVALID_ORDER', 'Order total exceeds the supported maximum');
-    }
+
+    const transitAssessment = deliveryLga
+      ? computeTransitAssessment(batch.lga, deliveryLga, freshness.hoursLeft)
+      : undefined;
+
     lines.push({
       batchId: batch.id,
       quantity: item.quantity,
@@ -152,6 +160,7 @@ function quoteOrderForSeller(
       lineTotalKobo,
       hoursLeft: freshness.hoursLeft,
       freshnessStatus: freshness.freshnessStatus,
+      transitAssessment,
     });
   }
 
@@ -167,8 +176,9 @@ export function quoteWholesaleOrder(
   items: readonly WholesaleQuoteItem[],
   lockedBatches: readonly WholesaleQuoteBatch[],
   options: WholesaleQuoteOptions = {},
+  deliveryLga?: string,
 ): WholesaleQuote {
-  return quoteOrderForSeller(sellerId, items, lockedBatches, options, 'FARMER');
+  return quoteOrderForSeller(sellerId, items, lockedBatches, options, 'FARMER', deliveryLga);
 }
 
 /**
@@ -180,8 +190,9 @@ export function quoteRetailOrder(
   items: readonly WholesaleQuoteItem[],
   lockedBatches: readonly WholesaleQuoteBatch[],
   options: WholesaleQuoteOptions = {},
+  deliveryLga?: string,
 ): WholesaleQuote {
-  return quoteOrderForSeller(sellerId, items, lockedBatches, options, 'DISTRIBUTOR');
+  return quoteOrderForSeller(sellerId, items, lockedBatches, options, 'DISTRIBUTOR', deliveryLga);
 }
 
 export type OrderTransitionErrorCode =
@@ -317,7 +328,7 @@ export interface ChildBatchSource {
   unit: string;
   harvestedAt: Date;
   expiresAt: Date;
-  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED';
+  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null;
   actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null;
   pickupWindowStart: Date | null;
   pickupWindowEnd: Date | null;
@@ -375,6 +386,7 @@ export interface OrderItemResponse {
   discountPercentApplied: number;
   lineTotalKobo: number;
   lineTotal: number;
+  transitAssessment?: TransitAssessment;
 }
 
 /** Raw JSON order shape returned by order endpoints (no `{ data }` envelope). */
@@ -395,7 +407,10 @@ export interface OrderResponse {
 }
 
 /** Map a persisted order item to the API shape with kobo and NGN amounts. */
-export function toOrderItemResponse(item: OrderItem): OrderItemResponse {
+export function toOrderItemResponse(
+  item: OrderItem,
+  transitAssessment?: TransitAssessment,
+): OrderItemResponse {
   const lineTotalKobo = item.unitPriceAtPurchaseKobo * item.quantity;
   return {
     id: item.id,
@@ -406,11 +421,16 @@ export function toOrderItemResponse(item: OrderItem): OrderItemResponse {
     discountPercentApplied: item.discountPercentApplied,
     lineTotalKobo,
     lineTotal: koboToNgn(lineTotalKobo),
+    transitAssessment,
   };
 }
 
 /** Map a persisted order plus its items to the raw JSON API shape. */
-export function toOrderResponse(order: Order, items: readonly OrderItem[]): OrderResponse {
+export function toOrderResponse(
+  order: Order,
+  items: readonly OrderItem[],
+  options?: { transitAssessment?: TransitAssessment[] },
+): OrderResponse {
   return {
     id: order.id,
     orderType: order.orderType,
@@ -424,7 +444,7 @@ export function toOrderResponse(order: Order, items: readonly OrderItem[]): Orde
     deliveryLga: order.deliveryLga,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
-    items: items.map(toOrderItemResponse),
+    items: items.map((item, i) => toOrderItemResponse(item, options?.transitAssessment?.[i])),
   };
 }
 

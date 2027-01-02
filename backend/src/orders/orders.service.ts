@@ -10,6 +10,7 @@ import {
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
 import { AuditService } from '../audit/audit.service';
 import { CURRENCY } from '../common/currency';
+import { computeTransitAssessment, type TransitAssessment } from '../common/transit-matrix';
 import { DistributorProfilesService } from '../distributors/distributor-profiles.service';
 import type { OrderStatus, OrderType, PaymentMethod, UserRole } from '../db/schema';
 import type {
@@ -20,6 +21,7 @@ import type {
 import { OrdersRepository } from './orders.repository';
 import {
   buildWholesaleChildBatch,
+  ChildBatchSource,
   groupOrderItemsByOrderId,
   OrderQuoteError,
   OrderTransitionError,
@@ -67,6 +69,7 @@ interface CreateOrderParams {
   paymentMethod: PaymentMethod | null;
   items: readonly OrderQuoteItem[];
   quote: typeof quoteWholesaleOrder;
+  acknowledgeTransitRisk: boolean;
 }
 
 @Injectable()
@@ -94,6 +97,7 @@ export class OrdersService {
       paymentMethod: input.paymentMethod ?? null,
       items: input.items,
       quote: quoteWholesaleOrder,
+      acknowledgeTransitRisk: input.acknowledgeTransitRisk,
     });
   }
 
@@ -114,6 +118,7 @@ export class OrdersService {
       paymentMethod: input.paymentMethod,
       items: input.items,
       quote: quoteRetailOrder,
+      acknowledgeTransitRisk: input.acknowledgeTransitRisk,
     });
   }
 
@@ -121,7 +126,9 @@ export class OrdersService {
    * Shared transactional order creation for both tiers: verifies the seller
    * role, locks batches with `SELECT ... FOR UPDATE`, prices them with the
    * compute-on-read near-expiry markdown, decrements stock atomically, and
-   * inserts the order plus item snapshots.
+   * inserts the order plus item snapshots. Transit risk is checked and
+   * rejected per the tier rules (retail always, wholesale unless
+   * `acknowledgeTransitRisk`).
    */
   private async createOrder(params: CreateOrderParams): Promise<OrderResponse> {
     return this.ordersRepository.withTransaction(async (tx) => {
@@ -144,16 +151,44 @@ export class OrdersService {
 
       let quote: OrderQuote;
       try {
-        quote = params.quote(params.sellerId, params.items, lockedBatches, {
-          now,
-          thresholds,
-        });
+        quote = params.quote(
+          params.sellerId,
+          params.items,
+          lockedBatches,
+          {
+            now,
+            thresholds,
+          },
+          params.deliveryLga,
+        );
       } catch (error) {
         if (error instanceof OrderQuoteError) {
           throw mapQuoteError(error);
         }
         throw error;
       }
+
+      // ---- Transit risk enforcement ----
+      const hasExceedsShelfLife = quote.lines.some(
+        (line) => line.transitAssessment?.transitWarning === 'EXCEEDS_SHELF_LIFE',
+      );
+
+      if (params.orderType === 'RETAIL' && hasExceedsShelfLife && !params.acknowledgeTransitRisk) {
+        throw new BadRequestException(
+          'Cannot create retail order: one or more batches exceed shelf life after estimated transit',
+        );
+      }
+
+      if (
+        params.orderType === 'WHOLESALE' &&
+        hasExceedsShelfLife &&
+        !params.acknowledgeTransitRisk
+      ) {
+        throw new BadRequestException(
+          'Cannot create wholesale order: one or more batches exceed shelf life after estimated transit. Set acknowledgeTransitRisk=true to override.',
+        );
+      }
+      // ---------------------------------------------------------------------------
 
       const lockedById = new Map(lockedBatches.map((batch) => [batch.id, batch]));
       for (const line of quote.lines) {
@@ -190,7 +225,11 @@ export class OrdersService {
         })),
       );
 
-      return toOrderResponse(order, insertedItems);
+      return toOrderResponse(order, insertedItems, {
+        transitAssessment: quote.lines
+          .map((line) => line.transitAssessment)
+          .filter((ta): ta is TransitAssessment => ta != null),
+      });
     });
   }
 
@@ -309,7 +348,10 @@ export class OrdersService {
           }
           return buildWholesaleChildBatch(
             item,
-            source,
+            {
+              ...source,
+              storageNeeds: source.storageNeeds as 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null,
+            } as ChildBatchSource,
             { id: distributor.id, lga: distributor.lga },
             now,
           );

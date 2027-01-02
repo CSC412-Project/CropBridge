@@ -48,7 +48,9 @@ export const createBatchSchema = z
     },
   )
   .refine(
-    (data) => data.pickupWindowEnd === undefined || data.pickupWindowEnd > data.pickupWindowStart,
+    (data) =>
+      data.pickupWindowEnd === undefined ||
+      (data.pickupWindowStart !== undefined && data.pickupWindowEnd > data.pickupWindowStart),
     {
       message: 'pickupWindowEnd must be after pickupWindowStart',
       path: ['pickupWindowEnd'],
@@ -117,6 +119,7 @@ export const listMarketplaceBatchesQuerySchema = z.object({
   lga: akwaIbomLgaSchema.optional(),
   expiringSoon: booleanQuerySchema.optional(),
   heritage: booleanQuerySchema.optional(),
+  destinationLga: akwaIbomLgaSchema.optional(),
 });
 
 export type ListMarketplaceBatchesQuery = z.infer<typeof listMarketplaceBatchesQuerySchema>;

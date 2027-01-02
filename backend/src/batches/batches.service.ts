@@ -6,6 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ngnToKobo } from '../common/currency';
+import { computeBatchFreshness } from '../batches/freshness.util';
+import { computeTransitAssessment, type TransitAssessment } from '../common/transit-matrix';
 import { ProductsRepository } from '../products/products.repository';
 import type {
   CreateBatchInput,
@@ -121,6 +123,8 @@ export class BatchesService {
    * Shared marketplace discovery query: only buyable batches (positive stock and
    * not yet expired) owned by the given role, FEFO (`expires_at ASC`), with
    * compute-on-read freshness so near-expiry markdown and filters stay accurate.
+   * If `?destinationLga=` is provided, each listing is enriched with a
+   * `transitAssessment` computed from the owner's LGA to the destination LGA.
    */
   private async listMarketplace(
     ownerRole: 'FARMER' | 'DISTRIBUTOR',
@@ -138,7 +142,36 @@ export class BatchesService {
       now,
     );
 
-    const listings = rows.map((row) => toMarketplaceBatchResponse(row, { now, thresholds }));
+    const listings = rows.map((row) => {
+      const base = toMarketplaceBatchResponse(row, { now, thresholds });
+      if (query.destinationLga) {
+        const ownerLga = row.batch.lga;
+        // Re-compute freshness hoursLeft from the batch row
+        const freshness = computeBatchFreshness(
+          {
+            unitPriceKobo: row.batch.unitPriceKobo,
+            expiresAt: row.batch.expiresAt,
+            quantityAvailable: row.batch.quantityAvailable,
+            storageNeeds: row.batch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
+            actualStorage: row.batch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
+          },
+          now,
+          thresholds,
+        );
+        const hoursLeft = freshness.hoursLeft;
+        const assessment = computeTransitAssessment(ownerLga, query.destinationLga, hoursLeft);
+        return {
+          ...base,
+          transitAssessment: {
+            estimatedTransitHours: assessment.estimatedTransitHours,
+            remainingAfterTransitHours: assessment.remainingAfterTransitHours,
+            transitWarning: assessment.transitWarning,
+          },
+        } as MarketplaceBatchResponse;
+      }
+      return base;
+    }) as MarketplaceBatchResponse[];
+
     if (query.expiringSoon === undefined) {
       return listings;
     }
@@ -149,6 +182,70 @@ export class BatchesService {
         ? listing.freshnessStatus === 'EXPIRING_SOON'
         : listing.freshnessStatus === 'FRESH',
     );
+  }
+
+  /**
+   * List active own batches for the authenticated owner (FARMER or DISTRIBUTOR),
+   * sorted by dispatchPriority urgency then expires_at ASC.
+   * Returns batches enriched with transit assessment when a destination LGA is known.
+   */
+  async listDispatchQueue(
+    ownerId: string,
+    destinationLga?: string,
+  ): Promise<(MarketplaceBatchResponse & { transitAssessment?: TransitAssessment })[] | never> {
+    const now = new Date();
+    const thresholds = resolveFreshnessThresholds();
+    const dbRows = await this.batchesRepository.findByOwnerId(ownerId);
+    const baseResponses = mapBatchResponses(dbRows, now);
+
+    // Re-compute freshness per batch using the original DB rows (which have
+    // storageNeeds/actualStorage) so computeBatchFreshness type-checks.
+    const enriched = baseResponses.map((response, i) => {
+      const dbBatch = dbRows[i];
+      const freshness = computeBatchFreshness(
+        {
+          unitPriceKobo: dbBatch.unitPriceKobo,
+          expiresAt: dbBatch.expiresAt,
+          quantityAvailable: dbBatch.quantityAvailable,
+          storageNeeds: dbBatch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
+          actualStorage: dbBatch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
+        },
+        now,
+        thresholds,
+      );
+      const assessment = computeTransitAssessment(
+        dbBatch.lga,
+        destinationLga ?? dbBatch.lga,
+        freshness.hoursLeft,
+      );
+      return {
+        ...response,
+        hoursLeft: freshness.hoursLeft,
+        freshnessStatus: freshness.freshnessStatus,
+        dispatchPriority: freshness.dispatchPriority,
+        transitAssessment: assessment,
+      } as MarketplaceBatchResponse & { transitAssessment: TransitAssessment };
+    });
+
+    // Sort by dispatchPriority urgency (NORMAL < PRIORITY < URGENT < DO_NOT_DISPATCH)
+    // then by expires_at ASC
+    const priorityOrder: Record<string, number> = {
+      NORMAL: 0,
+      PRIORITY: 1,
+      URGENT: 2,
+      DO_NOT_DISPATCH: 3,
+    };
+
+    enriched.sort((a, b) => {
+      const priorityA = priorityOrder[a.dispatchPriority];
+      const priorityB = priorityOrder[b.dispatchPriority];
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB;
+      }
+      return a.expiresAt.getTime() - b.expiresAt.getTime();
+    });
+
+    return enriched as any;
   }
 
   /**

@@ -29,6 +29,7 @@ export const createWholesaleOrderSchema = z
     deliveryLga: akwaIbomLgaSchema,
     paymentMethod: z.enum(['PAY_ON_DELIVERY', 'MOCK_PAID']).optional(),
     items: orderItemsSchema,
+    acknowledgeTransitRisk: z.boolean().default(false),
   })
   .strict();
 
@@ -43,6 +44,7 @@ export const createRetailOrderSchema = z
       message: 'paymentMethod must be one of PAY_ON_DELIVERY or MOCK_PAID',
     }),
     items: orderItemsSchema,
+    acknowledgeTransitRisk: z.boolean().default(false),
   })
   .strict();
 

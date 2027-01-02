@@ -53,6 +53,32 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
   - `bun fmt`: PASS (formatted new and edited files)
 - **Notes / Gotchas / Blockers for Next Session:**
   - CB-31 is complete; the next eligible feature is CB-32.
+## [2027-01-02] CB-23 — Akwa Ibom LGA Transit-Time Matrix, Warnings & Priority Dispatch Queue (`completed`)
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added deterministic static transit matrix for all 31 Akwa Ibom LGAs with `computeTransitAssessment(originLga, destinationLga, hoursLeft)` returning `estimatedTransitHours`, `remainingAfterTransitHours`, and `transitWarning` (`NONE`/`TIGHT_WINDOW`/`EXCEEDS_SHELF_LIFE`). Wired `?destinationLga=` query param onto `GET /api/v1/batches/wholesale` & `/retail` to enrich listings with transit assessments. Added `GET /api/v1/batches/dispatch-queue` (FARMER/DISTRIBUTOR only, sorted by dispatchPriority then FEFO). Enforced retail-order `EXCEEDS_SHELF_LIFE` rejection with 400 (wholesale blocked unless `acknowledgeTransitRisk=true`). Added `acknowledgeTransitRisk` field to wholesale/retail order schemas.
+- **Files Created / Modified:**
+  - `backend/src/common/transit-matrix.ts` (new)
+  - `backend/src/batches/batch.schemas.ts` (modified — added `destinationLga` to query schema)
+  - `backend/src/batches/batches.service.ts` (modified — transit enrichment + dispatch-queue endpoint)
+  - `backend/src/batches/batches.controller.ts` (modified — dispatch-queue route + destinationLga wiring)
+  - `backend/src/orders/orders.util.ts` (modified — transit assessment in quotes, `WholesaleQuoteLine` update, `toOrderItemResponse`/`toOrderResponse` updates, `acknowledgeTransitRisk` in quote flow)
+  - `backend/src/orders/orders.service.ts` (modified — transit risk enforcement in `createOrder`, `createWholesale`, `createRetail`)
+  - `backend/src/alerts/alerts.util.ts` (modified — fixed `computeBatchFreshness` call with `storageNeeds`/`actualStorage`)
+  - `backend/src/orders/order.schemas.ts` (modified — added `acknowledgeTransitRisk` to create schemas)
+  - `backend/src/common/transit-matrix.ts` (new)
+  - `progress.md` (updated)
+  - `changelog.md` (updated)
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun check`: PASS (no type errors in 95 files)
+  - `bun lint`: PASS (1 pre-existing warning)
+  - `bun fmt`: PASS (146 files formatted, all green)
+  - `bun test`: PASS (240 pass, 0 fail)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - CB-25 (`Multi-LGA Wholesale Filtering & FEFO Allocation Matcher`) depends on CB-23; CB-27 (`Verified-Distributor Retail Gating`) also depends on CB-23.
+
+## [2027-01-01] CB-31 — Media URL Standards, Accessibility Validation & Optional Local Upload (`completed`)
 
 ## [2027-01-01] CB-22 — Batch Storage/Pickup Fields & Enhanced Freshness/Spoilage Scoring (`completed`)
 
