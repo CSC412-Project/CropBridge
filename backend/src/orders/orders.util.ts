@@ -7,9 +7,11 @@ import { CURRENCY, koboToNgn, MAX_POSTGRES_INTEGER } from '../common/currency';
 import { computeTransitAssessment, type TransitAssessment } from '../common/transit-matrix';
 import type {
   NewBatch,
+  NewOrderStatusEvent,
   Order,
   OrderItem,
   OrderStatus,
+  OrderStatusEvent,
   OrderType,
   PaymentMethod,
   UserRole,
@@ -445,6 +447,83 @@ export function toOrderResponse(
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     items: items.map((item, i) => toOrderItemResponse(item, options?.transitAssessment?.[i])),
+  };
+}
+
+export interface BuildOrderStatusEventInput {
+  orderId: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  actorId: string;
+  actorRole: UserRole;
+  note?: string | null;
+  createdAt?: Date;
+}
+
+/** Build an append-only order status timeline row for creation or transition. */
+export function buildOrderStatusEvent(input: BuildOrderStatusEventInput): NewOrderStatusEvent {
+  return {
+    orderId: input.orderId,
+    fromStatus: input.fromStatus,
+    toStatus: input.toStatus,
+    actorId: input.actorId,
+    actorRole: input.actorRole,
+    note: input.note ?? null,
+    createdAt: input.createdAt ?? new Date(),
+  };
+}
+
+/** Raw JSON timeline event returned by `GET /api/v1/orders/:id/tracking`. */
+export interface OrderTrackingEventResponse {
+  id: string;
+  orderId: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  actorId: string;
+  actorRole: UserRole;
+  note: string | null;
+  createdAt: Date;
+}
+
+/** Raw JSON order tracking payload (no `{ data }` envelope). */
+export interface OrderTrackingResponse {
+  orderId: string;
+  orderType: OrderType;
+  status: OrderStatus;
+  deliveryLga: string;
+  estimatedTransitHours: number;
+  events: OrderTrackingEventResponse[];
+}
+
+/**
+ * Map an order and its append-only status events to the tracking API shape.
+ * Events are returned in chronological (oldest-first) order.
+ */
+export function toOrderTrackingResponse(
+  order: Pick<Order, 'id' | 'orderType' | 'status' | 'deliveryLga'>,
+  events: readonly OrderStatusEvent[],
+  estimatedTransitHours: number,
+): OrderTrackingResponse {
+  const chronological = [...events].sort(
+    (left, right) => left.createdAt.getTime() - right.createdAt.getTime(),
+  );
+
+  return {
+    orderId: order.id,
+    orderType: order.orderType,
+    status: order.status,
+    deliveryLga: order.deliveryLga,
+    estimatedTransitHours,
+    events: chronological.map((event) => ({
+      id: event.id,
+      orderId: event.orderId,
+      fromStatus: event.fromStatus ?? null,
+      toStatus: event.toStatus,
+      actorId: event.actorId,
+      actorRole: event.actorRole,
+      note: event.note ?? null,
+      createdAt: event.createdAt,
+    })),
   };
 }
 

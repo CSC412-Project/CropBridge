@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Optional,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -40,11 +50,21 @@ import {
 } from './batches.docs';
 import { BatchesService } from './batches.service';
 import type { BatchResponse, MarketplaceBatchResponse, TraceabilityResponse } from './batches.util';
+import {
+  createTemperatureLogSchema,
+  type CreateTemperatureLogInput,
+} from './temperature-log.schemas';
+import { createTemperatureLogBodySchema, temperatureLogSchema } from './temperature-logs.docs';
+import { TemperatureLogsService } from './temperature-logs.service';
+import type { TemperatureLogResponse } from './temperature-logs.util';
 
 @ApiTags('batches')
 @Controller('batches')
 export class BatchesController {
-  constructor(private readonly batchesService: BatchesService) {}
+  constructor(
+    private readonly batchesService: BatchesService,
+    @Optional() private readonly temperatureLogsService?: TemperatureLogsService,
+  ) {}
 
   @Post()
   @UseGuards(AuthGuard, RolesGuard)
@@ -103,6 +123,30 @@ export class BatchesController {
     required: false,
     enum: [...AKWA_IBOM_LGAS],
     description: 'Filter to one Akwa Ibom LGA',
+  })
+  @ApiQuery({
+    name: 'lgas',
+    required: false,
+    type: String,
+    description: 'Comma-separated list of Akwa Ibom LGAs (e.g. Uyo,Ikot Ekpene)',
+  })
+  @ApiQuery({
+    name: 'storageNeeds',
+    required: false,
+    enum: ['AMBIENT', 'COOL_ROOM', 'CHILLED'],
+    description: 'Filter by batch storage requirement',
+  })
+  @ApiQuery({
+    name: 'minQuantity',
+    required: false,
+    type: Number,
+    description: 'Filter to batches with at least this quantity available',
+  })
+  @ApiQuery({
+    name: 'spoilageRisk',
+    required: false,
+    enum: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'EXPIRED'],
+    description: 'Filter by computed spoilage risk',
   })
   @ApiQuery({
     name: 'expiringSoon',
@@ -233,6 +277,68 @@ export class BatchesController {
     @Body(new ZodValidationPipe(updateBatchSchema)) body: UpdateBatchInput,
   ): Promise<BatchResponse> {
     return this.batchesService.update(params.id, currentUser.id, body, currentUser.role);
+  }
+
+  @Post(':id/temperature-logs')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('FARMER', 'DISTRIBUTOR', 'ADMIN')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'Manually record a cold-chain temperature reading for a batch (batch owner or ADMIN only; computes breach server-side)',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ schema: createTemperatureLogBodySchema })
+  @ApiCreatedResponse({
+    description: 'Raw JSON created temperature log with computed breach status and safe range',
+    schema: temperatureLogSchema,
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Only the batch owner or an ADMIN may record logs' })
+  @ApiNotFoundResponse({ description: 'Batch not found' })
+  createTemperatureLog(
+    @Param(new ZodValidationPipe(batchIdParamSchema)) params: BatchIdParam,
+    @CurrentUser() currentUser: PublicUser,
+    @Body(new ZodValidationPipe(createTemperatureLogSchema)) body: CreateTemperatureLogInput,
+  ): Promise<TemperatureLogResponse> {
+    if (!this.temperatureLogsService) {
+      throw new Error('TemperatureLogsService is not available');
+    }
+    return this.temperatureLogsService.create(
+      params.id,
+      { id: currentUser.id, role: currentUser.role },
+      body,
+    );
+  }
+
+  @Get(':id/temperature-logs')
+  @UseGuards(AuthGuard)
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'List temperature logs for a batch (batch owner, any order participant, or ADMIN only)',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiOkResponse({
+    description: 'Raw JSON array of manual temperature logs newest first',
+    schema: { type: 'array', items: temperatureLogSchema },
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Not the batch owner, order participant, or ADMIN' })
+  @ApiNotFoundResponse({ description: 'Batch not found' })
+  listTemperatureLogs(
+    @Param(new ZodValidationPipe(batchIdParamSchema)) params: BatchIdParam,
+    @CurrentUser() currentUser: PublicUser,
+  ): Promise<TemperatureLogResponse[]> {
+    if (!this.temperatureLogsService) {
+      throw new Error('TemperatureLogsService is not available');
+    }
+    return this.temperatureLogsService.list(params.id, {
+      id: currentUser.id,
+      role: currentUser.role,
+    });
   }
 
   @Get(':id/traceability')

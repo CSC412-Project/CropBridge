@@ -10,7 +10,14 @@ import type {
   CreateDistributorProfileInput,
   UpdateDistributorProfileInput,
 } from './distributor-profile.schemas';
+import { resolveRequireVerification } from './distributor-verification';
 import { DistributorProfilesRepository } from './distributor-profiles.repository';
+import {
+  toVerifiedDistributorResponse,
+  type VerifiedDistributorResponse,
+} from './distributors.util';
+
+export { resolveRequireVerification } from './distributor-verification';
 
 @Injectable()
 export class DistributorProfilesService {
@@ -73,6 +80,11 @@ export class DistributorProfilesService {
     return profile;
   }
 
+  async listVerified(lga?: string): Promise<VerifiedDistributorResponse[]> {
+    const rows = await this.profilesRepository.findVerifiedPublic(lga);
+    return rows.map(toVerifiedDistributorResponse);
+  }
+
   async assertCanWholesale(userId: string): Promise<void> {
     const profile = await this.profilesRepository.findByUserId(userId);
     if (!profile || !profile.onboardingCompleted) {
@@ -86,11 +98,4 @@ export class DistributorProfilesService {
       );
     }
   }
-}
-
-export function resolveRequireVerification(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  const value = env.REQUIRE_DISTRIBUTOR_VERIFICATION?.trim().toLowerCase();
-  return value === undefined || value === '' || value === 'true';
 }

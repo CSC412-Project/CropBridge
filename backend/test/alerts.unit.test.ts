@@ -114,8 +114,39 @@ describe('buildExpiringAlerts', () => {
     expect(buildExpiringAlerts([], { now: NOW, thresholds: THRESHOLDS })).toEqual({
       expiringSoonCount: 0,
       expiredCount: 0,
+      temperatureBreachCount: 0,
       expiringSoon: [],
       expired: [],
+      breachedBatches: [],
+    });
+  });
+
+  test('escalates spoilage risk for recent temperature breaches and reports breached batches', () => {
+    const result = buildExpiringAlerts(
+      [
+        { ...makeRow('fresh-breached', 72), temperatureBreachCount: 1 },
+        { ...makeRow('expiring-breached', 12), temperatureBreachCount: 2 },
+        makeRow('clean', 72),
+      ],
+      { now: NOW, thresholds: THRESHOLDS },
+    );
+
+    expect(result.temperatureBreachCount).toBe(3);
+    expect(result.breachedBatches.map((batch) => batch.id)).toEqual([
+      'expiring-breached',
+      'fresh-breached',
+    ]);
+    expect(result.breachedBatches.find((batch) => batch.id === 'fresh-breached')).toMatchObject({
+      freshnessStatus: 'FRESH',
+      spoilageRisk: 'MEDIUM',
+      dispatchPriority: 'PRIORITY',
+      temperatureBreachCount: 1,
+    });
+    expect(result.expiringSoon[0]).toMatchObject({
+      id: 'expiring-breached',
+      spoilageRisk: 'CRITICAL',
+      dispatchPriority: 'DO_NOT_DISPATCH',
+      temperatureBreachCount: 2,
     });
   });
 

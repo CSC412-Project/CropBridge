@@ -50,6 +50,10 @@ const ALERT_BATCH = {
   effectiveUnitPrice: 2000,
   currency: 'NGN' as const,
   isBuyable: true,
+  freshnessScore: 88,
+  spoilageRisk: 'HIGH' as const,
+  dispatchPriority: 'URGENT' as const,
+  temperatureBreachCount: 0,
 };
 
 const EXPIRED_BATCH = {
@@ -67,8 +71,10 @@ const EXPIRED_BATCH = {
 const ALERTS_FIXTURE: ExpiringAlertsResponse = {
   expiringSoonCount: 1,
   expiredCount: 1,
+  temperatureBreachCount: 0,
   expiringSoon: [ALERT_BATCH],
   expired: [EXPIRED_BATCH],
+  breachedBatches: [],
 };
 
 let activeUser: PublicUser | null = makeUser('FARMER', FARMER_ID);

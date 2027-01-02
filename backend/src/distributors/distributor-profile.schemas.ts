@@ -35,3 +35,10 @@ export const updateDistributorProfileSchema = z
 
 export type CreateDistributorProfileInput = z.infer<typeof createDistributorProfileSchema>;
 export type UpdateDistributorProfileInput = z.infer<typeof updateDistributorProfileSchema>;
+
+/** Query parameters accepted by public `GET /api/v1/distributors/verified`. */
+export const listVerifiedDistributorsQuerySchema = z.object({
+  lga: akwaIbomLgaSchema.optional(),
+});
+
+export type ListVerifiedDistributorsQuery = z.infer<typeof listVerifiedDistributorsQuerySchema>;

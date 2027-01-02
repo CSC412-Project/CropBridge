@@ -10,16 +10,20 @@ import {
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
 import { AuditService } from '../audit/audit.service';
 import { CURRENCY } from '../common/currency';
-import { computeTransitAssessment, type TransitAssessment } from '../common/transit-matrix';
+import { getEstimatedTransitHours, type TransitAssessment } from '../common/transit-matrix';
 import { DistributorProfilesService } from '../distributors/distributor-profiles.service';
+import { resolveRequireVerification } from '../distributors/distributor-verification';
 import type { OrderStatus, OrderType, PaymentMethod, UserRole } from '../db/schema';
 import type {
   CreateRetailOrderInput,
+  CreateRetailRouteInput,
   CreateWholesaleOrderInput,
   ListOrdersQuery,
 } from './order.schemas';
+import { buildRetailRoutePlan, type RetailRoutePlan } from './retail-routing.util';
 import { OrdersRepository } from './orders.repository';
 import {
+  buildOrderStatusEvent,
   buildWholesaleChildBatch,
   ChildBatchSource,
   groupOrderItemsByOrderId,
@@ -29,9 +33,11 @@ import {
   quoteWholesaleOrder,
   resolveOrderStatusTransition,
   toOrderResponse,
+  toOrderTrackingResponse,
   type OrderQuote,
   type OrderQuoteItem,
   type OrderResponse,
+  type OrderTrackingResponse,
 } from './orders.util';
 
 function mapQuoteError(error: OrderQuoteError): HttpException {
@@ -61,6 +67,7 @@ function mapTransitionError(error: OrderTransitionError): HttpException {
 interface CreateOrderParams {
   orderType: OrderType;
   buyerId: string;
+  buyerRole: 'DISTRIBUTOR' | 'CUSTOMER';
   sellerId: string;
   sellerRole: UserRole;
   sellerRoleError: string;
@@ -70,6 +77,7 @@ interface CreateOrderParams {
   items: readonly OrderQuoteItem[];
   quote: typeof quoteWholesaleOrder;
   acknowledgeTransitRisk: boolean;
+  requireVerifiedDistributor?: boolean;
 }
 
 @Injectable()
@@ -89,6 +97,7 @@ export class OrdersService {
     return this.createOrder({
       orderType: 'WHOLESALE',
       buyerId,
+      buyerRole: 'DISTRIBUTOR',
       sellerId: input.sellerId,
       sellerRole: 'FARMER',
       sellerRoleError: 'Wholesale orders require a FARMER seller',
@@ -110,6 +119,7 @@ export class OrdersService {
     return this.createOrder({
       orderType: 'RETAIL',
       buyerId,
+      buyerRole: 'CUSTOMER',
       sellerId: input.sellerId,
       sellerRole: 'DISTRIBUTOR',
       sellerRoleError: 'Retail orders require a DISTRIBUTOR seller',
@@ -119,6 +129,27 @@ export class OrdersService {
       items: input.items,
       quote: quoteRetailOrder,
       acknowledgeTransitRisk: input.acknowledgeTransitRisk,
+      requireVerifiedDistributor: resolveRequireVerification(),
+    });
+  }
+
+  /**
+   * Compute a read-only retail order route for a customer: only VERIFIED
+   * distributors covering `deliveryLga` are considered, and their active
+   * FEFO batches are selected with transit assessment and NGN totals.
+   */
+  async routeRetail(input: CreateRetailRouteInput): Promise<RetailRoutePlan> {
+    const now = new Date();
+    const candidates = await this.ordersRepository.findVerifiedRetailRouteCandidates(
+      input.productId,
+      input.deliveryLga,
+      now,
+    );
+    return buildRetailRoutePlan(candidates, {
+      productId: input.productId,
+      quantity: input.quantity,
+      deliveryLga: input.deliveryLga,
+      now,
     });
   }
 
@@ -142,6 +173,12 @@ export class OrdersService {
       }
       if (seller.id === params.buyerId) {
         throw new BadRequestException(params.selfPurchaseError);
+      }
+      if (params.requireVerifiedDistributor) {
+        const profile = await tx.findDistributorProfileByUserId(seller.id);
+        if (!profile || profile.verificationStatus !== 'VERIFIED') {
+          throw new ForbiddenException('Retail orders require a VERIFIED distributor seller');
+        }
       }
 
       const batchIds = params.items.map((item) => item.batchId);
@@ -225,6 +262,21 @@ export class OrdersService {
         })),
       );
 
+      const createdEvent = await tx.insertOrderStatusEvent(
+        buildOrderStatusEvent({
+          orderId: order.id,
+          fromStatus: null,
+          toStatus: 'PENDING',
+          actorId: params.buyerId,
+          actorRole: params.buyerRole,
+          note: null,
+          createdAt: now,
+        }),
+      );
+      if (!createdEvent) {
+        throw new Error('Failed to record initial order status event');
+      }
+
       return toOrderResponse(order, insertedItems, {
         transitAssessment: quote.lines
           .map((line) => line.transitAssessment)
@@ -272,6 +324,36 @@ export class OrdersService {
   }
 
   /**
+   * Return the chronological status timeline for an order to its buyer, seller
+   * or an ADMIN, along with the delivery LGA and estimated transit hours.
+   */
+  async getOrderTracking(orderId: string, actorId: string): Promise<OrderTrackingResponse> {
+    const order = await this.ordersRepository.findOrderById(orderId);
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    const actor = await this.ordersRepository.findUserById(actorId);
+    if (!actor) {
+      throw new UnauthorizedException('Authenticated user not found');
+    }
+    if (actor.id !== order.buyerId && actor.id !== order.sellerId && actor.role !== 'ADMIN') {
+      throw new ForbiddenException(
+        'Only the order buyer, seller or an ADMIN may view order tracking',
+      );
+    }
+
+    const seller = await this.ordersRepository.findUserById(order.sellerId);
+    const estimatedTransitHours = getEstimatedTransitHours(
+      seller?.lga ?? order.deliveryLga,
+      order.deliveryLga,
+    );
+    const events = await this.ordersRepository.findOrderStatusEventsByOrderId(order.id);
+
+    return toOrderTrackingResponse(order, events, estimatedTransitHours);
+  }
+
+  /**
    * Transition a WHOLESALE or RETAIL order status inside one PostgreSQL
    * transaction. Locks the order row (and guards the status update with `WHERE
    * status = current`) so cancel stock restoration and wholesale delivery
@@ -282,8 +364,10 @@ export class OrdersService {
     orderId: string,
     actorId: string,
     targetStatus: OrderStatus,
+    note?: string,
   ): Promise<OrderResponse> {
     let actorRole: UserRole | undefined;
+    let previousStatus: OrderStatus | undefined;
     const result = await this.ordersRepository.withTransaction(async (tx) => {
       const order = await tx.lockOrderById(orderId);
 
@@ -325,6 +409,22 @@ export class OrdersService {
 
       if (!updatedOrder) {
         throw new ConflictException('Order status changed concurrently');
+      }
+
+      previousStatus = order.status;
+      const statusEvent = await tx.insertOrderStatusEvent(
+        buildOrderStatusEvent({
+          orderId: order.id,
+          fromStatus: order.status,
+          toStatus: transition.nextStatus,
+          actorId: actor.id,
+          actorRole: actor.role,
+          note: note ?? null,
+          createdAt: now,
+        }),
+      );
+      if (!statusEvent) {
+        throw new Error('Failed to record order status event');
       }
 
       if (transition.sideEffect === 'SPAWN_CHILD_BATCHES') {
@@ -373,7 +473,11 @@ export class OrdersService {
       action: 'ORDER_STATUS_CHANGED',
       entityType: 'order',
       entityId: orderId,
-      metadata: { status: result.status },
+      metadata: {
+        fromStatus: previousStatus ?? null,
+        status: result.status,
+        note: note ?? null,
+      },
     });
 
     return result;

@@ -3,6 +3,9 @@ import { CURRENCY, type CurrencyCode, koboToNgn } from '../common/currency';
 
 const MILLISECONDS_PER_HOUR = 3_600_000;
 
+/** Temperature breaches within this rolling window escalate spoilage risk. */
+export const RECENT_TEMPERATURE_BREACH_WINDOW_HOURS = 48;
+
 export type FreshnessStatus = 'FRESH' | 'EXPIRING_SOON' | 'EXPIRED';
 
 export type SpoilageRisk = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'EXPIRED';
@@ -22,6 +25,8 @@ export interface BatchFreshnessInput {
   quantityAvailable: number;
   storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED';
   actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null;
+  /** Count of recent temperature-breach logs for this batch (defaults to 0). */
+  temperatureBreachCount?: number;
 }
 
 export interface BatchFreshness {
@@ -222,6 +227,30 @@ function computeSpoilageRisk(
   return 'LOW';
 }
 
+/** Start timestamp of the rolling window used to treat breaches as recent. */
+export function resolveRecentBreachWindowStart(now: Date = new Date()): Date {
+  return new Date(now.getTime() - RECENT_TEMPERATURE_BREACH_WINDOW_HOURS * MILLISECONDS_PER_HOUR);
+}
+
+/**
+ * Escalate base spoilage risk based on recent temperature breaches:
+ * 1 breach raises risk by one tier, 2+ breaches raise it by two tiers.
+ * EXPIRED stays EXPIRED and CRITICAL is already the highest active tier.
+ */
+export function escalateSpoilageRisk(baseRisk: SpoilageRisk, breachCount: number): SpoilageRisk {
+  if (baseRisk === 'EXPIRED') {
+    return 'EXPIRED';
+  }
+  if (!Number.isFinite(breachCount) || breachCount <= 0) {
+    return baseRisk;
+  }
+
+  const ladder: SpoilageRisk[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+  const currentIndex = ladder.indexOf(baseRisk);
+  const steps = breachCount >= 2 ? 2 : 1;
+  return ladder[Math.min(ladder.length - 1, currentIndex + steps)] ?? baseRisk;
+}
+
 function computeDispatchPriority(
   spoilageRisk: SpoilageRisk,
   freshnessStatus: FreshnessStatus,
@@ -265,12 +294,13 @@ export function computeBatchFreshness(
     input.actualStorage,
   );
 
-  const spoilageRisk = computeSpoilageRisk(
+  const baseSpoilageRisk = computeSpoilageRisk(
     hoursLeft,
     freshnessStatus,
     input.storageNeeds,
     input.actualStorage,
   );
+  const spoilageRisk = escalateSpoilageRisk(baseSpoilageRisk, input.temperatureBreachCount ?? 0);
 
   const dispatchPriority = computeDispatchPriority(spoilageRisk, freshnessStatus);
 

@@ -1,21 +1,26 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../db/database.service';
 import {
   batches,
+  distributorProfiles,
   orderItems,
   orders,
+  orderStatusEvents,
   user,
   type Batch,
   type NewBatch,
   type NewOrder,
   type NewOrderItem,
+  type NewOrderStatusEvent,
   type Order,
   type OrderItem,
   type OrderStatus,
+  type OrderStatusEvent,
   type UserRole,
 } from '../db/schema';
 import type { ListOrdersQuery } from './order.schemas';
+import type { RetailRouteCandidateRow } from './retail-routing.util';
 
 /** User identity fields needed while orchestrating transactional order flows. */
 export interface OrderActorIdentity {
@@ -37,6 +42,13 @@ export interface UpdateOrderStatusInput {
  */
 export interface OrdersTransactionScope {
   findUserById(userId: string): Promise<OrderActorIdentity | undefined>;
+  findDistributorProfileByUserId(userId: string): Promise<
+    | {
+        verificationStatus: 'PENDING' | 'VERIFIED' | 'REJECTED';
+        onboardingCompleted: boolean;
+      }
+    | undefined
+  >;
   lockOrderById(orderId: string): Promise<Order | undefined>;
   lockBatchesByIds(batchIds: readonly string[]): Promise<Batch[]>;
   findBatchesByIds(batchIds: readonly string[]): Promise<Batch[]>;
@@ -45,6 +57,7 @@ export interface OrdersTransactionScope {
   restoreBatchQuantity(batchId: string, quantity: number, updatedAt: Date): Promise<void>;
   insertOrder(values: NewOrder): Promise<Order | undefined>;
   insertOrderItems(values: readonly NewOrderItem[]): Promise<OrderItem[]>;
+  insertOrderStatusEvent(values: NewOrderStatusEvent): Promise<OrderStatusEvent | undefined>;
   insertBatches(values: readonly NewBatch[]): Promise<void>;
   updateOrderStatusIfCurrent(input: UpdateOrderStatusInput): Promise<Order | undefined>;
 }
@@ -68,6 +81,18 @@ export class OrdersRepository {
             .where(eq(user.id, userId))
             .limit(1);
           return actor;
+        },
+
+        async findDistributorProfileByUserId(userId) {
+          const [profile] = await tx
+            .select({
+              verificationStatus: distributorProfiles.verificationStatus,
+              onboardingCompleted: distributorProfiles.onboardingCompleted,
+            })
+            .from(distributorProfiles)
+            .where(eq(distributorProfiles.userId, userId))
+            .limit(1);
+          return profile;
         },
 
         async lockOrderById(orderId) {
@@ -142,6 +167,11 @@ export class OrdersRepository {
             .returning();
         },
 
+        async insertOrderStatusEvent(values) {
+          const [event] = await tx.insert(orderStatusEvents).values(values).returning();
+          return event;
+        },
+
         async insertBatches(values) {
           if (values.length === 0) {
             return;
@@ -203,5 +233,61 @@ export class OrdersRepository {
       .from(orderItems)
       .where(eq(orderItems.orderId, orderId))
       .orderBy(asc(orderItems.id));
+  }
+
+  async findUserById(userId: string): Promise<OrderActorIdentity | undefined> {
+    const [actor] = await this.database.db
+      .select({ id: user.id, role: user.role, lga: user.lga })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+    return actor;
+  }
+
+  async findOrderStatusEventsByOrderId(orderId: string): Promise<OrderStatusEvent[]> {
+    return this.database.db
+      .select()
+      .from(orderStatusEvents)
+      .where(eq(orderStatusEvents.orderId, orderId))
+      .orderBy(asc(orderStatusEvents.createdAt), asc(orderStatusEvents.id));
+  }
+
+  /**
+   * Find active retail batches of one product owned by VERIFIED, active
+   * distributors whose coverage includes `deliveryLga`, FEFO ordered.
+   */
+  async findVerifiedRetailRouteCandidates(
+    productId: string,
+    deliveryLga: string,
+    now: Date,
+  ): Promise<RetailRouteCandidateRow[]> {
+    return this.database.db
+      .select({
+        batch: batches,
+        distributor: {
+          userId: distributorProfiles.userId,
+          businessName: distributorProfiles.businessName,
+          lga: user.lga,
+          coverageLgas: distributorProfiles.coverageLgas,
+          storageCapacity: distributorProfiles.storageCapacity,
+          verificationStatus: distributorProfiles.verificationStatus,
+        },
+      })
+      .from(batches)
+      .innerJoin(user, eq(batches.ownerId, user.id))
+      .innerJoin(distributorProfiles, eq(distributorProfiles.userId, user.id))
+      .where(
+        and(
+          eq(user.role, 'DISTRIBUTOR'),
+          eq(user.isSuspended, false),
+          eq(distributorProfiles.verificationStatus, 'VERIFIED'),
+          eq(batches.productId, productId),
+          gt(batches.quantityAvailable, 0),
+          gt(batches.expiresAt, now),
+          sql`coalesce(${batches.isFlagged}, false) = false`,
+          sql`${distributorProfiles.coverageLgas} @> ${JSON.stringify([deliveryLga])}::jsonb`,
+        ),
+      )
+      .orderBy(asc(batches.expiresAt), asc(batches.createdAt), asc(batches.id));
   }
 }

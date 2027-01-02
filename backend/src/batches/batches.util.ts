@@ -20,6 +20,8 @@ export interface BatchResponse extends BatchFreshness {
   quantityAvailable: number;
   harvestedAt: Date;
   expiresAt: Date;
+  storageNeeds: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED';
+  actualStorage: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,6 +29,7 @@ export interface BatchResponse extends BatchFreshness {
 export interface BatchResponseOptions {
   now?: Date;
   thresholds?: Partial<FreshnessThresholds>;
+  temperatureBreachCount?: number;
 }
 
 export interface BatchTimelineInput {
@@ -84,6 +87,7 @@ export function toBatchResponse(batch: Batch, options: BatchResponseOptions = {}
       quantityAvailable: batch.quantityAvailable,
       storageNeeds: batch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
       actualStorage: batch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
+      temperatureBreachCount: options.temperatureBreachCount ?? 0,
     },
     options.now,
     options.thresholds,
@@ -99,6 +103,8 @@ export function toBatchResponse(batch: Batch, options: BatchResponseOptions = {}
     quantityAvailable: batch.quantityAvailable,
     harvestedAt: batch.harvestedAt,
     expiresAt: batch.expiresAt,
+    storageNeeds: (batch.storageNeeds ?? 'AMBIENT') as 'AMBIENT' | 'COOL_ROOM' | 'CHILLED',
+    actualStorage: (batch.actualStorage ?? null) as 'AMBIENT' | 'COOL_ROOM' | 'CHILLED' | null,
     createdAt: batch.createdAt,
     updatedAt: batch.updatedAt,
     ...freshness,
@@ -107,9 +113,19 @@ export function toBatchResponse(batch: Batch, options: BatchResponseOptions = {}
 }
 
 /** Convenience wrapper resolving thresholds once for mapping a list of batches. */
-export function mapBatchResponses(rows: Batch[], now: Date = new Date()): BatchResponse[] {
+export function mapBatchResponses(
+  rows: Batch[],
+  now: Date = new Date(),
+  temperatureBreachCounts?: ReadonlyMap<string, number>,
+): BatchResponse[] {
   const thresholds = resolveFreshnessThresholds();
-  return rows.map((batch) => toBatchResponse(batch, { now, thresholds }));
+  return rows.map((batch) =>
+    toBatchResponse(batch, {
+      now,
+      thresholds,
+      temperatureBreachCount: temperatureBreachCounts?.get(batch.id) ?? 0,
+    }),
+  );
 }
 
 /** Compact product summary embedded in marketplace discovery batch listings. */

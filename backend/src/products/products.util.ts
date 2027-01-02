@@ -51,6 +51,7 @@ export interface RetailBatchRow {
 export interface RetailResponseOptions {
   now?: Date;
   thresholds?: FreshnessThresholds;
+  temperatureBreachCount?: number;
 }
 
 /** Map a Drizzle product row to the raw JSON API shape. */
@@ -84,6 +85,7 @@ export function toRetailBatchResponse(
       quantityAvailable: batch.quantityAvailable,
       storageNeeds: batch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
       actualStorage: batch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
+      temperatureBreachCount: options.temperatureBreachCount ?? 0,
     },
     options.now,
     options.thresholds,

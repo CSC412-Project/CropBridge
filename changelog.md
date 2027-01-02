@@ -28,6 +28,278 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-34 — E2E Regression Tests, OpenAPI Re-Export, Env & Defense Runbook (`completed`)
+
+- **Agent / Tool:** Gemini Helium
+- **Bun Version:** `1.5.0`
+- **Summary:** Extended `backend/test/e2e/cropbridge-flow.test.ts` to cover all implemented Phase 6–9 HTTP flows end-to-end (unverified farmer/distributor `403` gating, `ADMIN` verification + non-admin `403` + audit logs, `storageNeeds`/pickup window batch listing, manual temperature breach alert, procurement FEFO matcher, non-resetting wholesale custody transfer, order tracking timeline, verified distributor directory & retail routing, persistent cart checkout, heritage product stock cross-link, and unified `GET /api/v1/search`). Audited `backend/src` for all `process.env` references and added missing `UPLOAD_DIR` and `MAX_UPLOAD_BYTES` entries to `backend/.env.example`. Re-exported `backend/openapi.json` and updated `README.md` and `backend/README.md` with the Phase 0–10 defense walkthrough and env reference.
+- **Files Created / Modified:**
+  - `backend/test/e2e/cropbridge-flow.test.ts` (modified — added full Phase 6–9 E2E regression test)
+  - `backend/.env.example` (modified — added `UPLOAD_DIR` and `MAX_UPLOAD_BYTES`)
+  - `backend/openapi.json` (re-exported & formatted)
+  - `README.md` (modified — updated roadmap range to `CB-01`–`CB-34`)
+  - `backend/README.md` (modified — updated env vars and 5-step Phase 0–10 defense walkthrough)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run openapi:export`: PASS
+  - `bun fmt`: PASS (formatted `openapi.json` and `test/e2e/cropbridge-flow.test.ts`, 192 unchanged)
+  - `bun run typecheck`: PASS (`No type errors in 127 files`)
+  - `bun lint`: PASS (0 errors, 12 pre-existing warnings)
+  - `bun test`: PASS (330 pass, 0 fail, 6068 expect() calls across 44 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - **Honest gap noted during audit:** Earlier completed entries (`CB-26` and `CB-30`) created DB schemas/migrations/seed data for `quotes` and enriched `products` columns, but no NestJS HTTP controllers exist yet for `/api/v1/quotes/*`, `/api/v1/products/heritage/archive`, or `ADMIN` product CRUD (`/api/v1/admin/products`). The E2E suite and OpenAPI contract reflect only the routes actually wired in `AppModule`.
+  - All 34 features in `progress.md` (`CB-01`–`CB-34`) are now `completed`.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2027-01-02] CB-33 — Expanded Idempotent Seed Data (`src/db/seed.ts`) (`completed`)
+
+- **Agent / Tool:** Gemini Helium
+- **Bun Version:** `1.5.0`
+- **Summary:** Expanded `backend/src/db/seed.ts` while preserving idempotency and existing fixture IDs: added 1 `ADMIN` demo user, 1 `PENDING` farmer, and 1 `PENDING` distributor (8 users total); seeded `farmer_profiles` (2 `VERIFIED`, 1 `PENDING`) and `distributor_profiles` (2 `VERIFIED` with `coverage_lgas`, 1 `PENDING`); enriched all 10 products with `nutritional_notes`, `culinary_uses`, `peak_seasons`, `season_type` (`dry`/`rainy`/`year_round`), `sourcing_notes`, `image_alt`, and `safe_temp_min_c`/`safe_temp_max_c`; added `storage_needs`/`actual_storage` and pickup windows to all 6 batches; seeded 2 orders with 5 `order_status_events`, 2 wholesale quotes (`OPEN` and `ACCEPTED`), 2 `batch_temperature_logs` (including 1 recent breach on Afang), and 4 starter `audit_logs`. Also fixed `backend/scripts/db-reset.ts` to drop the `drizzle` schema alongside `public` so repeated `bun run db:reset` calls re-apply migrations cleanly.
+- **Files Created / Modified:**
+  - `backend/src/db/seed.ts` (modified — expanded idempotent seed definitions and upserts)
+  - `backend/scripts/db-reset.ts` (modified — drop `drizzle` schema before recreating `public`)
+  - `backend/test/seed.test.ts` (modified — updated unit assertions for expanded seed builders)
+  - `backend/README.md` (modified — updated seed summary and 8-account demo credentials table)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - Disposable PostgreSQL (`127.0.0.1:55444`) `bun run db:reset` #1 -> repeat `bun run db:seed` -> `bun run db:reset` #2: PASS (identical counts: `user=8`, `account=8`, `farmer_profiles=3`, `distributor_profiles=3`, `products=10`, `batches=6`, `orders=2`, `order_items=2`, `order_status_events=5`, `quotes=2`, `batch_temperature_logs=2`, `audit_logs=4`; repeat seed created `0` new login accounts)
+  - `bun fmt`: PASS (formatted 1 file `src/db/seed.ts`, 193 unchanged)
+  - `bun run typecheck`: PASS (`No type errors in 127 files`)
+  - `bun lint`: PASS (0 errors, 12 pre-existing warnings)
+  - `bun test`: PASS (329 pass, 0 fail, 6031 expect() calls across 44 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `backend/scripts/db-reset.ts` previously only dropped `public`, leaving `drizzle.__drizzle_migrations` behind; on a second `db:reset`, `drizzle-kit migrate` skipped all migrations. That bug is now fixed.
+  - `season_type` uses lowercase values (`'dry'`, `'rainy'`, `'year_round'`) matching `src/db/schema/products.ts` and `src/search/`.
+  - The final remaining feature in `progress.md` is `CB-34` (`E2E Regression Tests, OpenAPI Re-Export, Env & Defense Runbook`). All of its dependencies (`CB-25`, `CB-28`, `CB-31`, `CB-32`, `CB-33`) are now `completed`.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2027-01-02] CB-32 — Explicit DB Composite Indexes, Full-Text Search & Unified `GET /api/v1/search` (`completed`)
+
+- **Agent / Tool:** Gemini Helium
+- **Bun Version:** `1.5.0`
+- **Summary:** Audited existing Drizzle migrations and added all missing explicit indexes via migration `0015_spotty_magik.sql`: `batches(expires_at, lga, product_id, owner_id)`, `batches(is_flagged)`, `orders(buyer_id, seller_id, status, order_type, created_at)`, `quotes(status, distributor_id, farmer_id)`, and the native PostgreSQL `GIN` full-text search index `products_search_fts_idx`. Implemented the new public `SearchModule` exposing unified `GET /api/v1/search` with full-text matching, seasonal/freshness/price/storage/LGA filtering, FEFO ordering, and paginated raw JSON responses `{ query, page, limit, productsTotal, batchesTotal, products, batches }`.
+- **Files Created / Modified:**
+  - `backend/src/db/schema/batches.ts`, `orders.ts`, `quotes.ts`, `products.ts` (modified — added composite, flag, and GIN FTS indexes)
+  - `backend/drizzle/0015_spotty_magik.sql` (new migration)
+  - `backend/drizzle/meta/0015_snapshot.json`, `backend/drizzle/meta/_journal.json` (new/updated)
+  - `backend/src/search/search.module.ts`, `search.controller.ts`, `search.docs.ts`, `search.repository.ts`, `search.schemas.ts`, `search.service.ts`, `search.util.ts` (new)
+  - `backend/src/app.module.ts` (modified — registered `SearchModule`)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/search.unit.test.ts`, `backend/test/search.integration.test.ts` (new)
+  - `backend/test/db-schema.test.ts`, `backend/test/openapi.contract.test.ts` (modified)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated `0015_spotty_magik.sql`)
+  - `bun run db:migrate` + `bun run db:seed`: PASS on disposable PostgreSQL port `55443`
+  - Live PostgreSQL FTS smoke query (`q=afang&heritage=true`): PASS (`{"productsTotal":1,"productNames":["Afang"],"batchCount":0}`)
+  - `bun run openapi:export`: PASS
+  - `bun fmt`: PASS (0 files formatted, 194 unchanged on final run)
+  - `bun run typecheck`: PASS (`No type errors in 127 files`)
+  - `bun lint`: PASS (0 errors, 12 pre-existing warnings)
+  - `bun test`: PASS (328 pass, 0 fail, 5666 expect() calls across 44 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `batches(source_batch_id)`, `audit_logs(entity_type, entity_id, created_at)`, `farmer_profiles(verification_status)`, and `distributor_profiles(verification_status)` already existed in earlier migrations; `0015_spotty_magik.sql` adds only the missing indexes plus the `GIN` full-text index.
+  - `PRODUCTS_FTS_VECTOR_SQL` in `src/search/search.util.ts` matches `products_search_fts_idx` verbatim so PostgreSQL can use the index.
+  - Next eligible feature is `CB-33` (`Expanded Idempotent Seed Data`), whose dependencies (`CB-21`, `CB-24`, `CB-26`, `CB-29`, `CB-30`) are all completed.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2027-01-02] CB-29 — Order Tracking Timeline (`order_status_events`) (`completed`)
+
+- **Agent / Tool:** Gemini Helium
+- **Bun Version:** `1.5.0`
+- **Summary:** Resumed and finished `CB-29`: verified the `order_status_events` schema and migration `0014_fair_the_hand.sql` against a disposable PostgreSQL instance, order creation (`PENDING`) and status-transition event recording (with optional trimmed `note` and matching `audit_logs` metadata) across wholesale/retail/cart flows, and `GET /api/v1/orders/:id/tracking` (buyer/seller/`ADMIN` only, returning status, delivery LGA, estimated transit hours, and chronological events). Fixed two test fixture bugs, re-exported `backend/openapi.json`, formatted files, and re-verified all checks green.
+- **Files Created / Modified:**
+  - `backend/drizzle/0014_fair_the_hand.sql` (new migration)
+  - `backend/drizzle/meta/0014_snapshot.json`, `backend/drizzle/meta/_journal.json` (new/updated)
+  - `backend/src/db/schema/orders.ts` (modified)
+  - `backend/src/common/transit-matrix.ts` (modified)
+  - `backend/src/cart/cart.repository.ts`, `backend/src/cart/cart.service.ts` (modified)
+  - `backend/src/orders/order.schemas.ts`, `backend/src/orders/orders.controller.ts`, `backend/src/orders/orders.docs.ts`, `backend/src/orders/orders.repository.ts`, `backend/src/orders/orders.service.ts`, `backend/src/orders/orders.util.ts` (modified)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/order-tracking.unit.test.ts` (new; fixed retail batch owner fixture)
+  - `backend/test/orders.integration.test.ts` (modified; fixed actor role in timeline note test)
+  - `backend/test/order-queries.integration.test.ts`, `backend/test/db-schema.test.ts`, `backend/test/openapi.contract.test.ts`, `backend/test/retail-gating.unit.test.ts` (modified)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:migrate`: PASS (applied `0014_fair_the_hand.sql` on disposable PostgreSQL port 55442)
+  - `bun run openapi:export`: PASS
+  - `bun run typecheck`: PASS (`No type errors in 120 files`)
+  - `bun test`: PASS (319 pass, 0 fail, 5469 expect() calls across 42 files; re-run after `bun fmt`)
+  - `bun lint`: PASS (0 errors, 12 pre-existing warnings)
+  - `bun fmt`: PASS (formatted 5 files, 179 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `CB-29` is complete; next eligible features are `CB-32` (`Explicit DB Composite Indexes, Full-Text Search & Unified GET /api/v1/search`, deps `CB-22`, `CB-30` completed) and `CB-33` (`Expanded Idempotent Seed Data`, deps `CB-21`, `CB-24`, `CB-26`, `CB-29`, `CB-30` all completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2027-01-02] CB-28 — Persistent Server-Side Retail Cart API (`/api/v1/cart`) (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added the persistent `cart_items` table (migration `0013_fixed_zarda.sql`, unique `(user_id, batch_id)`, positive quantity check, user/batch FKs) and CUSTOMER-only cart endpoints: `GET /api/v1/cart` (live freshness/markdown recomputation, buyability and issue flags for expired/flagged/unverified/out-of-stock/insufficient lines, distributor-grouped NGN subtotals), `POST /api/v1/cart/items` (increments existing lines), `PATCH`/`DELETE /api/v1/cart/items/:batchId`, `DELETE /api/v1/cart`, and `POST /api/v1/cart/checkout` (single transaction with `SELECT ... FOR UPDATE` on cart and batch rows, one PENDING RETAIL order per distributor or enforced `distributorId`, transit-risk option, atomic stock decrement and cart clear).
+- **Files Created / Modified:**
+  - `backend/src/db/schema/cart-items.ts` (new)
+  - `backend/src/db/schema/index.ts` (modified)
+  - `backend/drizzle/0013_fixed_zarda.sql` (new migration)
+  - `backend/drizzle/meta/0013_snapshot.json`, `backend/drizzle/meta/_journal.json` (new/updated)
+  - `backend/src/cart/cart.module.ts`, `cart.controller.ts`, `cart.docs.ts`, `cart.repository.ts`, `cart.schemas.ts`, `cart.service.ts`, `cart.util.ts` (new)
+  - `backend/src/app.module.ts` (modified — registered `CartModule`)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/cart.unit.test.ts`, `backend/test/cart.integration.test.ts` (new)
+  - `backend/test/db-schema.test.ts`, `backend/test/openapi.contract.test.ts` (modified)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated `0013_fixed_zarda.sql`)
+  - `bun run db:migrate` + `bun run db:seed`: PASS against disposable PostgreSQL on port 55441
+  - Live HTTP smoke (disposable PostgreSQL): PASS — add/increment/update grouped 2 items across 2 distributors, subtotal `12000 NGN`, mixed `distributorId` checkout `400`, grouped checkout created 2 PENDING RETAIL orders (`12000 NGN`), cleared cart, decremented batch stock `20->18` and `18->17`, farmer `GET /cart` `403`
+  - `bun run openapi:export`: PASS
+  - `bun run typecheck`: PASS (120 files)
+  - `bun test`: PASS (307 pass, 0 fail, 5346 expect() calls across 41 files)
+  - `bun lint`: PASS (exit 0; pre-existing warnings only)
+  - `bun fmt`: PASS (formatted new/edited files; final run 0 files formatted, 182 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Cart preview `subtotalKobo`/`subtotal` and per-group subtotals sum only valid lines; invalid lines remain visible with `flags`, `issues`, and `isValid: false`.
+  - `POST /cart/items` adds to an existing line quantity rather than replacing; `PATCH` sets the exact quantity. Cart only accepts DISTRIBUTOR-owned batches. Stock is never reserved while in cart.
+  - Checkout respects `REQUIRE_DISTRIBUTOR_VERIFICATION`, `EXPIRING_SOON_HOURS`/`EXPIRING_DISCOUNT_PERCENT`, and transit shelf-life warnings unless `acknowledgeTransitRisk: true`; `distributorId` rejects carts mixed across distributors with `400`.
+  - Next eligible feature in queue order is **CB-29** (deps CB-12, CB-13, CB-18, CB-28 all completed); CB-32 remains independently eligible.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2027-01-02] CB-27 — Verified-Distributor Retail Gating & Order Auto-Routing (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Enforced `distributor_profiles.verification_status = 'VERIFIED'` across retail marketplace listings, product-detail retail stock, and retail order creation when `REQUIRE_DISTRIBUTOR_VERIFICATION` is enabled (default true; unverified sellers rejected with `403`). Added the public safe `GET /api/v1/distributors/verified?lga=` directory (no phone/email/address fields) and read-only `POST /api/v1/orders/retail/route` (`CUSTOMER` only) returning verified covering distributors, FEFO-selected batches, transit assessments, and estimated NGN totals.
+- **Files Created / Modified:**
+  - `backend/src/distributors/distributor-verification.ts` (new — shared verification env resolver)
+  - `backend/src/distributors/distributors.util.ts` (new — public-safe verified distributor projection)
+  - `backend/src/distributors/verified-distributors.controller.ts` (new — public `GET /distributors/verified`)
+  - `backend/src/distributors/distributor-profile.schemas.ts` (modified — verified-list query schema)
+  - `backend/src/distributors/distributor-profiles.repository.ts` (modified — verified public directory query with LGA coverage filter)
+  - `backend/src/distributors/distributor-profiles.service.ts` (modified — `listVerified`, shared verification resolver)
+  - `backend/src/distributors/distributors.docs.ts` (modified — public-safe verified distributor schema)
+  - `backend/src/distributors/distributors.module.ts` (modified — registered verified controller)
+  - `backend/src/batches/batches.repository.ts`, `backend/src/batches/batches.service.ts` (modified — retail marketplace joins profiles and gates on VERIFIED distributor when enabled)
+  - `backend/src/products/products.repository.ts`, `backend/src/products/products.service.ts` (modified — product retail stock gates on VERIFIED distributor and excludes flagged batches)
+  - `backend/src/orders/retail-routing.util.ts` (new — pure retail route planner with FEFO, transit viability, NGN totals)
+  - `backend/src/orders/order.schemas.ts` (modified — route body schema)
+  - `backend/src/orders/orders.controller.ts` (modified — `POST /orders/retail/route` CUSTOMER-only endpoint)
+  - `backend/src/orders/orders.docs.ts` (modified — retail route request/response Swagger schemas)
+  - `backend/src/orders/orders.repository.ts` (modified — transactional distributor profile lookup + verified route candidates query)
+  - `backend/src/orders/orders.service.ts` (modified — retail seller VERIFIED gate + `routeRetail`)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/retail-gating.unit.test.ts` (new — retail gating, checkout rejection, safe directory mapping)
+  - `backend/test/retail-routing.unit.test.ts` (new — schema, FEFO split allocation, shortfall, unverified/transit exclusion)
+  - `backend/test/verified-distributors.integration.test.ts` (new — public endpoint, LGA validation, docs)
+  - `backend/test/orders.integration.test.ts` (modified — retail route HTTP tests)
+  - `backend/test/openapi.contract.test.ts` (modified — new public/authenticated operations)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun run openapi:export`: PASS
+  - `bun run typecheck`: PASS (112 files)
+  - `bun test`: PASS (293 pass, 0 fail, 3882 expect() calls across 39 files)
+  - `bun lint`: PASS (exit 0; pre-existing warnings only)
+  - `bun fmt`: PASS (0 files formatted, 171 unchanged on final run)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `GET /api/v1/distributors/verified` is public and projects only `userId`, `businessName`, `lga`, `coverageLgas`, `storageCapacity`; `lga` matches either the distributor's home LGA or `coverageLgas`.
+  - Retail route selection excludes unverified/uncovered distributors, flagged/expired stock, and batches whose remaining shelf life cannot survive transit (`transitWarning === 'EXCEEDS_SHELF_LIFE'`); output splits across distributors only after global FEFO allocation.
+  - Next eligible feature in queue order is **CB-28** (depends on CB-27, now completed); `CB-32` remains independently eligible.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2027-01-02] CB-25 — Multi-LGA Wholesale Filtering & FEFO Allocation Matcher (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Extended `GET /api/v1/batches/wholesale` with comma-separated `lgas`, `storageNeeds`, `minQuantity`, and `spoilageRisk` filters (with `storageNeeds`/`actualStorage` exposed on batch responses). Added a read-only `POST /api/v1/procurement/match` (`DISTRIBUTOR` only) that computes a multi-farmer FEFO allocation plan across active, non-expired, unflagged, VERIFIED-farmer batches, prioritizing transit-viable stock, same/covered LGAs, then `expires_at ASC`, and returns requested/allocated/shortfall quantities plus NGN totals using auto-markdown prices.
+- **Files Created / Modified:**
+  - `backend/src/batches/batch.schemas.ts` (modified — multi-LGA/storage/minQuantity/spoilageRisk query schemas)
+  - `backend/src/batches/batches.repository.ts` (modified — marketplace filter SQL + flagged exclusion)
+  - `backend/src/batches/batches.util.ts` (modified — batch response includes storage fields)
+  - `backend/src/batches/batches.service.ts` (modified — wholesale filter wiring + computed spoilage filtering)
+  - `backend/src/batches/batches.controller.ts` (modified — Swagger query docs)
+  - `backend/src/batches/batches.docs.ts` (modified — storageFields in batch schema)
+  - `backend/src/procurement/procurement.schemas.ts` (new)
+  - `backend/src/procurement/procurement.util.ts` (new)
+  - `backend/src/procurement/procurement.repository.ts` (new)
+  - `backend/src/procurement/procurement.service.ts` (new)
+  - `backend/src/procurement/procurement.controller.ts` (new)
+  - `backend/src/procurement/procurement.docs.ts` (new)
+  - `backend/src/procurement/procurement.module.ts` (new)
+  - `backend/src/app.module.ts` (modified — registered `ProcurementModule`)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/marketplace.unit.test.ts`, `backend/test/marketplace.integration.test.ts` (modified)
+  - `backend/test/procurement.unit.test.ts`, `backend/test/procurement.integration.test.ts` (new)
+  - `backend/test/openapi.contract.test.ts` (modified — new procurement operation)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run openapi:export`: PASS
+  - `bun run typecheck`: PASS (108 files)
+  - `bun test`: PASS (275 pass, 0 fail, 3551 expect() calls across 36 files)
+  - `bun lint`: PASS (exit 0; pre-existing warnings only)
+  - `bun fmt`: PASS (0 files formatted, 164 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `targetLgas` restricts candidate batches; when omitted it defaults to `distributor_profiles.coverage_lgas` + the distributor's home LGA. Transit assessment destination is the distributor's home LGA.
+  - Match eligibility requires farmer profile `verification_status = 'VERIFIED'`, active/non-suspended farmer, positive stock, future expiry, and unflagged batch. `maxUnitPrice` compares against `effectiveUnitPriceKobo` (after near-expiry markdown).
+  - Allocation entries expose both `quantity` and `allocatedQuantity` aliases for the allocated units.
+  - Next eligible feature in queue order is **CB-27** (deps CB-13, CB-20, CB-21, CB-23 all completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
+## [2027-01-02] CB-24 — Manual Cold-Chain Temperature Logs & Safe-Range Breach Alerts (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added nullable `safe_temp_min_c`/`safe_temp_max_c` product bounds and the `batch_temperature_logs` table (migration `0012_special_leech.sql`), manual temperature-log create/list endpoints with owner/ADMIN write gating and owner/order-participant/ADMIN read gating, server-side breach detection with `TEMP_BREACH_LOGGED` audit logging, and recent-breach spoilage-risk escalation wired into batch, retail-stock, and `/api/v1/alerts/expiring` responses (including `temperatureBreachCount` and `breachedBatches`).
+- **Files Created / Modified:**
+  - `backend/src/db/schema/products.ts` (modified — safe temp bounds)
+  - `backend/src/db/schema/batch-temperature-logs.ts` (new)
+  - `backend/src/db/schema/index.ts` (modified)
+  - `backend/drizzle/0012_special_leech.sql` (new migration)
+  - `backend/drizzle/meta/0012_snapshot.json` (new)
+  - `backend/drizzle/meta/_journal.json` (modified)
+  - `backend/src/batches/freshness.util.ts` (modified — breach escalation + 48h window helper)
+  - `backend/src/batches/temperature-log.schemas.ts` (new)
+  - `backend/src/batches/temperature-logs.util.ts` (new)
+  - `backend/src/batches/temperature-logs.repository.ts` (new)
+  - `backend/src/batches/temperature-logs.service.ts` (new)
+  - `backend/src/batches/temperature-logs.docs.ts` (new)
+  - `backend/src/batches/batches.controller.ts` (modified — temperature-log routes)
+  - `backend/src/batches/batches.module.ts` (modified)
+  - `backend/src/batches/batches.service.ts` (modified — recent breach counts)
+  - `backend/src/batches/batches.util.ts` (modified)
+  - `backend/src/products/products.service.ts`, `backend/src/products/products.util.ts`, `backend/src/products/products.module.ts` (modified)
+  - `backend/src/alerts/alerts.util.ts`, `backend/src/alerts/alerts.service.ts`, `backend/src/alerts/alerts.module.ts`, `backend/src/alerts/alerts.docs.ts` (modified)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/temperature-logs.unit.test.ts`, `backend/test/temperature-logs.integration.test.ts` (new)
+  - `backend/test/freshness.test.ts`, `backend/test/alerts.unit.test.ts`, `backend/test/alerts.integration.test.ts`, `backend/test/db-schema.test.ts`, `backend/test/openapi.contract.test.ts` (modified)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated `0012_special_leech.sql`)
+  - `bun run db:migrate` + `bun run db:seed`: PASS against disposable PostgreSQL on port 55439
+  - Live HTTP smoke (disposable PostgreSQL): owner logged 35°C breach -> `temperatureBreach: true`, safe 20°C -> `false`, list returned newest-first, and `audit_logs` contained `TEMP_BREACH_LOGGED`
+  - `bun check --no-script`: PASS (101 files)
+  - `bun test`: PASS (260 pass, 0 fail, 3324 expect() calls across 34 files)
+  - `bun lint`: PASS (exit 0; pre-existing warnings only)
+  - `bun fmt`: PASS (exit 0; final run formatted 0 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Recent breach window is fixed at 48h (`RECENT_TEMPERATURE_BREACH_WINDOW_HOURS`); 1 breach raises `spoilageRisk` one tier, 2+ raises two tiers (EXPIRED stays EXPIRED).
+  - Safe range resolution uses product `safeTempMinC`/`safeTempMaxC` when set, otherwise per-condition defaults (`CHILLED` 0–8, `COOL_ROOM` 10–15, `AMBIENT` 15–30).
+  - Next eligible feature in queue order is **CB-25** (deps CB-20, CB-22, CB-23 all completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-01] CB-31 — Media URL Standards, Accessibility Validation & Optional Local Upload (`completed`)
 
 - **Agent / Tool:** OpenCode

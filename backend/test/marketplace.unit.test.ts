@@ -53,11 +53,39 @@ describe('marketplace discovery query schema', () => {
     });
   });
 
+  test('parses multi-LGA, storage, minimum quantity and spoilage risk filters', () => {
+    expect(
+      listMarketplaceBatchesQuerySchema.parse({
+        lgas: 'Uyo, Ikot Ekpene , Uyo',
+        storageNeeds: 'CHILLED',
+        minQuantity: '12',
+        spoilageRisk: 'MEDIUM',
+      }),
+    ).toEqual({
+      lgas: ['Uyo', 'Ikot Ekpene'],
+      storageNeeds: 'CHILLED',
+      minQuantity: 12,
+      spoilageRisk: 'MEDIUM',
+    });
+    expect(listMarketplaceBatchesQuerySchema.parse({ minQuantity: '0' })).toEqual({
+      minQuantity: 0,
+    });
+  });
+
   test('rejects non-Akwa Ibom LGAs, invalid UUIDs, and non-boolean flags', () => {
     expect(() => listMarketplaceBatchesQuerySchema.parse({ lga: 'Lagos' })).toThrow();
     expect(() => listMarketplaceBatchesQuerySchema.parse({ productId: 'not-a-uuid' })).toThrow();
     expect(() => listMarketplaceBatchesQuerySchema.parse({ expiringSoon: 'maybe' })).toThrow();
     expect(() => listMarketplaceBatchesQuerySchema.parse({ heritage: '1' })).toThrow();
+  });
+
+  test('rejects invalid multi-LGA, storage, quantity and spoilage risk filters', () => {
+    expect(() => listMarketplaceBatchesQuerySchema.parse({ lgas: 'Uyo,Lagos' })).toThrow();
+    expect(() => listMarketplaceBatchesQuerySchema.parse({ lgas: '' })).toThrow();
+    expect(() => listMarketplaceBatchesQuerySchema.parse({ storageNeeds: 'FROZEN' })).toThrow();
+    expect(() => listMarketplaceBatchesQuerySchema.parse({ minQuantity: '-1' })).toThrow();
+    expect(() => listMarketplaceBatchesQuerySchema.parse({ minQuantity: '2.5' })).toThrow();
+    expect(() => listMarketplaceBatchesQuerySchema.parse({ spoilageRisk: 'SEVERE' })).toThrow();
   });
 });
 

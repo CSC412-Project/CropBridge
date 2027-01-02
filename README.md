@@ -12,7 +12,7 @@
 ## Repository Structure
 
 - `Agents.md` — Rules, domain specs, Bun `1.5.0` enforcement, and 1-feature-per-session workflow for AI coding tools.
-- `progress.md` — Backend feature roadmap (`CB-01`–`CB-16`) with `not started` / `working` / `blocked` / `completed` statuses.
+- `progress.md` — Backend feature roadmap (`CB-01`–`CB-34`) with `not started` / `working` / `blocked` / `completed` statuses.
 - `changelog.md` — Append-only session change log.
 - `prompt.md` — Copy-paste prompts to kick off any AI agent session.
 - `backend/` — NestJS + Bun `1.5.0` + PostgreSQL + Drizzle ORM + Better Auth + Zod API (`/api/v1/`, raw JSON).

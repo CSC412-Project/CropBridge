@@ -12,6 +12,8 @@ export interface AlertBatchRow {
   batch: Batch;
   productName: string;
   productLocalName: string | null;
+  /** Recent breached temperature logs for this batch (defaults to 0). */
+  temperatureBreachCount?: number;
 }
 
 /** Raw JSON alert item: batch freshness state plus product and stock context. */
@@ -26,14 +28,17 @@ export interface ExpiringAlertBatch extends BatchFreshness {
   quantityAvailable: number;
   harvestedAt: Date;
   expiresAt: Date;
+  temperatureBreachCount: number;
 }
 
 /** Raw JSON payload returned by `GET /api/v1/alerts/expiring`. */
 export interface ExpiringAlertsResponse {
   expiringSoonCount: number;
   expiredCount: number;
+  temperatureBreachCount: number;
   expiringSoon: ExpiringAlertBatch[];
   expired: ExpiringAlertBatch[];
+  breachedBatches: ExpiringAlertBatch[];
 }
 
 export interface ExpiringAlertsOptions {
@@ -46,6 +51,7 @@ export function toExpiringAlertBatch(
   row: AlertBatchRow,
   options: ExpiringAlertsOptions = {},
 ): ExpiringAlertBatch {
+  const temperatureBreachCount = row.temperatureBreachCount ?? 0;
   const freshness = computeBatchFreshness(
     {
       unitPriceKobo: row.batch.unitPriceKobo,
@@ -53,6 +59,7 @@ export function toExpiringAlertBatch(
       quantityAvailable: row.batch.quantityAvailable,
       storageNeeds: row.batch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
       actualStorage: row.batch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
+      temperatureBreachCount,
     },
     options.now,
     options.thresholds,
@@ -69,6 +76,7 @@ export function toExpiringAlertBatch(
     quantityAvailable: row.batch.quantityAvailable,
     harvestedAt: row.batch.harvestedAt,
     expiresAt: row.batch.expiresAt,
+    temperatureBreachCount,
     ...freshness,
   };
 }
@@ -86,6 +94,8 @@ export function buildExpiringAlerts(
   const thresholds = resolveFreshnessThresholds(options.thresholds);
   const expiringSoon: ExpiringAlertBatch[] = [];
   const expired: ExpiringAlertBatch[] = [];
+  const breachedBatches: ExpiringAlertBatch[] = [];
+  let temperatureBreachCount = 0;
 
   for (const row of rows) {
     if (row.batch.quantityAvailable <= 0) {
@@ -97,16 +107,23 @@ export function buildExpiringAlerts(
     } else if (alert.freshnessStatus === 'EXPIRED') {
       expired.push(alert);
     }
+    if (alert.temperatureBreachCount > 0) {
+      temperatureBreachCount += alert.temperatureBreachCount;
+      breachedBatches.push(alert);
+    }
   }
 
   expiringSoon.sort(compareExpiresAtAsc);
   expired.sort(compareExpiresAtDesc);
+  breachedBatches.sort(compareExpiresAtAsc);
 
   return {
     expiringSoonCount: expiringSoon.length,
     expiredCount: expired.length,
+    temperatureBreachCount,
     expiringSoon,
     expired,
+    breachedBatches,
   };
 }
 

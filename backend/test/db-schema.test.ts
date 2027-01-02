@@ -5,14 +5,18 @@ import { closeDatabase, createDatabase, resolveDatabaseUrl } from '../src/db';
 import {
   account,
   auditLogs,
+  batchTemperatureLogs,
   batches,
+  cartItems,
   farmerProfiles,
   orderItems,
   orders,
+  orderStatusEvents,
   paymentMethodEnum,
   orderStatusEnum,
   orderTypeEnum,
   products,
+  quotes,
   session,
   user,
   userRoleEnum,
@@ -51,6 +55,63 @@ describe('Drizzle schema tables', () => {
       'order_items',
       'farmer_profiles',
     ]);
+  });
+
+  test('batch temperature logs store manual readings with breach flags and FKs', () => {
+    const columns = getTableColumns(batchTemperatureLogs);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.batchId.columnType).toBe('PgUUID');
+    expect(columns.recordedBy.columnType).toBe('PgText');
+    expect(columns.recordedTempC.columnType).toBe('PgNumericNumber');
+    expect(columns.storageCondition.notNull).toBe(true);
+    expect(columns.temperatureBreach.notNull).toBe(true);
+    expect(columns.temperatureBreach.hasDefault).toBe(true);
+    expect(columns.note.notNull).toBe(false);
+    expect(hasTimezone(columns.recordedAt)).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
+
+    const config = getTableConfig(batchTemperatureLogs);
+    expect(config.name).toBe('batch_temperature_logs');
+    expect(config.foreignKeys).toHaveLength(2);
+    expect(config.checks.map((constraint) => constraint.name)).toEqual([
+      'batch_temperature_logs_storage_condition_valid',
+    ]);
+    expect(getTableConfig(products).name).toBe('products');
+    const productColumns = getTableColumns(products);
+    expect(productColumns.safeTempMinC.columnType).toBe('PgNumericNumber');
+    expect(productColumns.safeTempMinC.notNull).toBe(false);
+    expect(productColumns.safeTempMaxC.columnType).toBe('PgNumericNumber');
+    expect(productColumns.safeTempMaxC.notNull).toBe(false);
+  });
+
+  test('cart items persist one positive line per user and batch with FKs and unique index', () => {
+    const columns = getTableColumns(cartItems);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.id.hasDefault).toBe(true);
+    expect(columns.userId.columnType).toBe('PgText');
+    expect(columns.userId.notNull).toBe(true);
+    expect(columns.batchId.columnType).toBe('PgUUID');
+    expect(columns.batchId.notNull).toBe(true);
+    expect(columns.quantity.columnType).toBe('PgInteger');
+    expect(columns.quantity.notNull).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
+    expect(hasTimezone(columns.updatedAt)).toBe(true);
+
+    const config = getTableConfig(cartItems);
+    expect(config.name).toBe('cart_items');
+    expect(config.foreignKeys).toHaveLength(2);
+    expect(config.checks.map((constraint) => constraint.name)).toEqual([
+      'cart_items_quantity_positive',
+    ]);
+    expect(config.indexes.map((constraint) => constraint.config.name).sort()).toEqual([
+      'cart_items_batch_id_idx',
+      'cart_items_user_batch_unique',
+      'cart_items_user_id_idx',
+    ]);
+    const uniqueIndex = config.indexes.find(
+      (constraint) => constraint.config.name === 'cart_items_user_batch_unique',
+    );
+    expect(uniqueIndex?.config.unique).toBe(true);
   });
 
   test('farmer profiles track onboarding and verification with typed storage fields', () => {
@@ -125,6 +186,22 @@ describe('Drizzle schema tables', () => {
     expect(columns.defaultShelfLifeHours.notNull).toBe(true);
     expect(columns.createdAt.columnType).toBe('PgTimestamp');
     expect(hasTimezone(columns.createdAt)).toBe(true);
+
+    const productConfig = getTableConfig(products);
+    expect(productConfig.indexes.map((idx) => idx.config.name).sort()).toEqual([
+      'products_category_idx',
+      'products_is_heritage_idx',
+      'products_search_fts_idx',
+    ]);
+    const ftsIndex = productConfig.indexes.find(
+      (idx) => idx.config.name === 'products_search_fts_idx',
+    );
+    expect(ftsIndex?.config.method).toBe('gin');
+
+    const quotesConfig = getTableConfig(quotes);
+    expect(quotesConfig.indexes.map((idx) => idx.config.name)).toEqual([
+      'quotes_status_distributor_farmer_idx',
+    ]);
   });
 
   test('batches table has UUIDs, kobo pricing, timestamps, and self-referencing FK', () => {
@@ -149,6 +226,42 @@ describe('Drizzle schema tables', () => {
       'batches_expires_after_harvested',
       'batches_quantity_available_non_negative',
       'batches_unit_price_kobo_positive',
+    ]);
+    expect(config.indexes.map((idx) => idx.config.name).sort()).toEqual([
+      'batches_expires_at_idx',
+      'batches_expires_lga_product_owner_idx',
+      'batches_is_flagged_idx',
+      'batches_owner_id_idx',
+      'batches_product_id_idx',
+      'batches_source_batch_id_idx',
+    ]);
+  });
+
+  test('order status events store append-only timeline rows with FKs and indexes', () => {
+    const columns = getTableColumns(orderStatusEvents);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.id.hasDefault).toBe(true);
+    expect(columns.orderId.columnType).toBe('PgUUID');
+    expect(columns.orderId.notNull).toBe(true);
+    expect(columns.fromStatus.columnType).toBe('PgEnumColumn');
+    expect(columns.fromStatus.notNull).toBe(false);
+    expect(columns.toStatus.columnType).toBe('PgEnumColumn');
+    expect(columns.toStatus.notNull).toBe(true);
+    expect(columns.actorId.columnType).toBe('PgText');
+    expect(columns.actorId.notNull).toBe(true);
+    expect(columns.actorRole.columnType).toBe('PgEnumColumn');
+    expect(columns.actorRole.notNull).toBe(true);
+    expect(columns.note.columnType).toBe('PgText');
+    expect(columns.note.notNull).toBe(false);
+    expect(columns.createdAt.notNull).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
+
+    const config = getTableConfig(orderStatusEvents);
+    expect(config.name).toBe('order_status_events');
+    expect(config.foreignKeys).toHaveLength(2);
+    expect(config.indexes.map((constraint) => constraint.config.name).sort()).toEqual([
+      'order_status_events_actor_id_idx',
+      'order_status_events_order_created_idx',
     ]);
   });
 
@@ -175,6 +288,12 @@ describe('Drizzle schema tables', () => {
     expect(orderConfig.checks.map((constraint) => constraint.name).sort()).toEqual([
       'orders_currency_ngn',
       'orders_total_amount_kobo_non_negative',
+    ]);
+    expect(orderConfig.indexes.map((idx) => idx.config.name).sort()).toEqual([
+      'orders_buyer_id_idx',
+      'orders_buyer_seller_status_type_created_idx',
+      'orders_seller_id_idx',
+      'orders_status_idx',
     ]);
 
     const itemColumns = getTableColumns(orderItems);

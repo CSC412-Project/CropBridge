@@ -1,12 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, gt, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../db/database.service';
-import { batches, products, user, type Batch, type NewBatch, type UserRole } from '../db/schema';
+import {
+  batches,
+  distributorProfiles,
+  products,
+  user,
+  type Batch,
+  type NewBatch,
+  type UserRole,
+} from '../db/schema';
 import type { MarketplaceBatchRow, TraceabilityRow } from './batches.util';
 
 export interface MarketplaceBatchFilters {
   productId?: string;
   lga?: string;
+  lgas?: readonly string[];
+  storageNeeds?: 'AMBIENT' | 'COOL_ROOM' | 'CHILLED';
+  minQuantity?: number;
   heritage?: boolean;
 }
 
@@ -56,18 +67,33 @@ export class BatchesRepository {
     ownerRole: Extract<UserRole, 'FARMER' | 'DISTRIBUTOR'>,
     filters: MarketplaceBatchFilters,
     now: Date,
+    requireVerifiedDistributor = false,
   ): Promise<MarketplaceBatchRow[]> {
     const conditions: SQL[] = [
       eq(user.role, ownerRole),
       gt(batches.quantityAvailable, 0),
       gt(batches.expiresAt, now),
+      sql`coalesce(${batches.isFlagged}, false) = false`,
     ];
+    if (ownerRole === 'DISTRIBUTOR' && requireVerifiedDistributor) {
+      conditions.push(eq(user.isSuspended, false));
+      conditions.push(eq(distributorProfiles.verificationStatus, 'VERIFIED'));
+    }
 
     if (filters.productId !== undefined) {
       conditions.push(eq(batches.productId, filters.productId));
     }
     if (filters.lga !== undefined) {
       conditions.push(eq(batches.lga, filters.lga));
+    }
+    if (filters.lgas !== undefined && filters.lgas.length > 0) {
+      conditions.push(inArray(batches.lga, [...filters.lgas]));
+    }
+    if (filters.storageNeeds !== undefined) {
+      conditions.push(eq(batches.storageNeeds, filters.storageNeeds));
+    }
+    if (filters.minQuantity !== undefined) {
+      conditions.push(gte(batches.quantityAvailable, filters.minQuantity));
     }
     if (filters.heritage !== undefined) {
       conditions.push(eq(products.isHeritage, filters.heritage));
@@ -77,6 +103,7 @@ export class BatchesRepository {
       .select({ batch: batches, ownerName: user.name, product: products })
       .from(batches)
       .innerJoin(user, eq(batches.ownerId, user.id))
+      .leftJoin(distributorProfiles, eq(distributorProfiles.userId, user.id))
       .innerJoin(products, eq(batches.productId, products.id))
       .where(and(...conditions))
       .orderBy(asc(batches.expiresAt), asc(batches.createdAt), asc(batches.id));

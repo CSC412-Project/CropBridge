@@ -85,6 +85,34 @@
       "when": 1798833942022,
       "tag": "0011_romantic_dakota_north",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798872543833,
+      "tag": "0012_special_leech",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798874056028,
+      "tag": "0013_fixed_zarda",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798874435523,
+      "tag": "0014_fair_the_hand",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798874764687,
+      "tag": "0015_spotty_magik",
+      "breakpoints": true
     }
   ]
 }
