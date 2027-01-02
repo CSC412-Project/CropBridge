@@ -22,6 +22,16 @@ const alertBatchSchema = {
     effectiveUnitPrice: { type: 'number', example: 2000 },
     currency: { type: 'string', enum: ['NGN'], example: 'NGN' },
     isBuyable: { type: 'boolean', example: true },
+    freshnessScore: { type: 'number', example: 88 },
+    spoilageRisk: {
+      type: 'string',
+      enum: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL', 'EXPIRED'],
+    },
+    dispatchPriority: {
+      type: 'string',
+      enum: ['NORMAL', 'PRIORITY', 'URGENT', 'DO_NOT_DISPATCH'],
+    },
+    temperatureBreachCount: { type: 'integer', example: 1 },
   },
   required: [
     'id',
@@ -43,6 +53,10 @@ const alertBatchSchema = {
     'effectiveUnitPrice',
     'currency',
     'isBuyable',
+    'freshnessScore',
+    'spoilageRisk',
+    'dispatchPriority',
+    'temperatureBreachCount',
   ],
 };
 
@@ -51,8 +65,17 @@ export const expiringAlertsSchema = {
   properties: {
     expiringSoonCount: { type: 'integer', example: 1 },
     expiredCount: { type: 'integer', example: 1 },
+    temperatureBreachCount: { type: 'integer', example: 1 },
     expiringSoon: { type: 'array', items: alertBatchSchema },
     expired: { type: 'array', items: alertBatchSchema },
+    breachedBatches: { type: 'array', items: alertBatchSchema },
   },
-  required: ['expiringSoonCount', 'expiredCount', 'expiringSoon', 'expired'],
+  required: [
+    'expiringSoonCount',
+    'expiredCount',
+    'temperatureBreachCount',
+    'expiringSoon',
+    'expired',
+    'breachedBatches',
+  ],
 };

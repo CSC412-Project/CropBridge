@@ -1,6 +1,7 @@
 export * from './auth';
 export * from './audit-logs';
 export * from './batches';
+export * from './batch-temperature-logs';
 export * from './orders';
 export * from './products';
 export * from './quotes';

@@ -5,8 +5,10 @@ import {
   computeDiscountPercent,
   computeEffectiveUnitPriceKobo,
   computeHoursLeft,
+  escalateSpoilageRisk,
   getFreshnessStatus,
   resolveFreshnessThresholds,
+  resolveRecentBreachWindowStart,
 } from '../src/batches/freshness.util';
 
 const NOW = new Date('2026-12-21T12:00:00.000Z');
@@ -273,5 +275,42 @@ describe('computeBatchFreshness', () => {
     expect(() => resolveFreshnessThresholds({ expiringDiscountPercent: 12.5 })).toThrow(
       /expiringDiscountPercent/,
     );
+  });
+});
+
+describe('temperature breach spoilage escalation', () => {
+  test('escalates risk by one tier per breach up to two tiers, preserving EXPIRED', () => {
+    expect(escalateSpoilageRisk('LOW', 0)).toBe('LOW');
+    expect(escalateSpoilageRisk('LOW', 1)).toBe('MEDIUM');
+    expect(escalateSpoilageRisk('LOW', 2)).toBe('HIGH');
+    expect(escalateSpoilageRisk('LOW', 5)).toBe('HIGH');
+    expect(escalateSpoilageRisk('HIGH', 1)).toBe('CRITICAL');
+    expect(escalateSpoilageRisk('CRITICAL', 3)).toBe('CRITICAL');
+    expect(escalateSpoilageRisk('EXPIRED', 2)).toBe('EXPIRED');
+  });
+
+  test('computeBatchFreshness applies recent breach escalation to spoilageRisk and dispatchPriority', () => {
+    const freshClean = computeBatchFreshness(batchInput(), NOW);
+    expect(freshClean.spoilageRisk).toBe('LOW');
+    expect(freshClean.dispatchPriority).toBe('NORMAL');
+
+    const oneBreach = computeBatchFreshness({ ...batchInput(), temperatureBreachCount: 1 }, NOW);
+    expect(oneBreach.spoilageRisk).toBe('MEDIUM');
+    expect(oneBreach.dispatchPriority).toBe('PRIORITY');
+
+    const twoBreaches = computeBatchFreshness({ ...batchInput(), temperatureBreachCount: 2 }, NOW);
+    expect(twoBreaches.spoilageRisk).toBe('HIGH');
+    expect(twoBreaches.dispatchPriority).toBe('URGENT');
+
+    const expiringBreach = computeBatchFreshness(
+      { ...batchInput({ expiresAt: expiresInHours(12) }), temperatureBreachCount: 2 },
+      NOW,
+    );
+    expect(expiringBreach.spoilageRisk).toBe('CRITICAL');
+    expect(expiringBreach.dispatchPriority).toBe('DO_NOT_DISPATCH');
+  });
+
+  test('recent breach window starts 48 hours before now', () => {
+    expect(resolveRecentBreachWindowStart(NOW)).toEqual(new Date(NOW.getTime() - 48 * HOUR_MS));
   });
 });

@@ -5,7 +5,7 @@
 **Stack:** NestJS + Bun `1.5.0` + PostgreSQL + Drizzle ORM + Better Auth + Zod + `/api/v1/` (raw JSON)
 **Scope:** Akwa Ibom State (31 LGAs only) | Currency: `NGN` | Frontend is out of scope for agents.
 **CI/CD:** GitHub Actions already completed (do not recreate).
-**Last Updated:** 2027-01-01
+**Last Updated:** 2027-01-02
 
 ---
 
@@ -22,10 +22,10 @@ Only use these exact four state values:
 
 | State | Count |
 | :--- | :---: |
-| `completed` | 20 |
+| `completed` | 27 |
 | `working` | 0 |
 | `blocked` | 0 |
-| `not started` | 15 |
+| `not started` | 7 |
 | **Total** | **34** |
 
 *(Update the counts above whenever you change a feature status.)*
@@ -128,7 +128,7 @@ Phases 0–5 (`CB-01`–`CB-16`) are **`completed`**. Phases 6–10 (`CB-17`–`
   - `bun test`: PASS (240 pass, 0 fail)
 - **Notes / Gotchas / Blockers for Next Session:**
   - CB-25 (`Multi-LGA Wholesale Filtering & FEFO Allocation Matcher`) depends on CB-23; CB-27 (`Verified-Distributor Retail Gating`) also depends on CB-23. |
-| `CB-24` | **Manual Cold-Chain Temperature Logs & Safe-Range Breach Alerts** | `CB-18`, `CB-22` | `not started` | Add nullable `safe_temp_min_c` & `safe_temp_max_c` numeric columns on `products` (fallback defaults when null: `CHILLED` 0–8°C, `COOL_ROOM` 10–15°C, `AMBIENT` 15–30°C). Create `batch_temperature_logs` table (`id` UUID, `batch_id` FK -> `batches.id`, `recorded_by` FK -> `user.id`, `recorded_temp_c` numeric, `storage_condition`, `temperature_breach` `boolean`, `note` nullable, `recorded_at` `timestamptz`, `created_at`). Generate/apply migration. Endpoints: `POST /api/v1/batches/:id/temperature-logs` (batch owner or `ADMIN` only; computes `temperatureBreach` server-side and logs `TEMP_BREACH_LOGGED` in `audit_logs` on breach) and `GET /api/v1/batches/:id/temperature-logs` (batch owner, order participant, or `ADMIN`). Factor recent temperature breaches into `spoilageRisk` escalation and include `temperatureBreachCount` / breached batches inside `GET /api/v1/alerts/expiring`. Tests pass. | Manual cold-chain logging only — NO IoT hardware/MQTT brokers. |
+| `CB-24` | **Manual Cold-Chain Temperature Logs & Safe-Range Breach Alerts** | `CB-18`, `CB-22` | `completed` | Add nullable `safe_temp_min_c` & `safe_temp_max_c` numeric columns on `products` (fallback defaults when null: `CHILLED` 0–8°C, `COOL_ROOM` 10–15°C, `AMBIENT` 15–30°C). Create `batch_temperature_logs` table (`id` UUID, `batch_id` FK -> `batches.id`, `recorded_by` FK -> `user.id`, `recorded_temp_c` numeric, `storage_condition`, `temperature_breach` `boolean`, `note` nullable, `recorded_at` `timestamptz`, `created_at`). Generate/apply migration. Endpoints: `POST /api/v1/batches/:id/temperature-logs` (batch owner or `ADMIN` only; computes `temperatureBreach` server-side and logs `TEMP_BREACH_LOGGED` in `audit_logs` on breach) and `GET /api/v1/batches/:id/temperature-logs` (batch owner, order participant, or `ADMIN`). Factor recent temperature breaches into `spoilageRisk` escalation and include `temperatureBreachCount` / breached batches inside `GET /api/v1/alerts/expiring`. Tests pass. | Implemented with migration `0012_special_leech.sql` (applied to disposable PostgreSQL). 48h recent-breach window escalates spoilage risk (1 breach +1 tier, 2+ +2 tiers); manual cold-chain logging only — NO IoT hardware/MQTT brokers. |
 
 ### Phase 8: Procurement Matching, Quotes, Cart & Verified Fulfilment *(Members 3 & 4)*
 

@@ -28,6 +28,50 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-24 — Manual Cold-Chain Temperature Logs & Safe-Range Breach Alerts (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Added nullable `safe_temp_min_c`/`safe_temp_max_c` product bounds and the `batch_temperature_logs` table (migration `0012_special_leech.sql`), manual temperature-log create/list endpoints with owner/ADMIN write gating and owner/order-participant/ADMIN read gating, server-side breach detection with `TEMP_BREACH_LOGGED` audit logging, and recent-breach spoilage-risk escalation wired into batch, retail-stock, and `/api/v1/alerts/expiring` responses (including `temperatureBreachCount` and `breachedBatches`).
+- **Files Created / Modified:**
+  - `backend/src/db/schema/products.ts` (modified — safe temp bounds)
+  - `backend/src/db/schema/batch-temperature-logs.ts` (new)
+  - `backend/src/db/schema/index.ts` (modified)
+  - `backend/drizzle/0012_special_leech.sql` (new migration)
+  - `backend/drizzle/meta/0012_snapshot.json` (new)
+  - `backend/drizzle/meta/_journal.json` (modified)
+  - `backend/src/batches/freshness.util.ts` (modified — breach escalation + 48h window helper)
+  - `backend/src/batches/temperature-log.schemas.ts` (new)
+  - `backend/src/batches/temperature-logs.util.ts` (new)
+  - `backend/src/batches/temperature-logs.repository.ts` (new)
+  - `backend/src/batches/temperature-logs.service.ts` (new)
+  - `backend/src/batches/temperature-logs.docs.ts` (new)
+  - `backend/src/batches/batches.controller.ts` (modified — temperature-log routes)
+  - `backend/src/batches/batches.module.ts` (modified)
+  - `backend/src/batches/batches.service.ts` (modified — recent breach counts)
+  - `backend/src/batches/batches.util.ts` (modified)
+  - `backend/src/products/products.service.ts`, `backend/src/products/products.util.ts`, `backend/src/products/products.module.ts` (modified)
+  - `backend/src/alerts/alerts.util.ts`, `backend/src/alerts/alerts.service.ts`, `backend/src/alerts/alerts.module.ts`, `backend/src/alerts/alerts.docs.ts` (modified)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/temperature-logs.unit.test.ts`, `backend/test/temperature-logs.integration.test.ts` (new)
+  - `backend/test/freshness.test.ts`, `backend/test/alerts.unit.test.ts`, `backend/test/alerts.integration.test.ts`, `backend/test/db-schema.test.ts`, `backend/test/openapi.contract.test.ts` (modified)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:generate`: PASS (generated `0012_special_leech.sql`)
+  - `bun run db:migrate` + `bun run db:seed`: PASS against disposable PostgreSQL on port 55439
+  - Live HTTP smoke (disposable PostgreSQL): owner logged 35°C breach -> `temperatureBreach: true`, safe 20°C -> `false`, list returned newest-first, and `audit_logs` contained `TEMP_BREACH_LOGGED`
+  - `bun check --no-script`: PASS (101 files)
+  - `bun test`: PASS (260 pass, 0 fail, 3324 expect() calls across 34 files)
+  - `bun lint`: PASS (exit 0; pre-existing warnings only)
+  - `bun fmt`: PASS (exit 0; final run formatted 0 files)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - Recent breach window is fixed at 48h (`RECENT_TEMPERATURE_BREACH_WINDOW_HOURS`); 1 breach raises `spoilageRisk` one tier, 2+ raises two tiers (EXPIRED stays EXPIRED).
+  - Safe range resolution uses product `safeTempMinC`/`safeTempMaxC` when set, otherwise per-condition defaults (`CHILLED` 0–8, `COOL_ROOM` 10–15, `AMBIENT` 15–30).
+  - Next eligible feature in queue order is **CB-25** (deps CB-20, CB-22, CB-23 all completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-01] CB-31 — Media URL Standards, Accessibility Validation & Optional Local Upload (`completed`)
 
 - **Agent / Tool:** OpenCode

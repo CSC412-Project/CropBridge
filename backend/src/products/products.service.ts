@@ -1,5 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { resolveFreshnessThresholds } from '../batches/freshness.util';
+import {
+  resolveFreshnessThresholds,
+  resolveRecentBreachWindowStart,
+} from '../batches/freshness.util';
+import { TemperatureLogsRepository } from '../batches/temperature-logs.repository';
 import type { ListProductsQuery, ProductDetailQuery } from './product.schemas';
 import { ProductsRepository } from './products.repository';
 import {
@@ -11,7 +15,10 @@ import {
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly productsRepository: ProductsRepository = new ProductsRepository()) {}
+  constructor(
+    private readonly productsRepository: ProductsRepository = new ProductsRepository(),
+    private readonly temperatureLogsRepository: TemperatureLogsRepository = new TemperatureLogsRepository(),
+  ) {}
 
   /** List products with optional heritage, category, and text search filters. */
   async list(query: ListProductsQuery): Promise<ProductResponse[]> {
@@ -33,7 +40,17 @@ export class ProductsService {
     const now = new Date();
     const retailRows = await this.productsRepository.findBuyableRetailStock(id, query.lga, now);
     const thresholds = resolveFreshnessThresholds();
-    const retailStock = retailRows.map((row) => toRetailBatchResponse(row, { now, thresholds }));
+    const breachCounts = await this.temperatureLogsRepository.findRecentBreachCountsByBatchIds(
+      retailRows.map((row) => row.batch.id),
+      resolveRecentBreachWindowStart(now),
+    );
+    const retailStock = retailRows.map((row) =>
+      toRetailBatchResponse(row, {
+        now,
+        thresholds,
+        temperatureBreachCount: breachCounts.get(row.batch.id) ?? 0,
+      }),
+    );
 
     return {
       ...toProductResponse(product),

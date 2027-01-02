@@ -30,8 +30,9 @@ import {
 } from './batches.util';
 import { AuditService } from '../audit/audit.service';
 import type { UserRole } from '../db/schema';
-import { resolveFreshnessThresholds } from './freshness.util';
+import { resolveFreshnessThresholds, resolveRecentBreachWindowStart } from './freshness.util';
 import { FarmerProfilesService } from '../farmers/farmer-profiles.service';
+import { TemperatureLogsRepository } from './temperature-logs.repository';
 
 @Injectable()
 export class BatchesService {
@@ -40,7 +41,18 @@ export class BatchesService {
     private readonly productsRepository: ProductsRepository = new ProductsRepository(),
     private readonly auditService: AuditService = new AuditService(),
     private readonly farmerProfilesService: FarmerProfilesService = new FarmerProfilesService(),
+    private readonly temperatureLogsRepository: TemperatureLogsRepository = new TemperatureLogsRepository(),
   ) {}
+
+  private async getRecentBreachCounts(
+    batchIds: readonly string[],
+    now: Date,
+  ): Promise<Map<string, number>> {
+    return this.temperatureLogsRepository.findRecentBreachCountsByBatchIds(
+      batchIds,
+      resolveRecentBreachWindowStart(now),
+    );
+  }
 
   /** Create a farmer-owned batch, defaulting expiry from the product shelf life. */
   async create(
@@ -106,7 +118,12 @@ export class BatchesService {
   /** List all batches owned by the current user, including expired history. */
   async listMine(ownerId: string): Promise<BatchResponse[]> {
     const rows = await this.batchesRepository.findByOwnerId(ownerId);
-    return mapBatchResponses(rows);
+    const now = new Date();
+    const breachCounts = await this.getRecentBreachCounts(
+      rows.map((row) => row.id),
+      now,
+    );
+    return mapBatchResponses(rows, now, breachCounts);
   }
 
   /** Browse buyable farmer-owned wholesale stock in FEFO order (DISTRIBUTOR view). */
@@ -142,8 +159,18 @@ export class BatchesService {
       now,
     );
 
+    const breachCounts = await this.getRecentBreachCounts(
+      rows.map((row) => row.batch.id),
+      now,
+    );
+
     const listings = rows.map((row) => {
-      const base = toMarketplaceBatchResponse(row, { now, thresholds });
+      const temperatureBreachCount = breachCounts.get(row.batch.id) ?? 0;
+      const base = toMarketplaceBatchResponse(row, {
+        now,
+        thresholds,
+        temperatureBreachCount,
+      });
       if (query.destinationLga) {
         const ownerLga = row.batch.lga;
         // Re-compute freshness hoursLeft from the batch row
@@ -154,6 +181,7 @@ export class BatchesService {
             quantityAvailable: row.batch.quantityAvailable,
             storageNeeds: row.batch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
             actualStorage: row.batch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
+            temperatureBreachCount,
           },
           now,
           thresholds,
@@ -196,7 +224,11 @@ export class BatchesService {
     const now = new Date();
     const thresholds = resolveFreshnessThresholds();
     const dbRows = await this.batchesRepository.findByOwnerId(ownerId);
-    const baseResponses = mapBatchResponses(dbRows, now);
+    const breachCounts = await this.getRecentBreachCounts(
+      dbRows.map((row) => row.id),
+      now,
+    );
+    const baseResponses = mapBatchResponses(dbRows, now, breachCounts);
 
     // Re-compute freshness per batch using the original DB rows (which have
     // storageNeeds/actualStorage) so computeBatchFreshness type-checks.
@@ -209,6 +241,7 @@ export class BatchesService {
           quantityAvailable: dbBatch.quantityAvailable,
           storageNeeds: dbBatch.storageNeeds as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM',
           actualStorage: dbBatch.actualStorage as 'AMBIENT' | 'CHILLED' | 'COOL_ROOM' | null,
+          temperatureBreachCount: breachCounts.get(dbBatch.id) ?? 0,
         },
         now,
         thresholds,
@@ -222,6 +255,8 @@ export class BatchesService {
         ...response,
         hoursLeft: freshness.hoursLeft,
         freshnessStatus: freshness.freshnessStatus,
+        freshnessScore: freshness.freshnessScore,
+        spoilageRisk: freshness.spoilageRisk,
         dispatchPriority: freshness.dispatchPriority,
         transitAssessment: assessment,
       } as MarketplaceBatchResponse & { transitAssessment: TransitAssessment };
@@ -303,7 +338,12 @@ export class BatchesService {
       throw new NotFoundException('Batch not found');
     }
 
-    return toBatchResponse(batch);
+    const now = new Date();
+    const breachCounts = await this.getRecentBreachCounts([batch.id], now);
+    return toBatchResponse(batch, {
+      now,
+      temperatureBreachCount: breachCounts.get(batch.id) ?? 0,
+    });
   }
 
   /** Update price and/or quantity on an owned batch. Shelf-life timestamps stay immutable. */
@@ -354,6 +394,10 @@ export class BatchesService {
       },
     });
 
-    return toBatchResponse(updated, { now });
+    const breachCounts = await this.getRecentBreachCounts([updated.id], now);
+    return toBatchResponse(updated, {
+      now,
+      temperatureBreachCount: breachCounts.get(updated.id) ?? 0,
+    });
   }
 }

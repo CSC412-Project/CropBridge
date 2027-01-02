@@ -5,6 +5,7 @@ import { closeDatabase, createDatabase, resolveDatabaseUrl } from '../src/db';
 import {
   account,
   auditLogs,
+  batchTemperatureLogs,
   batches,
   farmerProfiles,
   orderItems,
@@ -51,6 +52,33 @@ describe('Drizzle schema tables', () => {
       'order_items',
       'farmer_profiles',
     ]);
+  });
+
+  test('batch temperature logs store manual readings with breach flags and FKs', () => {
+    const columns = getTableColumns(batchTemperatureLogs);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.batchId.columnType).toBe('PgUUID');
+    expect(columns.recordedBy.columnType).toBe('PgText');
+    expect(columns.recordedTempC.columnType).toBe('PgNumericNumber');
+    expect(columns.storageCondition.notNull).toBe(true);
+    expect(columns.temperatureBreach.notNull).toBe(true);
+    expect(columns.temperatureBreach.hasDefault).toBe(true);
+    expect(columns.note.notNull).toBe(false);
+    expect(hasTimezone(columns.recordedAt)).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
+
+    const config = getTableConfig(batchTemperatureLogs);
+    expect(config.name).toBe('batch_temperature_logs');
+    expect(config.foreignKeys).toHaveLength(2);
+    expect(config.checks.map((constraint) => constraint.name)).toEqual([
+      'batch_temperature_logs_storage_condition_valid',
+    ]);
+    expect(getTableConfig(products).name).toBe('products');
+    const productColumns = getTableColumns(products);
+    expect(productColumns.safeTempMinC.columnType).toBe('PgNumericNumber');
+    expect(productColumns.safeTempMinC.notNull).toBe(false);
+    expect(productColumns.safeTempMaxC.columnType).toBe('PgNumericNumber');
+    expect(productColumns.safeTempMaxC.notNull).toBe(false);
   });
 
   test('farmer profiles track onboarding and verification with typed storage fields', () => {
