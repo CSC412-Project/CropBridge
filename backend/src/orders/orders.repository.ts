@@ -6,14 +6,17 @@ import {
   distributorProfiles,
   orderItems,
   orders,
+  orderStatusEvents,
   user,
   type Batch,
   type NewBatch,
   type NewOrder,
   type NewOrderItem,
+  type NewOrderStatusEvent,
   type Order,
   type OrderItem,
   type OrderStatus,
+  type OrderStatusEvent,
   type UserRole,
 } from '../db/schema';
 import type { ListOrdersQuery } from './order.schemas';
@@ -54,6 +57,7 @@ export interface OrdersTransactionScope {
   restoreBatchQuantity(batchId: string, quantity: number, updatedAt: Date): Promise<void>;
   insertOrder(values: NewOrder): Promise<Order | undefined>;
   insertOrderItems(values: readonly NewOrderItem[]): Promise<OrderItem[]>;
+  insertOrderStatusEvent(values: NewOrderStatusEvent): Promise<OrderStatusEvent | undefined>;
   insertBatches(values: readonly NewBatch[]): Promise<void>;
   updateOrderStatusIfCurrent(input: UpdateOrderStatusInput): Promise<Order | undefined>;
 }
@@ -163,6 +167,11 @@ export class OrdersRepository {
             .returning();
         },
 
+        async insertOrderStatusEvent(values) {
+          const [event] = await tx.insert(orderStatusEvents).values(values).returning();
+          return event;
+        },
+
         async insertBatches(values) {
           if (values.length === 0) {
             return;
@@ -224,6 +233,23 @@ export class OrdersRepository {
       .from(orderItems)
       .where(eq(orderItems.orderId, orderId))
       .orderBy(asc(orderItems.id));
+  }
+
+  async findUserById(userId: string): Promise<OrderActorIdentity | undefined> {
+    const [actor] = await this.database.db
+      .select({ id: user.id, role: user.role, lga: user.lga })
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+    return actor;
+  }
+
+  async findOrderStatusEventsByOrderId(orderId: string): Promise<OrderStatusEvent[]> {
+    return this.database.db
+      .select()
+      .from(orderStatusEvents)
+      .where(eq(orderStatusEvents.orderId, orderId))
+      .orderBy(asc(orderStatusEvents.createdAt), asc(orderStatusEvents.id));
   }
 
   /**

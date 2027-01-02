@@ -28,6 +28,36 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-29 — Order Tracking Timeline (`order_status_events`) (`completed`)
+
+- **Agent / Tool:** Gemini Helium
+- **Bun Version:** `1.5.0`
+- **Summary:** Resumed and finished `CB-29`: verified the `order_status_events` schema and migration `0014_fair_the_hand.sql` against a disposable PostgreSQL instance, order creation (`PENDING`) and status-transition event recording (with optional trimmed `note` and matching `audit_logs` metadata) across wholesale/retail/cart flows, and `GET /api/v1/orders/:id/tracking` (buyer/seller/`ADMIN` only, returning status, delivery LGA, estimated transit hours, and chronological events). Fixed two test fixture bugs, re-exported `backend/openapi.json`, formatted files, and re-verified all checks green.
+- **Files Created / Modified:**
+  - `backend/drizzle/0014_fair_the_hand.sql` (new migration)
+  - `backend/drizzle/meta/0014_snapshot.json`, `backend/drizzle/meta/_journal.json` (new/updated)
+  - `backend/src/db/schema/orders.ts` (modified)
+  - `backend/src/common/transit-matrix.ts` (modified)
+  - `backend/src/cart/cart.repository.ts`, `backend/src/cart/cart.service.ts` (modified)
+  - `backend/src/orders/order.schemas.ts`, `backend/src/orders/orders.controller.ts`, `backend/src/orders/orders.docs.ts`, `backend/src/orders/orders.repository.ts`, `backend/src/orders/orders.service.ts`, `backend/src/orders/orders.util.ts` (modified)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/order-tracking.unit.test.ts` (new; fixed retail batch owner fixture)
+  - `backend/test/orders.integration.test.ts` (modified; fixed actor role in timeline note test)
+  - `backend/test/order-queries.integration.test.ts`, `backend/test/db-schema.test.ts`, `backend/test/openapi.contract.test.ts`, `backend/test/retail-gating.unit.test.ts` (modified)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun --version`: PASS (`1.5.0`)
+  - `bun run db:migrate`: PASS (applied `0014_fair_the_hand.sql` on disposable PostgreSQL port 55442)
+  - `bun run openapi:export`: PASS
+  - `bun run typecheck`: PASS (`No type errors in 120 files`)
+  - `bun test`: PASS (319 pass, 0 fail, 5469 expect() calls across 42 files; re-run after `bun fmt`)
+  - `bun lint`: PASS (0 errors, 12 pre-existing warnings)
+  - `bun fmt`: PASS (formatted 5 files, 179 unchanged)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `CB-29` is complete; next eligible features are `CB-32` (`Explicit DB Composite Indexes, Full-Text Search & Unified GET /api/v1/search`, deps `CB-22`, `CB-30` completed) and `CB-33` (`Expanded Idempotent Seed Data`, deps `CB-21`, `CB-24`, `CB-26`, `CB-29`, `CB-30` all completed).
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-02] CB-28 — Persistent Server-Side Retail Cart API (`/api/v1/cart`) (`completed`)
 
 - **Agent / Tool:** OpenCode

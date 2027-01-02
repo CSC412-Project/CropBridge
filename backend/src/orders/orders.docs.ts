@@ -284,7 +284,67 @@ export const updateOrderStatusBodySchema = {
       enum: ['CONFIRMED', 'DELIVERED', 'CANCELLED'],
       example: 'DELIVERED',
     },
+    note: {
+      type: 'string',
+      maxLength: 500,
+      description: 'Optional timeline note recorded with the status transition',
+      example: 'Handed to distributor at Uyo depot',
+    },
   },
   required: ['status'],
   additionalProperties: false,
+};
+
+const orderTrackingEventSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string', format: 'uuid' },
+    orderId: { type: 'string', format: 'uuid' },
+    fromStatus: {
+      type: 'string',
+      enum: ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED'],
+      nullable: true,
+      example: null,
+    },
+    toStatus: {
+      type: 'string',
+      enum: ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED'],
+      example: 'PENDING',
+    },
+    actorId: { type: 'string', example: 'seed-user-distributor-eket' },
+    actorRole: {
+      type: 'string',
+      enum: ['FARMER', 'DISTRIBUTOR', 'CUSTOMER', 'ADMIN'],
+      example: 'DISTRIBUTOR',
+    },
+    note: { type: 'string', nullable: true, example: null },
+    createdAt: { type: 'string', format: 'date-time' },
+  },
+  required: [
+    'id',
+    'orderId',
+    'fromStatus',
+    'toStatus',
+    'actorId',
+    'actorRole',
+    'note',
+    'createdAt',
+  ],
+};
+
+export const orderTrackingResponseSchema = {
+  type: 'object',
+  properties: {
+    orderId: { type: 'string', format: 'uuid' },
+    orderType: { type: 'string', enum: ['WHOLESALE', 'RETAIL'], example: 'WHOLESALE' },
+    status: {
+      type: 'string',
+      enum: ['PENDING', 'CONFIRMED', 'DELIVERED', 'CANCELLED'],
+      example: 'CONFIRMED',
+    },
+    deliveryLga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Eket' },
+    estimatedTransitHours: { type: 'number', example: 2 },
+    events: { type: 'array', items: orderTrackingEventSchema },
+  },
+  required: ['orderId', 'orderType', 'status', 'deliveryLga', 'estimatedTransitHours', 'events'],
 };

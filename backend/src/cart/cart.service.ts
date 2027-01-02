@@ -11,6 +11,7 @@ import { CURRENCY, koboToNgn } from '../common/currency';
 import { resolveRequireVerification } from '../distributors/distributor-verification';
 import type { TransitAssessment } from '../common/transit-matrix';
 import {
+  buildOrderStatusEvent,
   OrderQuoteError,
   quoteRetailOrder,
   toOrderResponse,
@@ -252,6 +253,21 @@ export class CartService {
             discountPercentApplied: line.discountPercentApplied,
           })),
         );
+
+        const createdEvent = await scope.insertOrderStatusEvent(
+          buildOrderStatusEvent({
+            orderId: order.id,
+            fromStatus: null,
+            toStatus: 'PENDING',
+            actorId: userId,
+            actorRole: 'CUSTOMER',
+            note: null,
+            createdAt: now,
+          }),
+        );
+        if (!createdEvent) {
+          throw new Error('Failed to record initial order status event');
+        }
 
         const transitAssessments = quote.lines
           .map((line) => line.transitAssessment)

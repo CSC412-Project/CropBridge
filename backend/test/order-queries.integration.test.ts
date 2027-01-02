@@ -16,13 +16,14 @@ import { ZodValidationPipe } from '../src/common/validation/zod-validation.pipe'
 import type { ListOrdersQuery } from '../src/orders/order.schemas';
 import { OrdersController } from '../src/orders/orders.controller';
 import { OrdersService } from '../src/orders/orders.service';
-import type { OrderResponse } from '../src/orders/orders.util';
+import type { OrderResponse, OrderTrackingResponse } from '../src/orders/orders.util';
 
 const SELLER_ID = 'seed-user-farmer-uyo';
 const BUYER_ID = 'seed-user-distributor-eket';
 const CUSTOMER_ID = 'seed-user-customer-abak';
 const DISTRIBUTOR_ID = 'seed-user-distributor-eket';
 const OTHER_FARMER_ID = 'seed-user-farmer-ikot-ekpene';
+const ADMIN_ID = 'seed-user-admin-uyo';
 const ORDER_ID = '30000000-0000-4000-8000-000000000001';
 const MISSING_ORDER_ID = '30000000-0000-4000-8000-000000000999';
 
@@ -78,9 +79,40 @@ const RETAIL_ORDER: OrderResponse = {
   deliveryLga: 'Abak',
 };
 
+const TRACKING_FIXTURE: OrderTrackingResponse = {
+  orderId: ORDER_ID,
+  orderType: 'WHOLESALE',
+  status: 'CONFIRMED',
+  deliveryLga: 'Eket',
+  estimatedTransitHours: 1,
+  events: [
+    {
+      id: '60000000-0000-4000-8000-000000000001',
+      orderId: ORDER_ID,
+      fromStatus: null,
+      toStatus: 'PENDING',
+      actorId: BUYER_ID,
+      actorRole: 'DISTRIBUTOR',
+      note: null,
+      createdAt: new Date('2026-12-21T00:00:00.000Z'),
+    },
+    {
+      id: '60000000-0000-4000-8000-000000000002',
+      orderId: ORDER_ID,
+      fromStatus: 'PENDING',
+      toStatus: 'CONFIRMED',
+      actorId: SELLER_ID,
+      actorRole: 'FARMER',
+      note: 'Harvest packed for pickup',
+      createdAt: new Date('2026-12-21T01:00:00.000Z'),
+    },
+  ],
+};
+
 let activeUser: PublicUser | null = makeUser('DISTRIBUTOR', BUYER_ID);
 let lastList: { actorId: string; query: ListOrdersQuery } | undefined;
 let lastGet: { orderId: string; actorId: string } | undefined;
+let lastTracking: { orderId: string; actorId: string } | undefined;
 
 const fakeOrdersService = {
   async createWholesale(): Promise<OrderResponse> {
@@ -104,6 +136,18 @@ const fakeOrdersService = {
       return [RETAIL_ORDER];
     }
     return [];
+  },
+  async getOrderTracking(orderId: string, actorId: string): Promise<OrderTrackingResponse> {
+    lastTracking = { orderId, actorId };
+    if (orderId === MISSING_ORDER_ID) {
+      throw new NotFoundException('Order not found');
+    }
+    if (actorId !== SELLER_ID && actorId !== BUYER_ID && actorId !== ADMIN_ID) {
+      throw new ForbiddenException(
+        'Only the order buyer, seller or an ADMIN may view order tracking',
+      );
+    }
+    return TRACKING_FIXTURE;
   },
   async getOrder(orderId: string, actorId: string): Promise<OrderResponse> {
     lastGet = { orderId, actorId };
@@ -173,6 +217,7 @@ describe('Order queries HTTP API', () => {
     activeUser = makeUser('DISTRIBUTOR', BUYER_ID);
     lastList = undefined;
     lastGet = undefined;
+    lastTracking = undefined;
   });
 
   afterAll(async () => {
@@ -295,5 +340,56 @@ describe('Order queries HTTP API', () => {
     const response = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}`);
     expect(response.status).toBe(401);
     expect(lastGet).toBeUndefined();
+  });
+
+  test('GET /api/v1/orders/:id/tracking returns the chronological timeline to participants and ADMIN', async () => {
+    const response = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/tracking`, {
+      headers: { cookie: 'session=distributor' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    const body = (await response.json()) as OrderTrackingResponse & { data?: unknown };
+    expect(body.orderId).toBe(ORDER_ID);
+    expect(body.status).toBe('CONFIRMED');
+    expect(body.deliveryLga).toBe('Eket');
+    expect(body.estimatedTransitHours).toBe(1);
+    expect(body.events).toHaveLength(2);
+    expect(body.events.map((event) => event.toStatus)).toEqual(['PENDING', 'CONFIRMED']);
+    expect(body.events[1].note).toBe('Harvest packed for pickup');
+    expect(body.data).toBeUndefined();
+    expect(lastTracking).toEqual({ orderId: ORDER_ID, actorId: BUYER_ID });
+
+    activeUser = makeUser('ADMIN', ADMIN_ID);
+    const adminResponse = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/tracking`, {
+      headers: { cookie: 'session=admin' },
+    });
+    expect(adminResponse.status).toBe(200);
+    expect(lastTracking).toEqual({ orderId: ORDER_ID, actorId: ADMIN_ID });
+  });
+
+  test('GET /api/v1/orders/:id/tracking rejects unrelated users, missing orders, bad ids and anonymous callers', async () => {
+    activeUser = makeUser('FARMER', OTHER_FARMER_ID);
+    const forbidden = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/tracking`, {
+      headers: { cookie: 'session=other-farmer' },
+    });
+    expect(forbidden.status).toBe(403);
+    expect(((await forbidden.json()) as Record<string, unknown>).error).toBe('Forbidden');
+
+    const missing = await fetch(`${baseUrl}/api/v1/orders/${MISSING_ORDER_ID}/tracking`, {
+      headers: { cookie: 'session=other-farmer' },
+    });
+    expect(missing.status).toBe(404);
+    expect(((await missing.json()) as Record<string, unknown>).message).toBe('Order not found');
+
+    const badId = await fetch(`${baseUrl}/api/v1/orders/not-a-uuid/tracking`, {
+      headers: { cookie: 'session=other-farmer' },
+    });
+    expect(badId.status).toBe(400);
+
+    activeUser = null;
+    const anonymous = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/tracking`);
+    expect(anonymous.status).toBe(401);
+    expect(lastTracking).toEqual({ orderId: MISSING_ORDER_ID, actorId: OTHER_FARMER_ID });
   });
 });

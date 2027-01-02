@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { user } from './auth';
+import { user, userRoleEnum } from './auth';
 import { batches } from './batches';
 
 export const orderTypeEnum = pgEnum('order_type', ['WHOLESALE', 'RETAIL']);
@@ -71,6 +71,29 @@ export const orderItems = pgTable(
   ],
 );
 
+/** Append-only lifecycle timeline for an order (creation and every transition). */
+export const orderStatusEvents = pgTable(
+  'order_status_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    fromStatus: orderStatusEnum('from_status'),
+    toStatus: orderStatusEnum('to_status').notNull(),
+    actorId: text('actor_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    actorRole: userRoleEnum('actor_role').notNull(),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('order_status_events_order_created_idx').on(table.orderId, table.createdAt),
+    index('order_status_events_actor_id_idx').on(table.actorId),
+  ],
+);
+
 export type OrderType = (typeof orderTypeEnum.enumValues)[number];
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 export type PaymentMethod = (typeof paymentMethodEnum.enumValues)[number];
@@ -78,3 +101,5 @@ export type Order = typeof orders.$inferSelect;
 export type NewOrder = typeof orders.$inferInsert;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type NewOrderItem = typeof orderItems.$inferInsert;
+export type OrderStatusEvent = typeof orderStatusEvents.$inferSelect;
+export type NewOrderStatusEvent = typeof orderStatusEvents.$inferInsert;

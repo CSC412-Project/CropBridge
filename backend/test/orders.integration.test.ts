@@ -92,7 +92,13 @@ let lastCreate: { buyerId: string; input: CreateWholesaleOrderInput } | undefine
 let lastRetailCreate: { buyerId: string; input: CreateRetailOrderInput } | undefined;
 let lastRetailRoute: CreateRetailRouteInput | undefined;
 let lastStatusUpdate:
-  { orderId: string; actorId: string; status: OrderResponse['status'] } | undefined;
+  | {
+      orderId: string;
+      actorId: string;
+      status: OrderResponse['status'];
+      note?: string;
+    }
+  | undefined;
 
 const RETAIL_FIXTURE: OrderResponse = {
   ...ORDER_FIXTURE,
@@ -201,8 +207,14 @@ const fakeOrdersService = {
     orderId: string,
     actorId: string,
     status: OrderResponse['status'],
+    note?: string,
   ): Promise<OrderResponse> {
-    lastStatusUpdate = { orderId, actorId, status };
+    lastStatusUpdate = {
+      orderId,
+      actorId,
+      status,
+      ...(note === undefined ? {} : { note }),
+    };
     if (orderId === MISSING_ORDER_ID) {
       throw new NotFoundException('Order not found');
     }
@@ -788,6 +800,23 @@ describe('Orders HTTP API', () => {
     expect(lastStatusUpdate).toBeUndefined();
   });
 
+  test('PATCH /api/v1/orders/:id/status forwards an optional timeline note', async () => {
+    activeUser = makeUser('FARMER', SELLER_ID);
+    const response = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'CONFIRMED', note: '  Farmer confirmed harvest  ' }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(lastStatusUpdate).toEqual({
+      orderId: ORDER_ID,
+      actorId: SELLER_ID,
+      status: 'CONFIRMED',
+      note: 'Farmer confirmed harvest',
+    });
+  });
+
   test('PATCH /api/v1/orders/:id/status rejects invalid payloads and ids with raw JSON 400', async () => {
     const invalidStatus = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
       method: 'PATCH',
@@ -804,10 +833,17 @@ describe('Orders HTTP API', () => {
     expect(statusBody.error).toBe('Bad Request');
     expect(statusBody.issues?.[0].path).toContain('status');
 
+    const emptyNote = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({ status: 'CONFIRMED', note: '   ' }),
+    });
+    expect(emptyNote.status).toBe(400);
+
     const extraField = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
       method: 'PATCH',
       headers: authHeaders(),
-      body: JSON.stringify({ status: 'CONFIRMED', note: 'x' }),
+      body: JSON.stringify({ status: 'CONFIRMED', reason: 'x' }),
     });
     expect(extraField.status).toBe(400);
 
@@ -855,6 +891,7 @@ describe('Orders HTTP API', () => {
     expect(document.paths['/api/v1/orders/retail']?.post).toBeDefined();
     expect(document.paths['/api/v1/orders/retail/route']?.post).toBeDefined();
     expect(document.paths['/api/v1/orders/{id}/status']?.patch).toBeDefined();
+    expect(document.paths['/api/v1/orders/{id}/tracking']?.get).toBeDefined();
     const serialized = JSON.stringify(document);
     expect(serialized).toContain('Urue-Offong/Oruko');
     expect(serialized).toContain('PAY_ON_DELIVERY');

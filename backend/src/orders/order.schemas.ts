@@ -94,6 +94,12 @@ export const updateOrderStatusSchema = z
     status: z.enum(['CONFIRMED', 'DELIVERED', 'CANCELLED'], {
       message: 'status must be one of CONFIRMED, DELIVERED or CANCELLED',
     }),
+    note: z
+      .string()
+      .trim()
+      .min(1, 'note must not be empty')
+      .max(500, 'note must be at most 500 characters')
+      .optional(),
   })
   .strict();
 

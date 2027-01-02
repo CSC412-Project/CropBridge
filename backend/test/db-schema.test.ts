@@ -11,6 +11,7 @@ import {
   farmerProfiles,
   orderItems,
   orders,
+  orderStatusEvents,
   paymentMethodEnum,
   orderStatusEnum,
   orderTypeEnum,
@@ -208,6 +209,34 @@ describe('Drizzle schema tables', () => {
       'batches_expires_after_harvested',
       'batches_quantity_available_non_negative',
       'batches_unit_price_kobo_positive',
+    ]);
+  });
+
+  test('order status events store append-only timeline rows with FKs and indexes', () => {
+    const columns = getTableColumns(orderStatusEvents);
+    expect(columns.id.columnType).toBe('PgUUID');
+    expect(columns.id.hasDefault).toBe(true);
+    expect(columns.orderId.columnType).toBe('PgUUID');
+    expect(columns.orderId.notNull).toBe(true);
+    expect(columns.fromStatus.columnType).toBe('PgEnumColumn');
+    expect(columns.fromStatus.notNull).toBe(false);
+    expect(columns.toStatus.columnType).toBe('PgEnumColumn');
+    expect(columns.toStatus.notNull).toBe(true);
+    expect(columns.actorId.columnType).toBe('PgText');
+    expect(columns.actorId.notNull).toBe(true);
+    expect(columns.actorRole.columnType).toBe('PgEnumColumn');
+    expect(columns.actorRole.notNull).toBe(true);
+    expect(columns.note.columnType).toBe('PgText');
+    expect(columns.note.notNull).toBe(false);
+    expect(columns.createdAt.notNull).toBe(true);
+    expect(hasTimezone(columns.createdAt)).toBe(true);
+
+    const config = getTableConfig(orderStatusEvents);
+    expect(config.name).toBe('order_status_events');
+    expect(config.foreignKeys).toHaveLength(2);
+    expect(config.indexes.map((constraint) => constraint.config.name).sort()).toEqual([
+      'order_status_events_actor_id_idx',
+      'order_status_events_order_created_idx',
     ]);
   });
 

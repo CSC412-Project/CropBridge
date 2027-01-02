@@ -96,6 +96,13 @@ function lookupTransitHours(origin: string, destination: string): number {
 }
 
 /**
+ * Estimated road transit hours between two Akwa Ibom LGAs.
+ */
+export function getEstimatedTransitHours(originLga: string, destinationLga: string): number {
+  return lookupTransitHours(originLga, destinationLga);
+}
+
+/**
  * Warning level for a transit assessment.
  */
 export type TransitWarning = 'NONE' | 'TIGHT_WINDOW' | 'EXCEEDS_SHELF_LIFE';

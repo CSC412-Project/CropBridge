@@ -7,14 +7,17 @@ import {
   distributorProfiles,
   orderItems,
   orders,
+  orderStatusEvents,
   products,
   user,
   type Batch,
   type CartItem,
   type NewOrder,
   type NewOrderItem,
+  type NewOrderStatusEvent,
   type Order,
   type OrderItem,
+  type OrderStatusEvent,
   type UserRole,
 } from '../db/schema';
 import type { CartPreviewRow } from './cart.util';
@@ -58,6 +61,7 @@ export interface CartTransactionScope {
   ): Promise<Batch | undefined>;
   insertOrder(values: NewOrder): Promise<Order | undefined>;
   insertOrderItems(values: readonly NewOrderItem[]): Promise<OrderItem[]>;
+  insertOrderStatusEvent(values: NewOrderStatusEvent): Promise<OrderStatusEvent | undefined>;
   deleteCartItemsByIds(userId: string, ids: readonly string[]): Promise<number>;
 }
 
@@ -220,6 +224,11 @@ export class CartRepository {
             .insert(orderItems)
             .values([...values])
             .returning();
+        },
+
+        async insertOrderStatusEvent(values) {
+          const [event] = await tx.insert(orderStatusEvents).values(values).returning();
+          return event;
         },
 
         async deleteCartItemsByIds(userId, ids) {

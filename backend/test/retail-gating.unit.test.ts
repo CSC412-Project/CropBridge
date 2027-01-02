@@ -190,6 +190,9 @@ describe('retail order verification gating', () => {
       async insertOrderItems() {
         return [item];
       },
+      async insertOrderStatusEvent(values: Record<string, unknown>) {
+        return { id: '60000000-0000-4000-8000-000000000001', ...values };
+      },
     } as unknown as OrdersTransactionScope;
     const repository = {
       async withTransaction<T>(work: (scope: OrdersTransactionScope) => Promise<T>) {
