@@ -32,6 +32,7 @@ import { AuditService } from '../audit/audit.service';
 import type { UserRole } from '../db/schema';
 import { resolveFreshnessThresholds, resolveRecentBreachWindowStart } from './freshness.util';
 import { FarmerProfilesService } from '../farmers/farmer-profiles.service';
+import { resolveRequireVerification } from '../distributors/distributor-verification';
 import { TemperatureLogsRepository } from './temperature-logs.repository';
 
 @Injectable()
@@ -149,6 +150,7 @@ export class BatchesService {
   ): Promise<MarketplaceBatchResponse[]> {
     const now = new Date();
     const thresholds = resolveFreshnessThresholds();
+    const requireVerifiedDistributor = ownerRole === 'DISTRIBUTOR' && resolveRequireVerification();
     const rows = await this.batchesRepository.listMarketplace(
       ownerRole,
       {
@@ -160,6 +162,7 @@ export class BatchesService {
         heritage: query.heritage,
       },
       now,
+      requireVerifiedDistributor,
     );
 
     const breachCounts = await this.getRecentBreachCounts(

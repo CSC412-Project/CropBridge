@@ -50,6 +50,21 @@ export const createRetailOrderSchema = z
 
 export type CreateRetailOrderInput = z.infer<typeof createRetailOrderSchema>;
 
+/** Body schema for `POST /api/v1/orders/retail/route` (CUSTOMER only, read-only). */
+export const createRetailRouteSchema = z
+  .object({
+    productId: z.uuid('productId must be a valid UUID'),
+    quantity: z
+      .number()
+      .int('quantity must be an integer')
+      .positive('quantity must be greater than 0')
+      .max(MAX_POSTGRES_INTEGER, `quantity must not exceed ${MAX_POSTGRES_INTEGER}`),
+    deliveryLga: akwaIbomLgaSchema,
+  })
+  .strict();
+
+export type CreateRetailRouteInput = z.infer<typeof createRetailRouteSchema>;
+
 /** Route params accepted by `PATCH /api/v1/orders/:id/status`. */
 export const orderIdParamSchema = z.object({
   id: z.uuid('id must be a valid UUID'),

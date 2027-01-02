@@ -28,6 +28,48 @@ Append-only log maintained by AI coding agents after EVERY feature attempt (whet
 ---
 
 ## Entries
+## [2027-01-02] CB-27 — Verified-Distributor Retail Gating & Order Auto-Routing (`completed`)
+
+- **Agent / Tool:** OpenCode
+- **Bun Version:** `1.5.0`
+- **Summary:** Enforced `distributor_profiles.verification_status = 'VERIFIED'` across retail marketplace listings, product-detail retail stock, and retail order creation when `REQUIRE_DISTRIBUTOR_VERIFICATION` is enabled (default true; unverified sellers rejected with `403`). Added the public safe `GET /api/v1/distributors/verified?lga=` directory (no phone/email/address fields) and read-only `POST /api/v1/orders/retail/route` (`CUSTOMER` only) returning verified covering distributors, FEFO-selected batches, transit assessments, and estimated NGN totals.
+- **Files Created / Modified:**
+  - `backend/src/distributors/distributor-verification.ts` (new — shared verification env resolver)
+  - `backend/src/distributors/distributors.util.ts` (new — public-safe verified distributor projection)
+  - `backend/src/distributors/verified-distributors.controller.ts` (new — public `GET /distributors/verified`)
+  - `backend/src/distributors/distributor-profile.schemas.ts` (modified — verified-list query schema)
+  - `backend/src/distributors/distributor-profiles.repository.ts` (modified — verified public directory query with LGA coverage filter)
+  - `backend/src/distributors/distributor-profiles.service.ts` (modified — `listVerified`, shared verification resolver)
+  - `backend/src/distributors/distributors.docs.ts` (modified — public-safe verified distributor schema)
+  - `backend/src/distributors/distributors.module.ts` (modified — registered verified controller)
+  - `backend/src/batches/batches.repository.ts`, `backend/src/batches/batches.service.ts` (modified — retail marketplace joins profiles and gates on VERIFIED distributor when enabled)
+  - `backend/src/products/products.repository.ts`, `backend/src/products/products.service.ts` (modified — product retail stock gates on VERIFIED distributor and excludes flagged batches)
+  - `backend/src/orders/retail-routing.util.ts` (new — pure retail route planner with FEFO, transit viability, NGN totals)
+  - `backend/src/orders/order.schemas.ts` (modified — route body schema)
+  - `backend/src/orders/orders.controller.ts` (modified — `POST /orders/retail/route` CUSTOMER-only endpoint)
+  - `backend/src/orders/orders.docs.ts` (modified — retail route request/response Swagger schemas)
+  - `backend/src/orders/orders.repository.ts` (modified — transactional distributor profile lookup + verified route candidates query)
+  - `backend/src/orders/orders.service.ts` (modified — retail seller VERIFIED gate + `routeRetail`)
+  - `backend/openapi.json` (re-exported)
+  - `backend/test/retail-gating.unit.test.ts` (new — retail gating, checkout rejection, safe directory mapping)
+  - `backend/test/retail-routing.unit.test.ts` (new — schema, FEFO split allocation, shortfall, unverified/transit exclusion)
+  - `backend/test/verified-distributors.integration.test.ts` (new — public endpoint, LGA validation, docs)
+  - `backend/test/orders.integration.test.ts` (modified — retail route HTTP tests)
+  - `backend/test/openapi.contract.test.ts` (modified — new public/authenticated operations)
+  - `progress.md`
+  - `changelog.md`
+- **Verification:**
+  - `bun run openapi:export`: PASS
+  - `bun run typecheck`: PASS (112 files)
+  - `bun test`: PASS (293 pass, 0 fail, 3882 expect() calls across 39 files)
+  - `bun lint`: PASS (exit 0; pre-existing warnings only)
+  - `bun fmt`: PASS (0 files formatted, 171 unchanged on final run)
+- **Notes / Gotchas / Blockers for Next Session:**
+  - `GET /api/v1/distributors/verified` is public and projects only `userId`, `businessName`, `lga`, `coverageLgas`, `storageCapacity`; `lga` matches either the distributor's home LGA or `coverageLgas`.
+  - Retail route selection excludes unverified/uncovered distributors, flagged/expired stock, and batches whose remaining shelf life cannot survive transit (`transitWarning === 'EXCEEDS_SHELF_LIFE'`); output splits across distributors only after global FEFO allocation.
+  - Next eligible feature in queue order is **CB-28** (depends on CB-27, now completed); `CB-32` remains independently eligible.
+  - Do NOT touch `frontend/`. Never run `git commit` or `git push`.
+
 ## [2027-01-02] CB-25 — Multi-LGA Wholesale Filtering & FEFO Allocation Matcher (`completed`)
 
 - **Agent / Tool:** OpenCode

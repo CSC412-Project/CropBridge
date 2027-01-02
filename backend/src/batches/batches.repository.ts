@@ -1,7 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, gt, gte, inArray, sql, type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../db/database.service';
-import { batches, products, user, type Batch, type NewBatch, type UserRole } from '../db/schema';
+import {
+  batches,
+  distributorProfiles,
+  products,
+  user,
+  type Batch,
+  type NewBatch,
+  type UserRole,
+} from '../db/schema';
 import type { MarketplaceBatchRow, TraceabilityRow } from './batches.util';
 
 export interface MarketplaceBatchFilters {
@@ -59,6 +67,7 @@ export class BatchesRepository {
     ownerRole: Extract<UserRole, 'FARMER' | 'DISTRIBUTOR'>,
     filters: MarketplaceBatchFilters,
     now: Date,
+    requireVerifiedDistributor = false,
   ): Promise<MarketplaceBatchRow[]> {
     const conditions: SQL[] = [
       eq(user.role, ownerRole),
@@ -66,6 +75,10 @@ export class BatchesRepository {
       gt(batches.expiresAt, now),
       sql`coalesce(${batches.isFlagged}, false) = false`,
     ];
+    if (ownerRole === 'DISTRIBUTOR' && requireVerifiedDistributor) {
+      conditions.push(eq(user.isSuspended, false));
+      conditions.push(eq(distributorProfiles.verificationStatus, 'VERIFIED'));
+    }
 
     if (filters.productId !== undefined) {
       conditions.push(eq(batches.productId, filters.productId));
@@ -90,6 +103,7 @@ export class BatchesRepository {
       .select({ batch: batches, ownerName: user.name, product: products })
       .from(batches)
       .innerJoin(user, eq(batches.ownerId, user.id))
+      .leftJoin(distributorProfiles, eq(distributorProfiles.userId, user.id))
       .innerJoin(products, eq(batches.productId, products.id))
       .where(and(...conditions))
       .orderBy(asc(batches.expiresAt), asc(batches.createdAt), asc(batches.id));

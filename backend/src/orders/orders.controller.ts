@@ -22,11 +22,13 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe';
 import {
   createRetailOrderSchema,
+  createRetailRouteSchema,
   createWholesaleOrderSchema,
   listOrdersQuerySchema,
   orderIdParamSchema,
   updateOrderStatusSchema,
   type CreateRetailOrderInput,
+  type CreateRetailRouteInput,
   type CreateWholesaleOrderInput,
   type ListOrdersQuery,
   type OrderIdParam,
@@ -34,12 +36,15 @@ import {
 } from './order.schemas';
 import {
   createRetailOrderBodySchema,
+  createRetailRouteBodySchema,
   createWholesaleOrderBodySchema,
   orderSchema,
+  retailRouteResponseSchema,
   updateOrderStatusBodySchema,
 } from './orders.docs';
 import { OrdersService } from './orders.service';
 import type { OrderResponse } from './orders.util';
+import type { RetailRoutePlan } from './retail-routing.util';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -71,6 +76,29 @@ export class OrdersController {
     @Body(new ZodValidationPipe(createWholesaleOrderSchema)) body: CreateWholesaleOrderInput,
   ): Promise<OrderResponse> {
     return this.ordersService.createWholesale(currentUser.id, body);
+  }
+
+  @Post('retail/route')
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles('CUSTOMER')
+  @ApiCookieAuth('better-auth.session_token')
+  @ApiOperation({
+    summary:
+      'Recommend verified distributors covering deliveryLga with selected FEFO batches, transit assessment and estimated NGN total (CUSTOMER only, read-only)',
+  })
+  @ApiBody({ schema: createRetailRouteBodySchema })
+  @ApiCreatedResponse({
+    description:
+      'Raw JSON retail routing plan with recommended verified distributors, FEFO batches, transit assessment and NGN total',
+    schema: retailRouteResponseSchema,
+  })
+  @ApiBadRequestResponse({ description: 'Raw JSON validation error' })
+  @ApiUnauthorizedResponse({ description: 'Authentication required' })
+  @ApiForbiddenResponse({ description: 'Requires CUSTOMER role' })
+  routeRetail(
+    @Body(new ZodValidationPipe(createRetailRouteSchema)) body: CreateRetailRouteInput,
+  ): Promise<RetailRoutePlan> {
+    return this.ordersService.routeRetail(body);
   }
 
   @Post('retail')

@@ -10,14 +10,17 @@ import {
 import { resolveFreshnessThresholds } from '../batches/freshness.util';
 import { AuditService } from '../audit/audit.service';
 import { CURRENCY } from '../common/currency';
-import { computeTransitAssessment, type TransitAssessment } from '../common/transit-matrix';
+import type { TransitAssessment } from '../common/transit-matrix';
 import { DistributorProfilesService } from '../distributors/distributor-profiles.service';
+import { resolveRequireVerification } from '../distributors/distributor-verification';
 import type { OrderStatus, OrderType, PaymentMethod, UserRole } from '../db/schema';
 import type {
   CreateRetailOrderInput,
+  CreateRetailRouteInput,
   CreateWholesaleOrderInput,
   ListOrdersQuery,
 } from './order.schemas';
+import { buildRetailRoutePlan, type RetailRoutePlan } from './retail-routing.util';
 import { OrdersRepository } from './orders.repository';
 import {
   buildWholesaleChildBatch,
@@ -70,6 +73,7 @@ interface CreateOrderParams {
   items: readonly OrderQuoteItem[];
   quote: typeof quoteWholesaleOrder;
   acknowledgeTransitRisk: boolean;
+  requireVerifiedDistributor?: boolean;
 }
 
 @Injectable()
@@ -119,6 +123,27 @@ export class OrdersService {
       items: input.items,
       quote: quoteRetailOrder,
       acknowledgeTransitRisk: input.acknowledgeTransitRisk,
+      requireVerifiedDistributor: resolveRequireVerification(),
+    });
+  }
+
+  /**
+   * Compute a read-only retail order route for a customer: only VERIFIED
+   * distributors covering `deliveryLga` are considered, and their active
+   * FEFO batches are selected with transit assessment and NGN totals.
+   */
+  async routeRetail(input: CreateRetailRouteInput): Promise<RetailRoutePlan> {
+    const now = new Date();
+    const candidates = await this.ordersRepository.findVerifiedRetailRouteCandidates(
+      input.productId,
+      input.deliveryLga,
+      now,
+    );
+    return buildRetailRoutePlan(candidates, {
+      productId: input.productId,
+      quantity: input.quantity,
+      deliveryLga: input.deliveryLga,
+      now,
     });
   }
 
@@ -142,6 +167,12 @@ export class OrdersService {
       }
       if (seller.id === params.buyerId) {
         throw new BadRequestException(params.selfPurchaseError);
+      }
+      if (params.requireVerifiedDistributor) {
+        const profile = await tx.findDistributorProfileByUserId(seller.id);
+        if (!profile || profile.verificationStatus !== 'VERIFIED') {
+          throw new ForbiddenException('Retail orders require a VERIFIED distributor seller');
+        }
       }
 
       const batchIds = params.items.map((item) => item.batchId);

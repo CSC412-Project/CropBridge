@@ -1,3 +1,5 @@
+import { AKWA_IBOM_LGAS } from '../common/lgas';
+
 export const distributorProfileSchema = {
   type: 'object',
   properties: {
@@ -44,4 +46,16 @@ export const createDistributorProfileBodySchema = {
 export const updateDistributorProfileBodySchema = {
   ...createDistributorProfileBodySchema,
   required: [],
+};
+
+export const verifiedDistributorListSchema = {
+  type: 'object',
+  properties: {
+    userId: { type: 'string', example: 'seed-user-distributor-eket' },
+    businessName: { type: 'string', example: 'Eket Fresh Depot' },
+    lga: { type: 'string', enum: [...AKWA_IBOM_LGAS], example: 'Eket' },
+    coverageLgas: { type: 'array', items: { type: 'string' }, example: ['Eket', 'Uyo'] },
+    storageCapacity: { type: 'string', enum: ['AMBIENT', 'COOL_ROOM', 'CHILLED'] },
+  },
+  required: ['userId', 'businessName', 'lga', 'coverageLgas', 'storageCapacity'],
 };

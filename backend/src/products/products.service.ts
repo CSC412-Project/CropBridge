@@ -4,6 +4,7 @@ import {
   resolveRecentBreachWindowStart,
 } from '../batches/freshness.util';
 import { TemperatureLogsRepository } from '../batches/temperature-logs.repository';
+import { resolveRequireVerification } from '../distributors/distributor-verification';
 import type { ListProductsQuery, ProductDetailQuery } from './product.schemas';
 import { ProductsRepository } from './products.repository';
 import {
@@ -38,7 +39,12 @@ export class ProductsService {
     }
 
     const now = new Date();
-    const retailRows = await this.productsRepository.findBuyableRetailStock(id, query.lga, now);
+    const retailRows = await this.productsRepository.findBuyableRetailStock(
+      id,
+      query.lga,
+      now,
+      resolveRequireVerification(),
+    );
     const thresholds = resolveFreshnessThresholds();
     const breachCounts = await this.temperatureLogsRepository.findRecentBreachCountsByBatchIds(
       retailRows.map((row) => row.batch.id),

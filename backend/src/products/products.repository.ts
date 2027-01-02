@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, eq, gt, ilike, or, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../db/database.service';
-import { batches, products, user, type Batch, type Product } from '../db/schema';
+import {
+  batches,
+  distributorProfiles,
+  products,
+  user,
+  type Batch,
+  type Product,
+} from '../db/schema';
 import type { ListProductsQuery } from './product.schemas';
 import { escapeLikePattern } from './products.util';
 
@@ -56,13 +63,19 @@ export class ProductsRepository {
     productId: string,
     lga: string | undefined,
     now: Date,
+    requireVerifiedDistributor = false,
   ): Promise<RetailStockRow[]> {
     const conditions: SQL[] = [
       eq(batches.productId, productId),
       eq(user.role, 'DISTRIBUTOR'),
       gt(batches.quantityAvailable, 0),
       gt(batches.expiresAt, now),
+      sql`coalesce(${batches.isFlagged}, false) = false`,
     ];
+    if (requireVerifiedDistributor) {
+      conditions.push(eq(user.isSuspended, false));
+      conditions.push(eq(distributorProfiles.verificationStatus, 'VERIFIED'));
+    }
     if (lga !== undefined) {
       conditions.push(eq(batches.lga, lga));
     }
@@ -74,6 +87,7 @@ export class ProductsRepository {
       })
       .from(batches)
       .innerJoin(user, eq(batches.ownerId, user.id))
+      .leftJoin(distributorProfiles, eq(distributorProfiles.userId, user.id))
       .where(and(...conditions))
       .orderBy(asc(batches.expiresAt), asc(batches.createdAt));
   }

@@ -15,11 +15,13 @@ import { RawJsonExceptionFilter } from '../src/common/errors/raw-json-exception.
 import { ZodValidationPipe } from '../src/common/validation/zod-validation.pipe';
 import type {
   CreateRetailOrderInput,
+  CreateRetailRouteInput,
   CreateWholesaleOrderInput,
 } from '../src/orders/order.schemas';
 import { OrdersController } from '../src/orders/orders.controller';
 import { OrdersService } from '../src/orders/orders.service';
 import type { OrderResponse } from '../src/orders/orders.util';
+import type { RetailRoutePlan } from '../src/orders/retail-routing.util';
 
 const SELLER_ID = 'seed-user-farmer-uyo';
 const MISSING_SELLER_ID = 'seed-user-missing';
@@ -32,6 +34,7 @@ const EXPIRED_BATCH_ID = '20000000-0000-4000-8000-000000000003';
 const MISSING_BATCH_ID = '20000000-0000-4000-8000-000000000999';
 const ORDER_ID = '30000000-0000-4000-8000-000000000001';
 const MISSING_ORDER_ID = '30000000-0000-4000-8000-000000000999';
+const PRODUCT_ID = '10000000-0000-4000-8000-000000000001';
 
 function makeUser(role: PublicUser['role'], id = `user-${role.toLowerCase()}`): PublicUser {
   return {
@@ -87,6 +90,7 @@ const ORDER_FIXTURE: OrderResponse = {
 let activeUser: PublicUser | null = makeUser('DISTRIBUTOR', BUYER_ID);
 let lastCreate: { buyerId: string; input: CreateWholesaleOrderInput } | undefined;
 let lastRetailCreate: { buyerId: string; input: CreateRetailOrderInput } | undefined;
+let lastRetailRoute: CreateRetailRouteInput | undefined;
 let lastStatusUpdate:
   { orderId: string; actorId: string; status: OrderResponse['status'] } | undefined;
 
@@ -97,6 +101,65 @@ const RETAIL_FIXTURE: OrderResponse = {
   sellerId: DISTRIBUTOR_ID,
   paymentMethod: 'MOCK_PAID',
 };
+
+const RETAIL_ROUTE_FIXTURE: RetailRoutePlan = {
+  productId: PRODUCT_ID,
+  deliveryLga: 'Abak',
+  requestedQuantity: 2,
+  allocatedQuantity: 2,
+  shortfallQuantity: 0,
+  isFullyMatched: true,
+  estimatedTotalKobo: 400_000,
+  estimatedTotalNgn: 4000,
+  currency: 'NGN',
+  recommendedDistributors: [
+    {
+      userId: DISTRIBUTOR_ID,
+      businessName: 'Eket Fresh Depot',
+      lga: 'Eket',
+      coverageLgas: ['Eket', 'Abak'],
+      storageCapacity: 'COOL_ROOM',
+      allocatedQuantity: 2,
+      estimatedTotalKobo: 400_000,
+      estimatedTotalNgn: 4000,
+      currency: 'NGN',
+      batches: [
+        {
+          batchId: BATCH_ID,
+          productId: PRODUCT_ID,
+          distributorId: DISTRIBUTOR_ID,
+          businessName: 'Eket Fresh Depot',
+          lga: 'Eket',
+          unit: 'bundle',
+          quantityAvailable: 10,
+          quantity: 2,
+          allocatedQuantity: 2,
+          unitPriceKobo: 250_000,
+          effectiveUnitPriceKobo: 200_000,
+          unitPrice: 2500,
+          effectiveUnitPrice: 2000,
+          discountPercent: 20,
+          lineTotalKobo: 400_000,
+          lineTotalNgn: 4000,
+          lineTotal: 4000,
+          currency: 'NGN',
+          harvestedAt: new Date('2026-12-20T00:00:00.000Z'),
+          expiresAt: new Date('2026-12-22T00:00:00.000Z'),
+          hoursLeft: 42,
+          freshnessStatus: 'EXPIRING_SOON',
+          transitAssessment: {
+            estimatedTransitHours: 2,
+            remainingAfterTransitHours: 40,
+            transitWarning: 'NONE',
+          },
+        },
+      ],
+    },
+  ],
+  selectedBatches: [],
+};
+
+RETAIL_ROUTE_FIXTURE.selectedBatches = [...RETAIL_ROUTE_FIXTURE.recommendedDistributors[0].batches];
 
 const fakeOrdersService = {
   async createWholesale(buyerId: string, input: CreateWholesaleOrderInput): Promise<OrderResponse> {
@@ -129,6 +192,10 @@ const fakeOrdersService = {
       paymentMethod: input.paymentMethod,
       deliveryLga: input.deliveryLga,
     };
+  },
+  async routeRetail(input: CreateRetailRouteInput): Promise<RetailRoutePlan> {
+    lastRetailRoute = input;
+    return RETAIL_ROUTE_FIXTURE;
   },
   async updateStatus(
     orderId: string,
@@ -220,6 +287,7 @@ describe('Orders HTTP API', () => {
     activeUser = makeUser('DISTRIBUTOR', BUYER_ID);
     lastCreate = undefined;
     lastRetailCreate = undefined;
+    lastRetailRoute = undefined;
     lastStatusUpdate = undefined;
   });
 
@@ -572,6 +640,104 @@ describe('Orders HTTP API', () => {
     expect(expiredBody.message).toContain('has expired');
   });
 
+  test('POST /api/v1/orders/retail/route recommends verified distributors for CUSTOMERs', async () => {
+    activeUser = makeUser('CUSTOMER', CUSTOMER_ID);
+    const response = await fetch(`${baseUrl}/api/v1/orders/retail/route`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        productId: PRODUCT_ID,
+        quantity: 2,
+        deliveryLga: 'Abak',
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    const body = (await response.json()) as RetailRoutePlan & { data?: unknown };
+    expect(body.productId).toBe(PRODUCT_ID);
+    expect(body.deliveryLga).toBe('Abak');
+    expect(body.estimatedTotalNgn).toBe(4000);
+    expect(body.estimatedTotalKobo).toBe(400_000);
+    expect(body.currency).toBe('NGN');
+    expect(body.recommendedDistributors).toHaveLength(1);
+    expect(body.recommendedDistributors[0].userId).toBe(DISTRIBUTOR_ID);
+    expect(body.recommendedDistributors[0].batches[0].transitAssessment.transitWarning).toBe(
+      'NONE',
+    );
+    expect(body.data).toBeUndefined();
+    expect(lastRetailRoute).toEqual({
+      productId: PRODUCT_ID,
+      quantity: 2,
+      deliveryLga: 'Abak',
+    });
+  });
+
+  test('POST /api/v1/orders/retail/route enforces CUSTOMER role, authentication and payload validation', async () => {
+    const payload = JSON.stringify({
+      productId: PRODUCT_ID,
+      quantity: 2,
+      deliveryLga: 'Abak',
+    });
+
+    activeUser = makeUser('DISTRIBUTOR', BUYER_ID);
+    const distributor = await fetch(`${baseUrl}/api/v1/orders/retail/route`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: payload,
+    });
+    expect(distributor.status).toBe(403);
+    expect(((await distributor.json()) as Record<string, unknown>).error).toBe('Forbidden');
+
+    activeUser = makeUser('FARMER');
+    const farmer = await fetch(`${baseUrl}/api/v1/orders/retail/route`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: payload,
+    });
+    expect(farmer.status).toBe(403);
+
+    activeUser = null;
+    const anonymous = await fetch(`${baseUrl}/api/v1/orders/retail/route`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: payload,
+    });
+    expect(anonymous.status).toBe(401);
+    expect(((await anonymous.json()) as Record<string, unknown>).error).toBe('Unauthorized');
+
+    activeUser = makeUser('CUSTOMER', CUSTOMER_ID);
+    const invalidLga = await fetch(`${baseUrl}/api/v1/orders/retail/route`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ productId: PRODUCT_ID, quantity: 2, deliveryLga: 'Lagos' }),
+    });
+    expect(invalidLga.status).toBe(400);
+    const lgaBody = (await invalidLga.json()) as { issues?: Array<{ path: string }> };
+    expect(lgaBody.issues?.[0].path).toBe('deliveryLga');
+
+    const badQuantity = await fetch(`${baseUrl}/api/v1/orders/retail/route`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ productId: PRODUCT_ID, quantity: 1.5, deliveryLga: 'Abak' }),
+    });
+    expect(badQuantity.status).toBe(400);
+
+    const extraField = await fetch(`${baseUrl}/api/v1/orders/retail/route`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        productId: PRODUCT_ID,
+        quantity: 2,
+        deliveryLga: 'Abak',
+        sellerId: DISTRIBUTOR_ID,
+      }),
+    });
+    expect(extraField.status).toBe(400);
+
+    expect(lastRetailRoute).toBeUndefined();
+  });
+
   test('PATCH /api/v1/orders/:id/status updates status with raw JSON response', async () => {
     const response = await fetch(`${baseUrl}/api/v1/orders/${ORDER_ID}/status`, {
       method: 'PATCH',
@@ -687,6 +853,7 @@ describe('Orders HTTP API', () => {
     };
     expect(document.paths['/api/v1/orders/wholesale']?.post).toBeDefined();
     expect(document.paths['/api/v1/orders/retail']?.post).toBeDefined();
+    expect(document.paths['/api/v1/orders/retail/route']?.post).toBeDefined();
     expect(document.paths['/api/v1/orders/{id}/status']?.patch).toBeDefined();
     const serialized = JSON.stringify(document);
     expect(serialized).toContain('Urue-Offong/Oruko');
